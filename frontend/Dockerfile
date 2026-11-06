@@ -59,7 +59,10 @@ RUN apk add --no-cache dumb-init \
 # Removing apk cache and temporary files reduces attack surface
 # and image size.
 # ------------------------------------------------------------
-RUN rm -rf /var/cache/apk/* /tmp/* /var/tmp/*
+RUN rm -rf /var/cache/apk/* /tmp/* /var/tmp/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+# npm is not needed at runtime (the server starts with node directly), and it ships its own vulnerable packages
 
 WORKDIR /app
 ARG NEXT_PUBLIC_API_URL
@@ -120,4 +123,4 @@ EXPOSE 3001
 ENTRYPOINT ["/usr/bin/dumb-init", "--"]
 
 # Start the application
-CMD ["npm", "start"]
+CMD ["node", "node_modules/next/dist/bin/next", "start"]
