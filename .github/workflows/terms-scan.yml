@@ -16,6 +16,7 @@ jobs:
   scan:
     name: Scan the tree for forbidden terms
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

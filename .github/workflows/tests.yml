@@ -3,7 +3,7 @@
 name: Tests
 
 # Only on PRs (every change reaches dev and main through one), to save Actions minutes; a release runs the tests
-# again inside release.sh.
+# again inside release.sh. Every job has a time limit: a stuck test must not burn the monthly minutes.
 on:
   pull_request:
     branches: [main, dev]
@@ -20,6 +20,7 @@ jobs:
   backend:
     name: Backend (tsc, vitest with PostgreSQL)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -42,6 +43,7 @@ jobs:
   frontend:
     name: Frontend (tsc, build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -62,8 +64,9 @@ jobs:
         run: npx next build
 
   scripts:
-    name: Deploy and release scripts
+    name: Script tests (deploy, release; no deploy happens)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

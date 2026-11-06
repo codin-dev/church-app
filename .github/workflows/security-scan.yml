@@ -30,6 +30,7 @@ jobs:
   npm-audit:
     name: NPM Security Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       matrix:
         directory: [backend, frontend]
@@ -102,6 +103,7 @@ jobs:
   codeql:
     name: CodeQL Analysis
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       security-events: write
       actions: read
@@ -130,6 +132,7 @@ jobs:
   docker-scan:
     name: Docker Image Scan
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     if: github.event_name != 'pull_request'
 
     steps:
@@ -187,6 +190,7 @@ jobs:
   secrets-scan:
     name: Secret Detection
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       pull-requests: read
