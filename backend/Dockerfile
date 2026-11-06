@@ -49,6 +49,7 @@ RUN mkdir -p /out/bin /out/lib \
 # dependencies are not included in the final image.
 # ------------------------------------------------------------
 FROM node:24-alpine
+LABEL org.opencontainers.image.description="Church management app: backend API (Express, PostgreSQL)"
 
 # ------------------------------------------------------------
 # SECURITY: Install only necessary system packages
