@@ -1,8 +1,8 @@
-# Când ceva nu merge
+# When something goes wrong
 
-Ghid pentru dezvoltatorul care administrează serverul. Comenzile se rulează din `/opt/church-app/deploy`, cu `sudo`. Folosesc `-p church-app`, numele proiectului Compose; ghidul presupune o singură instalare pe server. Mesajele între ghilimele sunt cele pe care le afișează scripturile. Vedeți și [Actualizare și revenire](update-rollback.md) și [Copii de siguranță și restaurare](backup-restore.md).
+A guide for the developer who administers the server. The commands are run from `/opt/church-app/deploy`, with `sudo`. They use `-p church-app`, the Compose project name; the guide assumes a single installation per server. The messages between quotation marks are the ones the scripts print (in Romanian, with an English explanation next to them). See also [Update and rollback](update-rollback.md) and [Backups and restore](backup-restore.md).
 
-## Întâi: ce rulează și ce spune jurnalul
+## First: what is running and what the log says
 
 ```
 cd /opt/church-app/deploy
@@ -12,81 +12,81 @@ sudo docker compose -p church-app logs caddy --tail 100
 sudo docker compose -p church-app logs frontend --tail 100
 ```
 
-Serviciile sunt `postgres`, `backend`, `frontend` și `caddy`. Coloana de stare din `ps` arată `healthy` pentru cele sănătoase și `Restarting` pentru unul care pornește și cade. Jurnalele nu conțin parole, dar pot conține adrese și nume: nu le publicați fără să le citiți. Pentru o probă rapidă: `curl -I http://203.0.113.10` de pe calculatorul dumneavoastră.
+The services are `postgres`, `backend`, `frontend` and `caddy`. The status column in `ps` shows `healthy` for the healthy ones and `Restarting` for one that starts and crashes. The logs do not contain passwords, but they may contain addresses and names: do not publish them without reading them. For a quick probe: `curl -I http://203.0.113.10` from your computer.
 
-## Tabel: ce vezi, de ce, ce faci
+## Table: what you see, why, what you do
 
-| Ce vezi | De ce | Ce faci |
+| What you see | Why | What you do |
 | --- | --- | --- |
-| Adresa serverului nu răspunde după instalare | Firewall-ul furnizorului nu are 80 și 443 deschise; sau instalarea nu s-a terminat; sau un serviciu cade | Vedeți `ps`. Verificați regulile firewall-ului (80 și 443 din oriunde) din panoul furnizorului, nu din `ufw`: porturile publicate de Docker nu sunt filtrate de `ufw`. Dacă instalarea a spus „Aplicația nu a devenit sănătoasă în timp util.”, citiți jurnalul `backend` (mai jos) |
-| `domain set`: „Domeniul nu duce încă la acest server” | Înregistrarea DNS (A) nu arată adresa serverului sau nu s-a propagat | Verificați cu `dig +short app.exemplu.ro` că răspunde adresa serverului; așteptați propagarea (minute, uneori ore) și repetați |
-| `domain set`: „Asistentul de configurare nu este terminat încă” | Domeniul se schimbă doar după finalizarea asistentului | Terminați asistentul în browser sau puneți domeniul la pasul „Adresa”, apoi repetați. Detalii în [ghidul de instalare](install-hetzner.md#8-domeniul-și-https) |
-| `domain set` spune că aplicația nu rulează | `backend` este oprit sau cade | `ps`, jurnalul `backend`; dacă o actualizare nu s-a terminat, mai întâi `sudo ./manage.sh rollback` (nu dacă ați făcut `restore` de atunci: vedeți [Restaurare pe același server](backup-restore.md#restaurare-pe-același-server)) |
-| Certificatul HTTPS nu vine (browserul arată avertisment sau conexiune refuzată pe `https://`) | Portul 80 sau 443 blocat (certificatul se obține prin ele); DNS greșit; prea multe încercări la autoritatea de certificare | Jurnalul `caddy`: erorile de obținere a certificatului apar acolo. Deschideți 80 și 443 în firewall-ul furnizorului, verificați DNS-ul și așteptați. Nu schimbați domeniul pe rând, de mai multe ori: autoritățile limitează încercările |
-| `update`: „Nu este destul spațiu pe disc pentru actualizare” | Discul are sub 3 GB liberi; de obicei imaginile vechi se adună | `df -h`; ștergeți [imaginile vechi](update-rollback.md#imagini-vechi) (nu `docker system prune`); repetați `update`. Nu s-a schimbat nimic |
-| `update` iese cu 2 | Versiunea nouă nu a devenit sănătoasă în timp (migrare lungă, fișiere Compose nepotrivite sau eroare în aplicație); scriptul a revenit singur | Aplicația rulează pe versiunea veche. Citiți jurnalul `backend`. Dacă ați dat `update` fără să descărcați întâi eticheta nouă, descărcați-o și repetați. Pentru o bază mare: `UPDATE_HEALTH_SECONDS` mai mare |
-| `update` iese cu 3, mesaj „REVENIREA A EȘUAT” | Revenirea automată a eșuat (de obicei disc plin) | Rezolvați cauza din mesaje (`df -h`), apoi `sudo ./manage.sh rollback --yes`. Copia `chapp-preupdate-*` rămâne, nu o ștergeți |
-| `update` iese cu 3, mesaj „Datele și versiunea nu au fost schimbate” | Copia dinaintea actualizării a eșuat (de obicei disc plin; citiți mesajul de deasupra pentru cauza exactă) și versiunea de acum nu a mai pornit | Nu este nimic de anulat. Eliberați spațiu, apoi `sudo docker compose -p church-app up -d` sau repetați `sudo ./manage.sh update`. Nu rulați `rollback` |
-| `rollback`: „… nu este nimic de anulat” sau „Nu există nicio actualizare de anulat.” | Ultima actualizare s-a oprit înainte să atingă datele (`.update-state` cu `unchanged`) sau nu există actualizare de anulat | Nu faceți nimic cu `rollback`. Dacă aplicația nu rulează: `sudo docker compose -p church-app up -d`. Pentru o copie mai veche: `manage.sh restore` |
-| `update`: „O actualizare anterioară … a fost întreruptă sau nu s-a încheiat”; ori `domain` sau pornirea: „O actualizare nu s-a terminat (vezi …/.update-state)” | Un `update` a fost întrerupt (fișierul `.update-state` cu `running`) | `sudo ./manage.sh rollback` (readuce versiunea și datele de dinaintea actualizării), **dar nu dacă ați făcut `restore` de atunci**. O restaurare reușită redenumește singură `.update-state`; dacă mesajul apare totuși după o restaurare (ea a scris „Atenție: nu am putut redenumi …” sau a fost făcută cu scripturi mai vechi), vedeți pasul de după restaurare din [Restaurare pe același server](backup-restore.md#restaurare-pe-același-server) și nu rulați `rollback` |
-| `restore`: „Atenție: o actualizare nu s-a terminat (vezi …/.update-state)” | `restore` doar avertizează și continuă; nu refuză. Dacă reușește, redenumește singură `.update-state` în `.update-state.after-restore` și spune că `rollback` nu mai este oferit | Nu rulați `rollback` după restaurare. Verificați doar `APP_VERSION`, ca la pasul de după restaurare din [Restaurare pe același server](backup-restore.md#restaurare-pe-același-server) |
-| `backend` repornește la nesfârșit (`Restarting` în `ps`) | `.env` incomplet sau cu o valoare greșită, de exemplu lipsește `PUBLIC_URL` (în producție backend-ul refuză să pornească fără el); baza de date nu răspunde; o migrare eșuează | Jurnalul `backend`: ultimele rânduri spun motivul. Dacă ați editat `.env`, corectați și `sudo docker compose -p church-app up -d`. Dacă a început chiar după o actualizare și acceptați să pierdeți ce s-a salvat de atunci, `rollback` (vezi mai jos „Când folosiți `rollback`”) |
-| Asistentul de configurare apare din nou, iar jurnalul `backend` scrie „Atenție: baza de date este goală (asistentul de configurare nu are încă un administrator), dar folderul uploads conține deja fișiere. …” | Baza de date este nouă și goală (volumul ei s-a pierdut sau a fost înlocuit; sau, la o instalare mutată din vechea configurație, folderul `uploads` este un folder de pe server, nu un volum), dar fișierele încărcate sunt ale instalării de dinainte. Este doar un avertisment: aplicația pornește | Nu treceți prin asistent. Verificați volumele cu `sudo docker volume ls` (trebuie să existe `church-app_postgres_data`). Dacă datele s-au pierdut, restaurați ultima copie: [Restaurare pe același server](backup-restore.md#restaurare-pe-același-server) |
-| Aplicația răspunde „503” | Caddy răspunde 503 când `backend` sau `frontend` nu răspund, din orice motiv: mentenanță în timpul unui `update`, dar și un serviciu căzut | Vedeți `ps` și jurnalul `backend`. `rollback` doar dacă `.update-state` spune `STATE=running` (vezi mai jos) |
-| Un volum de bază de date a rămas, dar `.env` lipsește | O instalare anterioară și-a pierdut `.env` | Vezi mai jos |
-| „Altă operație rulează deja pe acest server” | O altă comandă `manage.sh` ține blocarea (sau copia programată rulează) | Așteptați și repetați; blocarea se eliberează singură la sfârșit |
-| `backup schedule`: „… are nevoie de cron” | Pachetul `cron` lipsește | `sudo apt install -y cron` |
-| După o instalare veche, documentele (adeverințe, scrisori) nu se mai emit: „Completați numele bisericii în Setări înainte de a emite documente.” | Setarea numelui bisericii este goală | Vezi mai jos |
+| The server's address does not answer after the installation | The provider's firewall does not have 80 and 443 open; or the installation did not finish; or a service is crashing | See `ps`. Check the firewall rules (80 and 443 from anywhere) in the provider's panel, not in `ufw`: ports published by Docker are not filtered by `ufw`. If the installation said "Aplicația nu a devenit sănătoasă în timp util." ("The app did not become healthy in time."), read the `backend` log (below) |
+| `domain set`: "Domeniul nu duce încă la acest server" ("The domain does not lead to this server yet") | The DNS (A) record does not show the server's address or has not propagated | Check with `dig +short app.exemplu.ro` that the server's address is returned; wait for propagation (minutes, sometimes hours) and repeat |
+| `domain set`: "Asistentul de configurare nu este terminat încă" ("The setup wizard is not finished yet") | The domain can only be changed after the wizard is finished | Finish the wizard in the browser or set the domain at the "Adresa" step, then repeat. Details in the [installation guide](install-hetzner.md#8-the-domain-and-https) |
+| `domain set` says the app is not running | `backend` is stopped or crashing | `ps`, the `backend` log; if an update did not finish, first `sudo ./manage.sh rollback` (not if you have done a `restore` since: see [Restoring on the same server](backup-restore.md#restoring-on-the-same-server)) |
+| The HTTPS certificate does not arrive (the browser shows a warning or connection refused on `https://`) | Port 80 or 443 blocked (the certificate is obtained through them); wrong DNS; too many attempts at the certificate authority | The `caddy` log: certificate errors appear there. Open 80 and 443 in the provider's firewall, check DNS and wait. Do not change the domain over and over: the authorities limit attempts |
+| `update`: "Nu este destul spațiu pe disc pentru actualizare" ("There is not enough disk space for the update") | The disk has less than 3 GB free; usually old images pile up | `df -h`; delete the [old images](update-rollback.md#old-images) (not `docker system prune`); repeat `update`. Nothing was changed |
+| `update` exits with 2 | The new version did not become healthy in time (long migration, mismatched Compose files or an error in the app); the script rolled back by itself | The app is running on the old version. Read the `backend` log. If you ran `update` without first downloading the new tag, download it and repeat. For a large database: a higher `UPDATE_HEALTH_SECONDS` |
+| `update` exits with 3, message "REVENIREA A EȘUAT" ("THE ROLLBACK FAILED") | The automatic rollback failed (usually a full disk) | Fix the cause from the messages (`df -h`), then `sudo ./manage.sh rollback --yes`. The `chapp-preupdate-*` copy stays, do not delete it |
+| `update` exits with 3, message "Datele și versiunea nu au fost schimbate" ("The data and the version were not changed") | The copy before the update failed (usually a full disk; read the message above it for the exact cause) and the current version did not start again | There is nothing to undo. Free up space, then `sudo docker compose -p church-app up -d` or repeat `sudo ./manage.sh update`. Do not run `rollback` |
+| `rollback`: "… nu este nimic de anulat" ("there is nothing to undo") or "Nu există nicio actualizare de anulat." ("There is no update to undo.") | The last update stopped before it touched the data (`.update-state` with `unchanged`) or there is no update to undo | Do nothing with `rollback`. If the app is not running: `sudo docker compose -p church-app up -d`. For an older copy: `manage.sh restore` |
+| `update`: "O actualizare anterioară … a fost întreruptă sau nu s-a încheiat" ("A previous update … was interrupted or did not finish"); or `domain` or startup: "O actualizare nu s-a terminat (vezi …/.update-state)" ("An update did not finish (see …/.update-state)") | An `update` was interrupted (the `.update-state` file with `running`) | `sudo ./manage.sh rollback` (brings back the version and data from before the update), **but not if you have done a `restore` since**. A successful restore renames `.update-state` by itself; if the message still appears after a restore (it printed "Atenție: nu am putut redenumi …", meaning "Warning: I could not rename …", or it was done with older scripts), see the after-restore step in [Restoring on the same server](backup-restore.md#restoring-on-the-same-server) and do not run `rollback` |
+| `restore`: "Atenție: o actualizare nu s-a terminat (vezi …/.update-state)" ("Warning: an update did not finish") | `restore` only warns and continues; it does not refuse. If it succeeds, it renames `.update-state` to `.update-state.after-restore` by itself and says that `rollback` is no longer offered | Do not run `rollback` after a restore. Only check `APP_VERSION`, as in the after-restore step in [Restoring on the same server](backup-restore.md#restoring-on-the-same-server) |
+| `backend` restarts endlessly (`Restarting` in `ps`) | `.env` incomplete or with a wrong value, for example `PUBLIC_URL` is missing (in production the backend refuses to start without it); the database does not answer; a migration fails | The `backend` log: the last lines give the reason. If you edited `.env`, fix it and run `sudo docker compose -p church-app up -d`. If it started right after an update and you accept losing what was saved since, `rollback` (see "When to use `rollback`" below) |
+| The setup wizard appears again, and the `backend` log prints "Atenție: baza de date este goală (asistentul de configurare nu are încă un administrator), dar folderul uploads conține deja fișiere. …" ("Warning: the database is empty (the setup wizard has no administrator yet), but the uploads folder already contains files. …") | The database is new and empty (its volume was lost or replaced; or, on an installation moved from the old configuration, the `uploads` folder is a folder on the server, not a volume), but the uploaded files belong to the previous installation. It is only a warning: the app starts | Do not go through the wizard. Check the volumes with `sudo docker volume ls` (`church-app_postgres_data` must exist). If the data was lost, restore the latest copy: [Restoring on the same server](backup-restore.md#restoring-on-the-same-server) |
+| The app answers "503" | Caddy answers 503 when `backend` or `frontend` do not respond, for any reason: maintenance during an `update`, but also a crashed service | See `ps` and the `backend` log. `rollback` only if `.update-state` says `STATE=running` (see below) |
+| A database volume remained, but `.env` is missing | A previous installation lost its `.env` | See below |
+| "Altă operație rulează deja pe acest server" ("Another operation is already running on this server") | Another `manage.sh` command holds the lock (or the scheduled backup is running) | Wait and repeat; the lock is released by itself at the end |
+| `backup schedule`: "… are nevoie de cron" ("… needs cron") | The `cron` package is missing | `sudo apt install -y cron` |
+| After an old installation, documents (certificates, letters) are no longer issued: "Completați numele bisericii în Setări înainte de a emite documente." ("Fill in the church name in Settings before issuing documents.") | The church name setting is empty | See below |
 
-## Când folosiți `rollback`
+## When to use `rollback`
 
-Nu folosiți `rollback` ca remediu pentru orice defecțiune. Pune înapoi copia făcută chiar înainte de ultima actualizare și **pierde tot ce s-a salvat de la acea actualizare încoace**, uneori zile de date. Verificați întâi starea, fără să afișați secrete:
+Do not use `rollback` as a remedy for every fault. It puts back the copy made right before the last update and **loses everything saved from that update onward**, sometimes days of data. First check the state, without printing secrets:
 
 ```
 sudo grep -E '^(STATE|FROM|TO)=' /opt/church-app/deploy/.update-state
 ```
 
-- `STATE=running`: o actualizare întreruptă sau al cărei rollback a eșuat; datele pot fi într-o stare mixtă. Rulați `sudo ./manage.sh rollback`. **Excepție:** dacă între timp ați făcut `restore`, nu rulați `rollback` (ar pune copia dinaintea actualizării peste datele restaurate); urmați pasul de după restaurare din [Restaurare pe același server](backup-restore.md#restaurare-pe-același-server).
-- `STATE=done`: ultima actualizare reușită (poate fi una mai veche, dacă cea de acum a ieșit cu 2). `rollback` anulează actualizarea împreună cu datele de după ea; folosiți-l doar dacă problema a început chiar după actualizare și acceptați pierderea. Altfel citiți jurnalele și corectați cauza.
-- `STATE=unchanged` sau fișierul lipsește: nu este nimic de anulat; `rollback` refuză.
+- `STATE=running`: an interrupted update, or one whose rollback failed; the data may be in a mixed state. Run `sudo ./manage.sh rollback`. **Exception:** if you have done a `restore` in the meantime, do not run `rollback` (it would put the pre-update copy on top of the restored data); follow the after-restore step in [Restoring on the same server](backup-restore.md#restoring-on-the-same-server).
+- `STATE=done`: the last successful update (it may be an older one, if the current one exited with 2). `rollback` undoes the update together with the data after it; use it only if the problem started right after the update and you accept the loss. Otherwise read the logs and fix the cause.
+- `STATE=unchanged` or the file is missing: there is nothing to undo; `rollback` refuses.
 
-## Volum de bază de date fără `.env`
+## A database volume without `.env`
 
-`install.sh` refuză: „Există deja o bază de date a unei instalări anterioare (volumul church-app_postgres_data), dar fișierul .env lipsește”. Noile chei nu ar deschide baza de date existentă, deci scriptul nu generează nimic. Variante:
+`install.sh` refuses: "Există deja o bază de date a unei instalări anterioare (volumul church-app_postgres_data), dar fișierul .env lipsește" ("A database from a previous installation already exists (the volume church-app_postgres_data), but the .env file is missing"). New keys would not open the existing database, so the script generates nothing. Options:
 
-1. Puneți înapoi `.env`-ul vechi în `/opt/church-app/deploy` (dintr-un alt folder `deploy/` de pe server sau din locul unde l-ați păstrat), faceți-l privat (`sudo chmod 600 .env`) și rulați din nou instalarea: `cd /opt/church-app && sudo ./deploy/install.sh`.
-2. Dacă nu îl mai aveți, dar aveți o copie de siguranță: `secrets.env` din arhivă conține cheile, inclusiv `DB_USER` și `DB_PASSWORD`, iar din ele se poate reface `.env`. `manage.sh restore` nu ajută aici, pentru că are nevoie de `.env` și nu înlocuiește niciodată `DB_*`.
-3. Doar dacă datele nu mai sunt necesare: ștergeți întâi containerele instalării, după eticheta proiectului Compose, apoi volumul. **Aceasta șterge definitiv baza de date.**
+1. Put the old `.env` back in `/opt/church-app/deploy` (from another `deploy/` folder on the server or from wherever you kept it), make it private (`sudo chmod 600 .env`) and run the installation again: `cd /opt/church-app && sudo ./deploy/install.sh`.
+2. If you no longer have it, but you have a backup: `secrets.env` in the archive holds the keys, including `DB_USER` and `DB_PASSWORD`, and `.env` can be rebuilt from them. `manage.sh restore` does not help here, because it needs `.env` and never replaces `DB_*`.
+3. Only if the data is no longer needed: first delete the installation's containers, by the Compose project label, then the volume. **This permanently deletes the database.**
 
    ```
    sudo docker ps -aq --filter label=com.docker.compose.project=church-app | xargs -r sudo docker rm -f
    sudo docker volume rm church-app_postgres_data
    ```
 
-   Nu folosiți `docker compose -p church-app down` aici: fără `.env`, Compose se poate opri la variabilele obligatorii din `compose.yml`, iar containerele ar rămâne și ar ține volumul ocupat. Dacă nu există niciun container, prima comandă nu face nimic. Apoi rulați din nou instalarea (`cd /opt/church-app && sudo ./deploy/install.sh`). Nu folosiți `docker volume prune`. Comenzile nu au fost rulate pe un server real: nedovedit încă.
+   Do not use `docker compose -p church-app down` here: without `.env`, Compose may stop at the required variables in `compose.yml`, and the containers would stay and keep the volume in use. If there are no containers, the first command does nothing. Then run the installation again (`cd /opt/church-app && sudo ./deploy/install.sh`). Do not use `docker volume prune`. The commands have not been run on a real server: not proven yet.
 
-Păstrați de aceea o copie a `.env` în afara serverului, ca și arhivele ([Copierea în afara serverului](backup-restore.md#copierea-în-afara-serverului)); conține cheile bazei de date și ale aplicației.
+That is why you should keep a copy of `.env` off the server, like the archives ([Copying off the server](backup-restore.md#copying-off-the-server)); it holds the database and app keys.
 
-## Directorul `./backups` cu mod 700
+## The `./backups` directory with mode 700
 
-Instalarea standard folosește volumul Docker `backups` și nu are această problemă. Cazul apare la o instalare provenită din vechea configurație `docker-compose.prod.yml`, unde `./backups` de pe server este partajat cu alt serviciu: un folder cu mod 700 al altui utilizator blochează subfolderul `install` în care aplicația (utilizatorul 1001) scrie copiile, iar copia eșuează cu eroare de drepturi. Verificați cine mai scrie în `backups` înainte de a schimba ceva: `chown 1001 backups` poate strica scrierile celuilalt serviciu. Mai sigur: `sudo chown 1001 backups/install` (și `sudo chmod 700 backups/install`). Nedovedit încă pe un server real.
+The standard installation uses the Docker volume `backups` and does not have this problem. The case appears on an installation coming from the old `docker-compose.prod.yml` configuration, where `./backups` on the server is shared with another service: a folder with mode 700 owned by another user blocks the `install` subfolder in which the app (user 1001) writes the copies, and the copy fails with a permissions error. Check who else writes to `backups` before changing anything: `chown 1001 backups` can break the other service's writes. Safer: `sudo chown 1001 backups/install` (and `sudo chmod 700 backups/install`). Not proven yet on a real server.
 
-## Instalare veche cu numele bisericii gol
+## An old installation with an empty church name
 
-O instalare mai veche, cu setarea numelui bisericii goală, nu mai emite documente (adeverințe, scrisori) și răspunde: „Completați numele bisericii în Setări înainte de a emite documente.” Nu e o defecțiune: antetul unui document nu trebuie să iasă fără nume. Un administrator completează numele în **Setări**; după salvare documentele se emit din nou. Pe o instalare nouă, numele se cere în asistent.
+An older installation, with the church name setting empty, no longer issues documents (certificates, letters) and answers: "Completați numele bisericii în Setări înainte de a emite documente." ("Fill in the church name in Settings before issuing documents.") It is not a fault: a document's header must not go out without a name. An administrator fills in the name under **Settings**; after saving, documents are issued again. On a new installation, the name is asked for in the wizard.
 
-## Alte lucruri de verificat
+## Other things to check
 
-- **Parola pierdută în timpul configurării**: resetarea prin email nu merge încă; vezi [Parola pierdută în timpul configurării](install-hetzner.md#parola-pierdută-în-timpul-configurării).
-- **După editarea `.env`** reporniți aplicația: `sudo docker compose -p church-app up -d`. Valorile din `.env` nu se aplică pe containerele deja pornite.
-- **Cheile de acces (passkey)** nu mai merg după schimbarea domeniului; utilizatorii se conectează cu parola și le refac. Vezi [Domeniul și cheile de acces](install-any-server.md#domeniul-și-cheile-de-acces-passkey).
-- **Spațiul**: `df -h`, apoi `sudo docker system df` arată cât ocupă Docker (numai citire).
-- **Restaurare întreruptă**: aplicația rămâne oprită cu un mesaj care spune ce faceți; restaurarea se poate repeta în siguranță.
+- **Password lost during setup**: resetting by email does not work yet; see [Password lost during setup](install-hetzner.md#password-lost-during-setup).
+- **After editing `.env`** restart the app: `sudo docker compose -p church-app up -d`. Values in `.env` are not applied to containers that are already running.
+- **Passkeys** stop working after the domain changes; users log in with their password and re-create them. See [The domain and passkeys](install-any-server.md#the-domain-and-passkeys).
+- **Space**: `df -h`, then `sudo docker system df` shows how much Docker takes up (read only).
+- **Interrupted restore**: the app stays stopped with a message that says what to do; the restore can safely be repeated.
 
-Dacă nimic din acestea nu ajută: strângeți ieșirea comenzii care a eșuat și jurnalul `backend` (fără `.env`) și trimiteți-le furnizorului aplicației.
+If none of this helps: gather the output of the command that failed and the `backend` log (without `.env`) and send them to the app provider.
 
-## Ce nu a fost dovedit încă
+## What has not been proven yet
 
-- Obținerea unui certificat public real și refacerea lui după probleme de rețea: nedovedit încă.
-- Repornirea serverului: serviciile pornesc singure (`restart: unless-stopped`), nedovedit încă pe un server real.
-- Cazul `./backups` cu mod 700 a fost descris după note de lansare, nu reprodus pe un server.
+- Obtaining a real public certificate and renewing it after network problems: not proven yet.
+- Rebooting the server: the services start by themselves (`restart: unless-stopped`), not proven yet on a real server.
+- The `./backups` case with mode 700 was described from release notes, not reproduced on a server.

@@ -140,7 +140,7 @@ export const certificateApi = {
     return api.post(`/certificates/${certificateId}/reissue`, {});
   },
 
-  // ===== ISSUED CERTIFICATES (ADEVERINȚE EMISE) =====
+  // ===== ISSUED CERTIFICATES =====
 
   // Get all issued certificates (filtered by role on backend)
   getAllIssuedCertificates: async (): Promise<ApiResponse<IssuedCertificate[]>> => {

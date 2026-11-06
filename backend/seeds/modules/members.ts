@@ -3,11 +3,11 @@ import { iso, toDayNumber } from '../dates';
 import { buildPopulation, KINDS } from '../population';
 
 /**
- * Inserează ~150 de membri fictivi (activi și foști). Pentru modulele următoare publică în `ctx.ids`:
- * - `members`: id-urile, în ordinea planului (familii, apoi persoane singure, apoi foști membri);
- * - `memberFamilyIdx`: indexul familiei din `ids.families` (sau -1);
- * - `memberKind`: indexul în `KINDS` (soț, soție, copil, singur, părinte singur, fost);
- * - `familyMarriageDay`: data căsătoriei fiecărei familii (nr. de zile de la epocă, 0 = necunoscută).
+ * Inserts ~150 fictitious members (active and former). For the following modules it publishes in `ctx.ids`:
+ * - `members`: the ids, in plan order (families, then single people, then former members);
+ * - `memberFamilyIdx`: the family's index in `ids.families` (or -1);
+ * - `memberKind`: the index in `KINDS` (husband, wife, child, single, single parent, former);
+ * - `familyMarriageDay`: the marriage date of each family (number of days since the epoch, 0 = unknown).
  */
 export const membersModule: SeedModule = {
   name: 'members',
@@ -42,7 +42,7 @@ export const membersModule: SeedModule = {
     ctx.ids.members = ids;
     ctx.ids.memberFamilyIdx = members.map(m => m.familyIdx);
     ctx.ids.memberKind = members.map(m => KINDS.indexOf(m.kind));
-    // Familiile le creează modulul `families`; data căsătoriei trece prin ids ca nr. de zile (0 = necunoscută).
+    // The families are created by the `families` module; the marriage date passes through ids as a number of days (0 = unknown).
     ctx.ids.familyMarriageDay = families.map(f => (f.marriageDate ? toDayNumber(f.marriageDate) : 0));
 
     const baptised = members.filter(m => m.baptismDate && m.status === 'active').length;

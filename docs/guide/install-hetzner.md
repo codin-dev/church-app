@@ -1,146 +1,150 @@
-# Instalare pe un server Hetzner
+# Install on a Hetzner server
 
-Ghid pentru dezvoltatorul care instalează aplicația bisericii pe un server nou la Hetzner, de la zero. Dacă aveți deja un server cu Linux, mergeți la [Instalare pe orice alt server](install-any-server.md). Exemplele folosesc `app.exemplu.ro`, adresa `203.0.113.10` și „Biserica Exemplu”: înlocuiți-le cu ale dumneavoastră.
+A guide for the developer who installs the church's app on a new Hetzner server, from scratch. If you already have a Linux server, go to [Install on any other server](install-any-server.md). The examples use `app.exemplu.ro`, the address `203.0.113.10` and "Biserica Exemplu" (the example church): replace them with your own.
 
-## Ce aveți nevoie înainte
+## What you need beforehand
 
-- Un cont Hetzner. Dacă aveți deja un cont fără servere, îl puteți folosi. Aveți nevoie și de un mijloc de plată acceptat de ei.
-- Un domeniu pe care îl controlați (de exemplu `exemplu.ro`), ca să puteți adăuga o înregistrare DNS.
-- De la furnizorul aplicației: **adresa depozitului** cu codul sursă, **eticheta versiunii** (release tag, de forma `vX.Y.Z`), un **utilizator** și o **cheie de acces la imagini**. Dacă depozitul este privat, furnizorul vă spune și cum vă autentificați la el. Cheia de acces o scrieți doar în terminal, când vi se cere; nu o puneți în mesaje și nu o păstrați în fișiere.
-- Un calculator cu `ssh` și o cheie SSH (dacă nu aveți una: `ssh-keygen -t ed25519`).
+- A Hetzner account. If you already have an account with no servers, you can use it. You also need a payment method they accept.
+- A domain you control (for example `exemplu.ro`), so you can add a DNS record.
+- From the app provider: the **release archive address** (one per version, `vX.Y.Z`), a **user** and an **access key**. The same key downloads the release archive and the app's images. You type the access key only in the terminal, when asked; do not put it in messages and do not keep it in files.
+- A computer with `ssh` and an SSH key (if you do not have one: `ssh-keygen -t ed25519`).
 
-## 1. Proiectul și serverul
+## 1. The project and the server
 
-1. În Hetzner Cloud Console creați un proiect nou (sau intrați într-unul existent).
-2. Adăugați cheia SSH publică la **Security → SSH Keys** (conținutul fișierului `~/.ssh/id_ed25519.pub`; fișierul cu extensia `.pub`, niciodată cel privat).
-3. Creați un server: imagine **Ubuntu 24.04**, tipul cel mai mic cu **2 vCPU și 4 GB RAM** (Hetzner schimbă numele tipurilor, deci căutați după resurse), pe **arhitectura x86 (Intel/AMD), nu Arm64**, locația cea mai apropiată de biserică, adresă IPv4 publică, cheia SSH de mai sus.
-4. Nu instalați nimic altceva pe server: aplicația are nevoie ca porturile 80 și 443 să fie libere. Pe un server se instalează o singură aplicație (o singură instalare).
+1. In the Hetzner Cloud Console create a new project (or open an existing one).
+2. Add the public SSH key under **Security → SSH Keys** (the contents of the file `~/.ssh/id_ed25519.pub`; the file with the `.pub` extension, never the private one).
+3. Create a server: image **Ubuntu 24.04**, the smallest type with **2 vCPU and 4 GB RAM** (Hetzner renames its types, so search by resources), on the **x86 architecture (Intel/AMD), not Arm64**, in the location closest to the church, with a public IPv4 address and the SSH key from above.
+4. Do not install anything else on the server: the app needs ports 80 and 443 to be free. Only one app is installed per server (a single installation).
 
-Imaginile publicate sunt numai pentru x86. Pe un server Arm64 descărcarea lor eșuează cu mesajul „Nu pot descărca imaginea backend. Verificați conexiunea și cheia.”, care nu spune adevărata cauză. Pe Arm64 aplicația se poate instala doar din cod, cu `--from-source` (vezi [Instalare pe orice alt server](install-any-server.md)).
+The published images are x86 only. On an Arm64 server, downloading them fails with the message "Nu pot descărca imaginea backend. Verificați conexiunea și cheia." ("I cannot download the backend image. Check the connection and the key."), which does not state the real cause. On Arm64 the app can only be installed from source, with `--from-source` (see [Install on any other server](install-any-server.md)).
 
-Instalarea refuză să pornească pe un server cu mai puțin de 2 GB de memorie sau cu mai puțin de 10 GB de spațiu liber. Tipul de mai sus le depășește.
+The installation refuses to start on a server with less than 2 GB of memory or less than 10 GB of free space. The type above exceeds both.
 
-**Ce vedeți când a mers:** serverul apare în listă, pornit, cu o adresă IPv4 (în exemple `203.0.113.10`).
-**Dacă nu:** dacă lipsește adresa IPv4, adăugați una ca „Primary IP” din Cloud Console (serverul trebuie oprit pentru asta) sau creați serverul din nou, cu IPv4 bifat.
+**What you see when it worked:** the server appears in the list, running, with an IPv4 address (`203.0.113.10` in the examples).
+**If not:** if the IPv4 address is missing, add one as a "Primary IP" from the Cloud Console (the server must be stopped for that) or create the server again with IPv4 ticked.
 
-## 2. Firewall-ul Hetzner
+## 2. The Hetzner firewall
 
-Firewall-ul se află în Cloud Console → **Firewalls**. Creați unul și atașați-l serverului, cu aceste reguli de intrare (inbound):
+The firewall is in the Cloud Console under **Firewalls**. Create one and attach it to the server, with these inbound rules:
 
-| Port | Protocol | De la |
+| Port | Protocol | From |
 | --- | --- | --- |
-| 22 | TCP | doar adresa dumneavoastră IP (nu „oricine”) |
-| 80 | TCP | oricine (`0.0.0.0/0` și `::/0`) |
-| 443 | TCP | oricine (`0.0.0.0/0` și `::/0`) |
+| 22 | TCP | only your own IP address (not "anyone") |
+| 80 | TCP | anyone (`0.0.0.0/0` and `::/0`) |
+| 443 | TCP | anyone (`0.0.0.0/0` and `::/0`) |
 
-Porturile 80 și 443 trebuie deschise **de la început**: fără ele certificatul HTTPS nu se poate obține mai târziu, iar membrii nu pot deschide aplicația. Portul 22 deschis pentru toată lumea invită la încercări de conectare în masă. Dacă vă schimbă adresa IP (o conexiune de acasă), actualizați regula din firewall.
+Ports 80 and 443 must be open **from the start**: without them the HTTPS certificate cannot be obtained later, and members cannot open the app. Port 22 open to everyone invites mass login attempts. If your IP address changes (a home connection), update the firewall rule.
 
-**Ce vedeți când a mers:** firewall-ul apare aplicat pe server.
-**Dacă nu:** dacă nu vă mai puteți conecta prin SSH, adresa dumneavoastră IP s-a schimbat; actualizați regula pentru portul 22.
+**What you see when it worked:** the firewall appears as applied to the server.
+**If not:** if you can no longer connect over SSH, your IP address has changed; update the rule for port 22.
 
-## 3. Primul login și actualizarea pachetelor
+## 3. First login and package updates
 
-De pe calculatorul dumneavoastră:
+From your computer:
 
 ```
 ssh root@203.0.113.10
 ```
 
-La prima conectare SSH vă întreabă dacă aveți încredere în server; răspundeți `yes` dacă adresa este cea a serverului dumneavoastră. Apoi, pe server:
+On the first connection SSH asks whether you trust the server; answer `yes` if the address is that of your server. Then, on the server:
 
 ```
 DEBIAN_FRONTEND=noninteractive apt update && DEBIAN_FRONTEND=noninteractive apt upgrade -y
 ```
 
-Dacă totuși apare o fereastră text (de exemplu despre servicii de repornit), apăsați Enter pentru varianta implicită. Dacă după actualizare există fișierul `/var/run/reboot-required`, reporniți serverul cu `reboot` și reconectați-vă după un minut. Aplicația nu este instalată încă, deci nu are ce se pierde.
+If a text window still appears (for example about services to restart), press Enter for the default. If the file `/var/run/reboot-required` exists after the update, reboot the server with `reboot` and reconnect after a minute. The app is not installed yet, so there is nothing to lose.
 
-**Dacă nu merge:** „Permission denied (publickey)” înseamnă că serverul a fost creat fără cheia SSH sau că folosiți altă cheie decât cea adăugată; verificați cu `ssh -i ~/.ssh/id_ed25519 root@203.0.113.10`.
+**If it does not work:** "Permission denied (publickey)" means the server was created without the SSH key, or that you are using a different key from the one you added; check with `ssh -i ~/.ssh/id_ed25519 root@203.0.113.10`.
 
-## 4. DNS (faceți-l acum, propagarea ia timp)
+## 4. DNS (do it now, propagation takes time)
 
-La furnizorul domeniului adăugați o înregistrare **A**: numele `app` (adică `app.exemplu.ro`) spre `203.0.113.10`. Dacă domeniul are și o înregistrare IPv6 (`AAAA`) care nu duce la acest server, ștergeți-o: certificatul se cere pe adresa pe care o alege rețeaua.
+At the domain provider add an **A** record: the name `app` (that is, `app.exemplu.ro`) pointing to `203.0.113.10`. If the domain also has an IPv6 record (`AAAA`) that does not lead to this server, delete it: the certificate is requested on the address the network picks.
 
-Verificare (de pe calculatorul dumneavoastră, sau de pe server după `apt install -y dnsutils`):
+Check (from your computer, or from the server after `apt install -y dnsutils`):
 
 ```
 dig +short app.exemplu.ro
 ```
 
-**Ce vedeți când a mers:** exact `203.0.113.10`, o singură linie.
-**Dacă nu:** nu apare nimic sau apare altă adresă: schimbarea nu s-a propagat încă (de la câteva minute la câteva ore) sau înregistrarea e greșită. Puteți continua cu pașii următori în timp ce așteptați, dar domeniul (pasul 8) nu merge până nu vedeți adresa corectă.
+**What you see when it worked:** exactly `203.0.113.10`, a single line.
+**If not:** nothing appears or a different address appears: the change has not propagated yet (from a few minutes to a few hours) or the record is wrong. You can continue with the next steps while you wait, but the domain (step 8) does not work until you see the correct address.
 
-## 5. Descărcarea versiunii
+## 5. Downloading the release
 
-Aplicația se instalează dintr-o **etichetă de versiune** (release tag) a codului sursă, nu din ramura curentă. Adresa depozitului și eticheta vi le dă furnizorul; mai jos sunt scrise între paranteze unghiulare, înlocuiți-le:
+Each version is published as a GitHub **Release** with a small archive, `church-app-deploy-X.Y.Z.tar.gz`: the `deploy/` folder of that version, whose `deploy/release.env` names the exact images to install. The server needs no git and no copy of the source code. The provider gives you the archive address; below it is written between angle brackets, replace it. The key is typed when asked and is not written in the command:
 
 ```
-apt install -y git
-git clone --branch <eticheta-versiunii> --depth 1 <adresa-depozitului> /opt/church-app
+read -rsp 'Access key: ' KEY && echo
+sudo mkdir -p /opt/church-app
+curl -fL -H "Authorization: Bearer $KEY" -H "Accept: application/octet-stream" <archive-address> | sudo tar -xz -C /opt/church-app
+unset KEY
 cd /opt/church-app
 ```
 
-Dacă furnizorul vă dă o arhivă în loc de un depozit, dezarhivați-o în `/opt/church-app`. Folosiți o cale fără spații (programarea copiilor de siguranță refuză altfel).
+Use the path `/opt/church-app` (a path without spaces: backup scheduling refuses otherwise).
 
-**Ce vedeți când a mers:** `git clone` se termină fără eroare, iar `ls deploy/install.sh deploy/release.env` arată ambele fișiere. Fișierul `deploy/release.env` conține registry-ul și versiunea descărcată.
-**Dacă nu:**
-- „Remote branch … not found in upstream origin”: eticheta nu există. Verificați scrierea ei cu furnizorul.
-- Git cere utilizator și parolă sau spune că depozitul nu a fost găsit: depozitul este privat. Cereți furnizorului datele de acces la depozit (diferite de cheia de acces la imagini).
-- `deploy/release.env` conține valori între paranteze unghiulare: ați descărcat codul sursă obișnuit, nu o versiune. Instalarea s-ar opri cu mesajul „Lipsește versiunea de instalat”. Cereți furnizorului eticheta corectă.
+**What you see when it worked:** `curl` finishes without error, and `ls deploy/install.sh deploy/release.env` shows both files. The file `deploy/release.env` holds the registry and the downloaded version.
+**If not:**
+- `curl: (22) The requested URL returned error: 404` or `401`: the key is wrong, has expired, or cannot read the repository, or the address is wrong. Check both with the provider.
+- `gzip: stdin: not in gzip format`: the address is not the archive's download address (it must end in `/releases/assets/<number>`). Ask the provider for the exact address.
+- `deploy/release.env` contains values between angle brackets: this is not a release archive. The installation would stop with the message "Lipsește versiunea de instalat" ("The version to install is missing"). Ask the provider for the correct archive.
 
-## 6. Instalarea
+## 6. The installation
 
-Din folderul `/opt/church-app` (în el, scriptul se cheamă cu calea `deploy/`, exact cum îl arată propriile lui mesaje):
+From the `/opt/church-app` folder (inside it, the script is called with the `deploy/` path, exactly as its own messages show it):
 
 ```
 sudo ./deploy/install.sh
 ```
 
-Ce face, în ordine: verifică sistemul (Ubuntu 22.04+ sau Debian 12+, memorie, spațiu, porturile 80 și 443 libere), instalează `curl` și `openssl` dacă lipsesc, instalează Docker cu scriptul oficial dacă nu există, află adresa publică a serverului, descarcă imaginile, generează toate cheile secrete într-un fișier `.env` (mod 600), pornește serviciile și așteaptă ca aplicația să fie sănătoasă (până la 180 de secunde).
+What it does, in order: it checks the system (Ubuntu 22.04+ or Debian 12+, memory, space, ports 80 and 443 free), installs `curl` and `openssl` if they are missing, installs Docker with the official script if it does not exist, finds the server's public address, downloads the images, generates all the secret keys into a `.env` file (mode 600), starts the services and waits for the app to be healthy (up to 180 seconds).
 
-**Cheia de acces la imagini.** La început scriptul întreabă `Cheia de acces la imagini:`. Lipiți cheia primită (nu se vede pe ecran) și apăsați Enter. Utilizatorul implicit este `church-client`; dacă furnizorul v-a dat altul, porniți așa:
+**The image access key.** At the start the script asks `Cheia de acces la imagini:` ("Image access key:"). Paste the key you were given (it is not shown on screen) and press Enter. The default user is `church-client`; if the provider gave you a different one, start like this:
 
 ```
-sudo REGISTRY_USER=<utilizator> ./deploy/install.sh
+sudo REGISTRY_USER=<user> ./deploy/install.sh
 ```
 
-Dacă scriptul nu poate afla singur adresa publică a serverului, dați-o explicit:
+If the script cannot find the server's public address by itself, give it explicitly:
 
 ```
 sudo ./deploy/install.sh --ip 203.0.113.10
 ```
 
-**Ce vedeți când a mers:** la sfârșit scriptul scrie două linii, asemănătoare cu:
+**What you see when it worked:** at the end the script prints two lines, similar to:
 
 ```
 Instalarea s-a încheiat.
 Deschideți: http://203.0.113.10/setup?code=COD
 ```
 
-Codul de configurare apare **o singură dată**. Dacă l-ați pierdut, vedeți pasul 7.
+(The first line means "The installation has finished."; the second means "Open:" followed by the address.)
 
-**Dacă nu a mers**, mesajele scriptului spun ce să faceți. Cele mai frecvente:
+The setup code appears **only once**. If you lost it, see step 7.
 
-- „Cheia de acces a fost refuzată. Nu s-a pornit nimic.”: cheia sau utilizatorul sunt greșite; verificați cu furnizorul și rulați din nou.
-- „Portul 80 este ocupat de alt program.”: opriți programul (de exemplu `apache2` sau `nginx`) și rulați din nou.
-- „Aplicația nu a devenit sănătoasă în timp util.”: citiți jurnalul cu `docker compose -p church-app logs backend` (din `/opt/church-app/deploy`) și vedeți [Când ceva nu merge](troubleshooting.md).
+**If it did not work**, the script's messages say what to do. The most common ones:
 
-Scriptul se poate rula din nou fără risc: un `.env` existent își păstrează toate cheile și serviciile deja pornite nu sunt atinse.
+- "Cheia de acces a fost refuzată. Nu s-a pornit nimic." ("The access key was refused. Nothing was started."): the key or the user is wrong; check with the provider and run again.
+- "Portul 80 este ocupat de alt program." ("Port 80 is in use by another program."): stop the program (for example `apache2` or `nginx`) and run again.
+- "Aplicația nu a devenit sănătoasă în timp util." ("The app did not become healthy in time."): read the log with `docker compose -p church-app logs backend` (from `/opt/church-app/deploy`) and see [When something goes wrong](troubleshooting.md).
 
-## 7. Codul de configurare și asistentul
+The script can safely be run again: an existing `.env` keeps all its keys and services that are already running are not touched.
 
-Deschideți adresa afișată (`http://203.0.113.10/setup?code=COD`). Asistentul are pașii „Contul tău”, „Biserica”, „Aspect”, „Slujitori”, „Adresa”, „Email”, „Copii de siguranță” și „Documente”.
+## 7. The setup code and the wizard
 
-**Atenție la HTTP.** Domeniul se pune abia la pasul „Adresa”, iar contul de administrator se creează la primul pas. Până atunci aplicația răspunde numai pe `http://`, deci **codul de configurare și parola contului de administrator traversează rețeaua o dată, necriptate**. Faceți DNS-ul (pasul 4) înainte, ca domeniul să poată fi pus în asistent imediat ce ajungeți la pasul „Adresa”, dar nu vă bazați pe asta pentru protecția primei parole. Alegeți pentru primul cont o **parolă temporară**, folosită nicăieri altundeva, și schimbați-o după ce HTTPS merge: conectat pe adresa nouă, `https://app.exemplu.ro/dashboard/profile` (pagina de profil a contului, butonul „Schimbă Parola”).
+Open the address shown (`http://203.0.113.10/setup?code=COD`). The wizard has the steps "Contul tău" (Your account), "Biserica" (The church), "Aspect" (Appearance), "Slujitori" (Ministers), "Adresa" (The address), "Email" (Email), "Copii de siguranță" (Backups) and "Documente" (Documents).
 
-- Codul se emite pentru primul cont. Dacă l-ați pierdut înainte de a crea contul de administrator, emiteți unul nou, din `/opt/church-app`: `sudo ./deploy/install.sh --new-code`. Dacă rulați `install.sh` din nou fără această opțiune, scriptul spune „Codul a fost deja afișat.” și vă arată doar adresa `/setup`. Dacă rulați `--new-code` după ce contul de administrator există, scriptul spune „Instalarea este pornită, contul de administrator există deja” și vă dă adresa `/setup` fără cod: continuați de unde ați rămas.
-- La pasul „Adresa” puteți pune domeniul sau îl puteți sări și îl puneți mai târziu (pasul 8).
+**Beware of HTTP.** The domain is only set at the "Adresa" step, while the administrator account is created at the first step. Until then the app answers only on `http://`, so **the setup code and the administrator account password cross the network once, unencrypted**. Do the DNS (step 4) beforehand, so the domain can be entered in the wizard as soon as you reach the "Adresa" step, but do not rely on that to protect the first password. Choose a **temporary password** for the first account, used nowhere else, and change it after HTTPS works: logged in on the new address, `https://app.exemplu.ro/dashboard/profile` (the account's profile page, the "Schimbă Parola" (Change Password) button).
 
-**Ce vedeți când a mers:** la sfârșitul asistentului aplicația este configurată; rulând din nou `sudo ./deploy/install.sh`, scriptul spune „Aplicația este deja instalată și configurată.” și arată adresa.
-**Dacă nu:** dacă asistentul se oprește la un pas, mesajul din pagină spune ce lipsește. Dacă pagina nu se deschide, vedeți [Când ceva nu merge](troubleshooting.md).
+- The code is issued for the first account. If you lost it before creating the administrator account, issue a new one, from `/opt/church-app`: `sudo ./deploy/install.sh --new-code`. If you run `install.sh` again without this option, the script says "Codul a fost deja afișat." ("The code has already been shown.") and shows you only the `/setup` address. If you run `--new-code` after the administrator account exists, the script says "Instalarea este pornită, contul de administrator există deja" ("The installation is running, the administrator account already exists") and gives you the `/setup` address without a code: continue from where you left off.
+- At the "Adresa" step you can enter the domain or skip it and enter it later (step 8).
 
-### Parola pierdută în timpul configurării
+**What you see when it worked:** at the end of the wizard the app is configured; running `sudo ./deploy/install.sh` again, the script says "Aplicația este deja instalată și configurată." ("The app is already installed and configured.") and shows the address.
+**If not:** if the wizard stops at a step, the message on the page says what is missing. If the page does not open, see [When something goes wrong](troubleshooting.md).
 
-Resetarea parolei prin email nu merge încă (nu este configurat niciun email), deci parola nu se recuperează de acolo. Din `/opt/church-app/deploy`, creați un cont de administrator **nou**, cu o adresă de email care nu există încă (comanda nu schimbă parola unui cont care există deja):
+### Password lost during setup
+
+Resetting the password by email does not work yet (no email is configured), so the password cannot be recovered that way. From `/opt/church-app/deploy`, create a **new** administrator account, with an email address that does not exist yet (the command does not change the password of an account that already exists):
 
 ```
 read -rsp 'Parola nouă: ' ADMIN_PASSWORD && echo && export ADMIN_PASSWORD
@@ -148,56 +152,56 @@ sudo --preserve-env=ADMIN_PASSWORD docker compose -p church-app exec -e ADMIN_EM
 unset ADMIN_PASSWORD
 ```
 
-Prima linie vă cere parola fără s-o arate și fără s-o scrie în istoricul comenzilor sau în argumentele unei comenzi. Comanda scrie „Admin user created with ID: …” și „Admin role assigned”. Dacă scrie „Admin user already exists”, adresa de email avea deja un cont: parola lui **a rămas cea veche**, dar contul a primit rolul de administrator. Folosiți o adresă de email care nu are încă un cont. Comanda afișează în terminal și prima și ultima literă a parolei (de exemplu `a****z`); nu o rulați când cineva se uită pe ecran. Conectați-vă cu noul cont. Dacă cel vechi era legat de un membru (de exemplu pastorul adăugat în asistent), legătura rămâne la contul vechi: dezactivați contul vechi din Utilizatori doar după ce un administrator a refăcut legătura membrului cu noul cont.
+The first line asks you for the password (the prompt `Parola nouă:` means "New password:") without showing it and without writing it to the command history or into a command's arguments. The command prints "Admin user created with ID: …" and "Admin role assigned". If it prints "Admin user already exists", the email address already had an account: its password **stayed the old one**, but the account was given the administrator role. Use an email address that has no account yet. The command also prints the first and last letter of the password in the terminal (for example `a****z`); do not run it while someone is looking at the screen. Log in with the new account. If the old one was linked to a member (for example the pastor added in the wizard), the link stays with the old account: deactivate the old account from Users only after an administrator has re-linked the member to the new account.
 
-Această cale de recuperare a fost scrisă după codul scripturilor și nu a fost rulată pe un server: nedovedit încă.
+This recovery path was written from the scripts' code and has not been run on a server: not proven yet.
 
-## 8. Domeniul și HTTPS
+## 8. The domain and HTTPS
 
-Dacă ați folosit pasul „Adresa” din asistent, domeniul este deja pus. Dacă nu, puneți-l din `/opt/church-app/deploy`, după terminarea asistentului:
+If you used the "Adresa" step in the wizard, the domain is already set. If not, set it from `/opt/church-app/deploy`, after the wizard has finished:
 
 ```
 sudo ./manage.sh domain set app.exemplu.ro
 ```
 
-Comanda verifică mai întâi că aplicația rulează și că asistentul este terminat; apoi vă avertizează că cheile de acces (passkey) create pe adresa veche nu vor mai merge și așteaptă să scrieți `da` (sau adăugați `--yes`). După aceea verifică numele și că DNS-ul duce la acest server, schimbă serverul web, repornește aplicația și așteaptă să fie sănătoasă. Verificare:
+The command first checks that the app is running and that the wizard is finished; then it warns you that the access keys (passkeys) created on the old address will stop working, and waits for you to type `da` (Romanian for "yes"; or add `--yes`). After that it checks the name and that DNS leads to this server, switches the web server, restarts the app and waits for it to be healthy. Check:
 
 ```
 sudo ./manage.sh domain show
 ```
 
-**Ce vedeți când a mers:** „Domeniu salvat: app.exemplu.ro” și „Serverul web răspunde pe acest domeniu.”; apoi `https://app.exemplu.ro` se deschide cu lacăt.
-Certificatul public real (Let's Encrypt) obținut de pe un server din internet: **nedovedit încă**; până acum a fost încercat doar local.
+**What you see when it worked:** "Domeniu salvat: app.exemplu.ro" ("Domain saved") and "Serverul web răspunde pe acest domeniu." ("The web server answers on this domain."); then `https://app.exemplu.ro` opens with a padlock.
+Obtaining the real public certificate (Let's Encrypt) from a server on the internet: **not proven yet**; so far it has only been tried locally.
 
-**Dacă nu a mers:** „Domeniul nu duce încă la acest server”: DNS-ul nu e propagat; așteptați și repetați. „Asistentul de configurare nu este terminat încă”: terminați mai întâi asistentul (sau puneți domeniul la pasul „Adresa”). Dacă `domain show` spune „Atenție: aplicația folosește încă altă adresă”, rulați `sudo ./manage.sh domain restart`. Mai multe despre domeniu și chei de acces: [Instalare pe orice alt server](install-any-server.md#domeniul-și-cheile-de-acces-passkey).
+**If it did not work:** "Domeniul nu duce încă la acest server" ("The domain does not lead to this server yet"): DNS has not propagated; wait and repeat. "Asistentul de configurare nu este terminat încă" ("The setup wizard is not finished yet"): finish the wizard first (or set the domain at the "Adresa" step). If `domain show` says "Atenție: aplicația folosește încă altă adresă" ("Warning: the app still uses a different address"), run `sudo ./manage.sh domain restart`. More about the domain and passkeys: [Install on any other server](install-any-server.md#the-domain-and-passkeys).
 
-## 9. Copia de siguranță
+## 9. The backup
 
-Din `/opt/church-app/deploy`, programați copia zilnică (implicit la 03:00, sau dați ora, de exemplu `04:30`):
+From `/opt/church-app/deploy`, schedule the daily backup (by default at 03:00, or give the time, for example `04:30`):
 
 ```
 sudo ./manage.sh backup schedule
 ```
 
-Încercați imediat una, ca să știți că merge, și vedeți lista:
+Try one right away, so you know it works, and see the list:
 
 ```
 sudo ./manage.sh backup run
 sudo ./manage.sh backup list
 ```
 
-**Ce vedeți când a mers:** `backup schedule` scrie „Copia de siguranță este programată zilnic la 03:00. Jurnal: /var/log/church-app-backup.log” și, fără copie în afara serverului, „Atenție: copiile rămân doar pe acest server. Pentru o copie în afara serverului completați BACKUP_S3_* în .env.” `backup list` arată, sub „Pe acest server:”, arhiva făcută de `backup run`.
-**Dacă nu:** „Programarea are nevoie de cron, care nu este instalat pe acest server.”: rulați `sudo apt install -y cron` și repetați. „Ora trebuie scrisă HH:MM, de exemplu 03:00.”: ora a fost scrisă greșit. Alte erori: [Când ceva nu merge](troubleshooting.md).
+**What you see when it worked:** `backup schedule` prints "Copia de siguranță este programată zilnic la 03:00. Jurnal: /var/log/church-app-backup.log" ("The backup is scheduled daily at 03:00. Log: …") and, with no off-server copy, "Atenție: copiile rămân doar pe acest server. Pentru o copie în afara serverului completați BACKUP_S3_* în .env." ("Warning: the copies stay only on this server. For an off-server copy fill in BACKUP_S3_* in .env."). `backup list` shows, under "Pe acest server:" ("On this server:"), the archive made by `backup run`.
+**If not:** "Programarea are nevoie de cron, care nu este instalat pe acest server." ("Scheduling needs cron, which is not installed on this server."): run `sudo apt install -y cron` and repeat. "Ora trebuie scrisă HH:MM, de exemplu 03:00." ("The time must be written HH:MM, for example 03:00."): the time was written wrong. Other errors: [When something goes wrong](troubleshooting.md).
 
-Fără alte setări, copiile rămân **pe același server** și se pierd odată cu el. Detalii, copie în afara serverului și restaurare: [Copii de siguranță și restaurare](backup-restore.md). O copie care n-a fost încercată niciodată nu e o siguranță.
+Without other settings, the copies stay **on the same server** and are lost along with it. Details, the off-server copy and restoring: [Backups and restore](backup-restore.md). A backup that has never been tried is not a safety net.
 
-## 10. Rolul Pastor (pentru administratorul bisericii)
+## 10. The Pastor role (for the church administrator)
 
-Rolul **Pastor** nu se obține prin revendicarea online a contului: îl dă un administrator, din pagina **Utilizatori**. Dacă pastorul își revendică contul și nu are rolul, administratorul îl deschide acolo și îl adaugă.
+The **Pastor** role is not obtained by claiming the account online: an administrator grants it, from the **Users** page. If the pastor claims their account and does not have the role, the administrator opens it there and adds it.
 
-## Ce nu a fost dovedit încă
+## What has not been proven yet
 
-- Obținerea certificatului public real pe un server din internet: nedovedit încă.
-- Repornirea serverului (serviciile sunt configurate să pornească singure, dar nu s-a încercat pe un server real): nedovedit încă.
-- Recuperarea cu `create-admin`: nedovedit încă.
-- Pașii din interfața Hetzner (numele meniurilor și al ecranelor) pot diferi în timp față de descrierea de aici.
+- Obtaining the real public certificate on a server on the internet: not proven yet.
+- Rebooting the server (the services are configured to start by themselves, but it has not been tried on a real server): not proven yet.
+- Recovery with `create-admin`: not proven yet.
+- The steps in the Hetzner interface (the names of menus and screens) may differ over time from the description here.

@@ -7,8 +7,8 @@ Published images are linux/amd64 only. Servers with another architecture (arm64)
 
 ## [0.1.0] - 2026-11-06
 
-Prima versiune a produsului pentru instalare pe serverul propriu: instalare cu o singură comandă (`deploy/install.sh`), asistent de pornire, numele și sigla bisericii din Setări, actualizare cu revenire automată, copii de siguranță programate (și în S3) cu restaurare, schimbarea domeniului, instalare pe Coolify. Ghiduri în `docs/guide/` și referință pentru asistenți AI în `docs/guide/ai/`.
+The first version of the product for installing on your own server: one-command installation (`deploy/install.sh`), a startup wizard, the church's name and logo in Settings, updates with automatic rollback, scheduled backups (also to S3) with restore, changing the domain, installation on Coolify. Guides in `docs/guide/` and a reference for AI assistants in `docs/guide/ai/`.
 
-### Notă pentru instalările existente
+### Note for existing installations
 
-Documentele (adeverințe, scrisori, fișa membrului, formularul de înscriere, raportul de secretariat) iau numele bisericii, adresa și sigla din Setări. Dacă numele bisericii este gol, aplicația nu mai emite adeverințe și scrisori și afișează: „Completați numele bisericii în Setări înainte de a emite documente.” Înainte de actualizare, deschideți Setări și completați numele bisericii; apoi actualizați.
+Documents (certificates, letters, the member record, the membership form, the secretariat report) take the church's name, address and logo from Settings. If the church name is empty, the app no longer issues certificates and letters and shows: "Completați numele bisericii în Setări înainte de a emite documente." (Romanian for "Fill in the church name in Settings before issuing documents."). Before updating, open Settings and fill in the church name; then update.

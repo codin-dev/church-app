@@ -29,7 +29,7 @@ export interface CertificateRequest {
   member_since?: Date;
 }
 
-// Issued Certificate (adeverința) - created after approval
+// Issued Certificate - created after approval
 export interface Certificate {
   id: number;
   request_id: number;

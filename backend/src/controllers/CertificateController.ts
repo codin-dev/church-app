@@ -316,7 +316,7 @@ export class CertificateController {
     }
   );
 
-  // ===== ISSUED CERTIFICATES (ADEVERINȚE EMISE) =====
+  // ===== ISSUED CERTIFICATES =====
 
   getCertificateById = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {

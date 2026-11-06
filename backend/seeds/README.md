@@ -1,36 +1,36 @@
-# Seed local
+# Local seed
 
-Date **fictive** pentru dezvoltarea locală. Nu citi niciodată exporturi reale de membri.
+**Fictitious** data for local development. Never read real member exports.
 
-## Comenzi
+## Commands
 
-| Comandă | Unde | Ce face |
+| Command | Where | What it does |
 |---|---|---|
-| `NODE_ENV=development ALLOW_DB_RESET=local npm run db:reset` | `backend/`, pe host | Verifică protecțiile, golește schema `public`, rulează migrațiile și seed-ul. Variabilele vin din shell, scriptul npm nu le setează. |
-| `docker compose --profile seed run --rm --build seed` | rădăcina repo-ului | La fel, în rețeaua Docker. |
-| `npm run seed:coverage` | `backend/` | Listează tabelele rămase goale fără motiv. Iese cu 1 dacă există. |
+| `NODE_ENV=development ALLOW_DB_RESET=local npm run db:reset` | `backend/`, on the host | Checks the protections, empties the `public` schema, runs the migrations and the seed. The variables come from the shell, the npm script does not set them. |
+| `docker compose --profile seed run --rm --build seed` | repo root | The same, inside the Docker network. |
+| `npm run seed:coverage` | `backend/` | Lists the tables left empty without a reason. Exits with 1 if there are any. |
 
-`--build` preia modificările de dependențe, iar montările din `docker-compose.yml` preiau modificările de cod.
+`--build` picks up dependency changes, and the mounts in `docker-compose.yml` pick up code changes.
 
-Dacă portul 5432 de pe host e ocupat, exportă `POSTGRES_HOST_PORT` (și, la nevoie, `BACKEND_HOST_PORT`, `FRONTEND_HOST_PORT`) înainte de `docker compose up` și de `db:reset`.
+If port 5432 on the host is taken, export `POSTGRES_HOST_PORT` (and, if needed, `BACKEND_HOST_PORT`, `FRONTEND_HOST_PORT`) before `docker compose up` and `db:reset`.
 
-## Protecții
+## Protections
 
-`db:reset` refuză (cod 1, cu motivul afișat) dacă nu sunt adevărate toate:
+`db:reset` refuses (code 1, with the reason shown) unless all of these are true:
 
 1. `NODE_ENV === 'development'`;
-2. `ALLOW_DB_RESET === 'local'` (setat doar de serviciul Docker `seed` sau explicit în shell; scriptul npm nu setează nici `ALLOW_DB_RESET`, nici `NODE_ENV`);
-3. baza are tabelul `local_dev_marker` (creat de seed) sau nu are date (`users` și `members` lipsesc sau sunt goale).
+2. `ALLOW_DB_RESET === 'local'` (set only by the Docker `seed` service or explicitly in the shell; the npm script sets neither `ALLOW_DB_RESET` nor `NODE_ENV`);
+3. the database has the `local_dev_marker` table (created by the seed) or has no data (`users` and `members` are missing or empty).
 
 ## Determinism
 
-Generatorul este `Rng(20261016)` (mulberry32). Aceleași nume, familii și conturi la fiecare rulare. Datele calendaristice sunt relative la ziua rulării, cu decalaje deterministe. Emailurile de test sunt doar pe `@local.test`.
+The generator is `Rng(20261016)` (mulberry32). The same names, families and accounts on every run. Calendar dates are relative to the day of the run, with deterministic offsets. Test emails are only on `@local.test`.
 
-## Convenția pentru module noi
+## Convention for new modules
 
-1. Creează `seeds/modules/<domeniu>.ts` care exportă un `SeedModule` (`name`, `run(ctx)`), cu cel mult 300–400 de linii.
-2. Înregistrează-l în `seeds/index.ts`, în ordinea dependențelor (id-urile create se pasează prin `ctx.ids`).
-3. Rulează `npm run seed:coverage`.
-4. Un tabel nou lăsat gol intenționat intră în `INTENTIONALLY_EMPTY` din `seeds/coverage.ts`, cu motivul.
+1. Create `seeds/modules/<area>.ts` exporting a `SeedModule` (`name`, `run(ctx)`), with at most 300-400 lines.
+2. Register it in `seeds/index.ts`, in dependency order (the ids created are passed through `ctx.ids`).
+3. Run `npm run seed:coverage`.
+4. A new table left empty on purpose goes into `INTENTIONALLY_EMPTY` in `seeds/coverage.ts`, with the reason.
 
-Seed-ul nu intră în build-ul de producție (`seeds` este exclus în `tsconfig.json`).
+The seed does not go into the production build (`seeds` is excluded in `tsconfig.json`).

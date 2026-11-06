@@ -5,7 +5,7 @@ import { fakePerson } from '../names';
 
 type EventType = 'baptism' | 'blessing' | 'wedding' | 'ordination' | 'funeral';
 
-// 17 evenimente trecute (2/3) și 8 viitoare (1/3). Înmormântările sunt doar în trecut.
+// 17 past events (2/3) and 8 future ones (1/3). Funerals are only in the past.
 const PAST: EventType[] = ['baptism', 'baptism', 'baptism', 'baptism', 'blessing', 'blessing', 'blessing', 'blessing',
   'wedding', 'wedding', 'wedding', 'ordination', 'ordination', 'funeral', 'funeral', 'funeral', 'funeral'];
 const FUTURE: EventType[] = ['baptism', 'baptism', 'baptism', 'wedding', 'wedding', 'wedding', 'blessing', 'ordination'];
@@ -17,7 +17,7 @@ const DESCRIPTIONS: Record<EventType, string> = {
   funeral: 'Serviciu de înmormântare',
 };
 
-/** Registrul de evenimente (botezuri, binecuvântări, nunți, ordinări, înmormântări), cu nume din membrii fictivi. */
+/** The event registry (baptisms, blessings, weddings, ordinations, funerals), with names from the fictitious members. */
 export const eventsModule: SeedModule = {
   name: 'events',
   async run({ client, rng, today, ids, log }) {

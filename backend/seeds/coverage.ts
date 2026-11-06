@@ -1,6 +1,6 @@
 import { prepareConnectionEnv, createPool } from './connection';
 
-/** Tabele lăsate goale intenționat: tabel -> motiv. Un tabel nou fără seed trebuie adăugat aici cu motiv. */
+/** Tables intentionally left empty: table -> reason. A new table without a seed must be added here with a reason. */
 export const INTENTIONALLY_EMPTY: Record<string, string> = {
   pgmigrations: 'evidența migrațiilor (gestionată de migrate.ts)',
   local_dev_marker: 'creat de seed; conține un rând doar după reset, nu e date de domeniu',

@@ -24,12 +24,16 @@ dig +short app.exemplu.ro
 
 `dig` is in the `dnsutils` package (`sudo apt install -y dnsutils` on a minimal Debian). Expected: `x86_64`; Ubuntu 22.04+ or Debian 12+; at least 2 GB of memory (the script accepts from 1900000 KB) and 10 GB free (first install only); nothing listening on 80 or 443; no `church-app_postgres_data` volume unless `.env` is present; `release.env` with real values, not `<registry>` / `<version>` (a source checkout; then only `--from-source` works). The cloud provider's firewall must allow 80 and 443 from anywhere and 22 only from the human's address; Docker's published ports are not filtered by `ufw`. Arm64: registry images fail with the misleading „Nu pot descărca imaginea backend. Verificați conexiunea și cheia.”; only `--from-source` works there.
 
-Getting the code (the human gives the repository address and the tag; a private repository needs their credentials):
+Getting the release (registry install): the human gives the address of the release archive, `church-app-deploy-X.Y.Z.tar.gz`, an asset of the GitHub Release of that version (`https://api.github.com/repos/<owner>/<repo>/releases/assets/<id>`). It holds only `deploy/`, with a real `release.env`. The same access key downloads the archive and the images. The human types the key at the prompt; never you, never in the command:
 
 ```
-sudo apt install -y git
-sudo git clone --branch <release-tag> --depth 1 <repository-url> /opt/church-app
+read -rsp 'Access key: ' KEY && echo
+sudo mkdir -p /opt/church-app
+curl -fL -H "Authorization: Bearer $KEY" -H "Accept: application/octet-stream" <archive-address> | sudo tar -xz -C /opt/church-app
+unset KEY
 ```
+
+`curl` 401 or 404: wrong or expired key, no read access to the repository, or a wrong address. „not in gzip format”: the address is not the asset's API address. Source install (`--from-source`, also the only way on Arm64): the full source of the tag is needed instead, `sudo git clone --branch <release-tag> --depth 1 <repository-url> /opt/church-app`.
 
 ### Command
 

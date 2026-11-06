@@ -114,7 +114,7 @@ export interface CertificateRequest {
   member_since?: string;
 }
 
-// Issued Certificate (adeverință emisă)
+// Issued Certificate
 export interface IssuedCertificate {
   id: number;
   request_id: number;

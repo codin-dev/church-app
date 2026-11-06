@@ -25,7 +25,7 @@ const PLANS: MeetingPlan[] = [
   { type: 'committee', daysAgo: 3, location: 'Sala de ședințe', draft: true },
 ];
 
-/** Șase procese-verbale (cinci aprobate, unul ciornă) cu participanți și subiecte. Actualizează contorul din `church_settings`. */
+/** Six minutes (five approved, one draft) with participants and topics. Updates the counter in `church_settings`. */
 export const meetingsModule: SeedModule = {
   name: 'meetings',
   async run({ client, rng, today, ids, log }) {
@@ -76,7 +76,7 @@ export const meetingsModule: SeedModule = {
       }
     }
 
-    // Contorul de numerotare continuă de la ultimul proces-verbal al anului curent.
+    // The numbering counter continues from the last minutes of the current year.
     const year = today.getFullYear();
     await client.query(`UPDATE church_settings SET setting_value = $1 WHERE setting_key = 'meeting_minutes_counter'`, [String(counters.get(year) ?? 0)]);
     await client.query(`UPDATE church_settings SET setting_value = $1 WHERE setting_key = 'meeting_minutes_year'`, [String(year)]);

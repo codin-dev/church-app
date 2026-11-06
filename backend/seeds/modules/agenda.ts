@@ -4,7 +4,7 @@ import { ACCOUNT_INDEX } from '../accounts';
 
 type Category = 'wedding' | 'funeral' | 'baptism' | 'blessing' | 'visit' | 'meeting' | 'service' | 'other';
 
-// [zile față de azi, ora, titlu, tip, loc] — câteva în trecut, restul în următoarele săptămâni
+// [days from today, hour, title, type, place] — a few in the past, the rest in the coming weeks
 const PLAN: [number, string | null, string, Category, string | null][] = [
   [-12, '18:00', 'Ședința comitetului', 'meeting', 'Sala mică'],
   [-3, '11:00', 'Vizită la familia Ionescu', 'visit', 'Localitatea Exemplu'],
@@ -18,7 +18,7 @@ const PLAN: [number, string | null, string, Category, string | null][] = [
   [35, '18:00', 'Ședință cu slujitorii', 'meeting', 'Sala mică'],
 ];
 
-/** Agenda pastorilor: evenimente fictive, relative la ziua rulării. */
+/** The pastors' agenda: fictitious events, relative to the day of the run. */
 export const agendaModule: SeedModule = {
   name: 'agenda',
   async run({ client, today, ids, log }) {

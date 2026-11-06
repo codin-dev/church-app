@@ -6,7 +6,7 @@ type Category = 'furniture' | 'electronics' | 'musical_instruments' | 'kitchen' 
 type Condition = 'new' | 'good' | 'fair' | 'poor' | 'broken';
 type Status = 'active' | 'stored' | 'defective' | 'sold' | 'donated' | 'lost' | 'written_off';
 
-/** `path` = stările prin care a trecut obiectul după „active”, cu numărul de zile de la ultima schimbare până azi. */
+/** `path` = the states the item went through after “active”, with the number of days from the last change until today. */
 interface Item {
   name: string; category: Category; price: number; condition: Condition; location: string;
   ageDays: number; path?: { status: Status; daysAgo: number; note: string }[]; deleted?: boolean;
@@ -54,7 +54,7 @@ const ITEMS: Item[] = [
   { name: 'Cort pentru tabără', category: 'other', price: 1900, condition: 'poor', location: 'Magazie', ageDays: 1500, deleted: true },
 ];
 
-/** ~30 de obiecte de inventar cu istoric de stare (inițial „active”, apoi mutări/defecțiuni/vânzări) și jurnal de modificări. */
+/** ~30 inventory items with a state history (initially “active”, then moves/faults/sales) and a change log. */
 export const inventoryModule: SeedModule = {
   name: 'inventory',
   async run({ client, rng, today, ids, log }) {
@@ -83,7 +83,7 @@ export const inventoryModule: SeedModule = {
       const id: number = rows[0].id;
       itemIds.push(id);
 
-      // Declanșatorul din baza de date scrie istoricul doar la UPDATE; aici îl scriem noi, cu date din trecut.
+      // The database trigger writes the history only on UPDATE; here we write it ourselves, with dates from the past.
       await client.query(
         `INSERT INTO inventory_status_history (inventory_item_id, old_status, new_status, changed_by, changed_at, notes) VALUES ($1, NULL, 'active', $2, $3, 'Achiziție')`,
         [id, adminUser, purchased]

@@ -1,16 +1,16 @@
 /**
- * Protecții pentru comanda de resetare a bazei locale.
- * Resetarea șterge schema `public`, deci refuză orice bază care nu e sigur locală.
+ * Protections for the local database reset command.
+ * The reset drops the `public` schema, so it refuses any database that is not surely local.
  */
 
 export interface DatabaseState {
-  /** Există tabelul-marker `local_dev_marker` (creat de seed). */
+  /** The marker table `local_dev_marker` exists (created by the seed). */
   hasMarker: boolean;
-  /** `users` sau `members` există și conține rânduri. */
+  /** `users` or `members` exists and contains rows. */
   hasUserData: boolean;
 }
 
-/** Subset minim din `pg` necesar pentru inspecție (permite teste fără bază). */
+/** Minimal subset of `pg` needed for inspection (allows tests without a database). */
 export interface Queryable {
   query(text: string): Promise<{ rows: Record<string, unknown>[] }>;
 }

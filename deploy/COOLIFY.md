@@ -1,107 +1,107 @@
-# Aplicația pe Coolify
+# The app on Coolify
 
-Pentru cine are deja un server cu [Coolify](https://coolify.io). Coolify face HTTPS și rutarea; aplicația vine ca un singur fișier Compose, `deploy/compose.coolify.yml`. **Nu folosiți** `install.sh`, `manage.sh`, `update.sh` sau `restore.sh` pe Coolify: ele pornesc propriul proxy (Caddy) și lucrează cu un folder de pe server.
+For anyone who already has a server with [Coolify](https://coolify.io). Coolify handles HTTPS and routing; the app comes as a single Compose file, `deploy/compose.coolify.yml`. **Do not use** `install.sh`, `manage.sh`, `update.sh` or `restore.sh` on Coolify: they start their own proxy (Caddy) and work with a folder on the server.
 
-Cum să citiți textul: ce scrie despre fișierul Compose și despre aplicație a fost încercat cu o copie locală a proxy-ului Traefik (vezi „Ce a fost verificat"). Ce scrie despre comportamentul lui Coolify (modul Raw, etichetele, `env_file`) a fost citit în codul sursă Coolify v4 (`ApplicationDeploymentJob.php`, `parsers.php`). Ce scrie despre ecranele și opțiunile din Coolify este marcat **[neverificat]**: nu a rulat un Coolify real la scrierea lui, deci numele opțiunilor se pot schimba în versiunea voastră.
+How to read this text: what it says about the Compose file and the app was tried with a local copy of the Traefik proxy (see "What has been verified"). What it says about Coolify's behavior (Raw mode, labels, `env_file`) was read in the Coolify v4 source code (`ApplicationDeploymentJob.php`, `parsers.php`). What it says about Coolify's screens and options is marked **[unverified]**: a real Coolify was not running when it was written, so the option names may change in your version.
 
-**Obligatoriu: modul Raw** (opțiunea „deploy file as-is" a unei aplicații Docker Compose, vezi pasul 1) **[neverificat: numele opțiunii]**. În modul obișnuit Coolify rescrie fișierul: dublează semnul `$` din etichete (nicio regulă nu se potrivește, site-ul dă 404) și adaugă un `env_file` cu toate variabilele la toate serviciile (frontend-ul ar primi cheile secrete). În modul Raw nu face nici una, iar Compose completează `${...}` din variabilele puse de voi. Proxy-ul Coolify trebuie să fie Traefik (nu Caddy).
+**Required: Raw mode** (the "deploy file as-is" option of a Docker Compose application, see step 1) **[unverified: the option name]**. In the usual mode Coolify rewrites the file: it doubles the `$` sign in labels (no rule matches, the site gives 404) and adds an `env_file` with all the variables to all the services (the frontend would receive the secret keys). In Raw mode it does neither, and Compose fills in `${...}` from the variables you set. The Coolify proxy must be Traefik (not Caddy).
 
-Doar procesoare amd64 (x86-64) sunt acceptate pentru imaginile publicate.
+Only amd64 (x86-64) processors are supported for the published images.
 
-## 1. Resursa
+## 1. The resource
 
-1. În Coolify: proiect nou, resursă nouă de tip **Application dintr-un depozit Git**, cu „build pack" **Docker Compose** și locația fișierului Compose `deploy/compose.coolify.yml` **[neverificat: numele din ecrane]**. Apoi porniți opțiunea Raw („deploy file as-is" în ecranul „Compose deployment") **[neverificat]**. Nu lipiți fișierul într-un „Service" Coolify: acela nu are modul Raw, își adaugă `env_file` și poate dubla `$` în etichete, deci frontend-ul ar primi cheile secrete și rutele nu s-ar potrivi. Modul Raw cere un depozit Git la care Coolify are acces (copia depozitului cu `deploy/compose.coolify.yml`).
-2. Imaginile sunt `${REGISTRY}/church-app-backend:${APP_VERSION}` și `${REGISTRY}/church-app-frontend:${APP_VERSION}`. `REGISTRY` și `APP_VERSION` vi le dă cel care v-a livrat aplicația (același `release.env` ca la `install.sh`). Pentru a construi din sursă, înlocuiți fiecare `image:` cu un `build:` spre folderele `backend/` și `frontend/`.
-3. **Câmpul „Domains" al serviciilor lăsați-l gol** **[neverificat]**. Rutarea o fac etichetele Traefik din fișier; un domeniu pus și în Coolify ar crea un al doilea set de reguli.
-   Fișierul leagă `backend` și `frontend` de rețeaua externă `coolify` (unde vede proxy-ul containerele; `traefik.docker.network=coolify`) și de o rețea privată `app`; baza de date este numai pe `app`. Serviciile se găsesc între ele prin nume care există doar pe rețeaua privată (`<ROUTER_NAME>-api`, `<ROUTER_NAME>-db`), ca să nu fie confundate cu ale altor resurse de pe rețeaua comună.
-4. Adăugați în DNS o înregistrare A de la adresa aleasă spre serverul Coolify, înainte de prima pornire (certificatul se cere la primul acces).
+1. In Coolify: a new project, a new resource of type **Application from a Git repository**, with the "build pack" **Docker Compose** and the Compose file location `deploy/compose.coolify.yml` **[unverified: the names on the screens]**. Then turn on the Raw option ("deploy file as-is" in the "Compose deployment" screen) **[unverified]**. Do not paste the file into a Coolify "Service": it has no Raw mode, adds its own `env_file` and may double `$` in labels, so the frontend would receive the secret keys and the routes would not match. Raw mode needs a Git repository that Coolify can access (the copy of the repository containing `deploy/compose.coolify.yml`).
+2. The images are `${REGISTRY}/church-app-backend:${APP_VERSION}` and `${REGISTRY}/church-app-frontend:${APP_VERSION}`. `REGISTRY` and `APP_VERSION` are given to you by whoever delivered the app (the same `release.env` as for `install.sh`). To build from source, replace each `image:` with a `build:` pointing to the `backend/` and `frontend/` folders.
+3. **Leave the "Domains" field of the services empty** **[unverified]**. Routing is done by the Traefik labels in the file; a domain also set in Coolify would create a second set of rules.
+   The file connects `backend` and `frontend` to the external network `coolify` (where the proxy sees the containers; `traefik.docker.network=coolify`) and to a private network `app`; the database is only on `app`. The services find each other by names that exist only on the private network (`<ROUTER_NAME>-api`, `<ROUTER_NAME>-db`), so they are not confused with those of other resources on the shared network.
+4. Add in DNS an A record from the chosen address to the Coolify server, before the first start (the certificate is requested on first access).
 
-## 2. Variabile
+## 2. Variables
 
-În modul Raw Coolify nu descoperă singur variabilele: **adăugați-le voi, pe toate, la variabilele de mediu ale resursei** **[neverificat]**. Cele scrise `${NUME:?}` în fișier sunt obligatorii: fără ele pornirea este refuzată, cu numele lipsei. Lista de adăugat: `REGISTRY`, `APP_VERSION`, `APP_DOMAIN`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `EMAIL_SETTINGS_ENCRYPTION_KEY`, `PUBLIC_CERTIFICATE_VERIFICATION_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, plus `ROUTER_NAME` dacă vreți altă valoare decât `church`.
+In Raw mode Coolify does not discover the variables by itself: **add them yourself, all of them, to the resource's environment variables** **[unverified]**. Those written `${NAME:?}` in the file are required: without them startup is refused, naming what is missing. The list to add: `REGISTRY`, `APP_VERSION`, `APP_DOMAIN`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `EMAIL_SETTINGS_ENCRYPTION_KEY`, `PUBLIC_CERTIFICATE_VERIFICATION_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, plus `ROUTER_NAME` if you want a value other than `church`.
 
-| Variabilă | Ce este |
+| Variable | What it is |
 | --- | --- |
-| `REGISTRY`, `APP_VERSION` | de unde se iau imaginile și ce versiune |
-| `APP_DOMAIN` | adresa fără `https://` și fără port, de exemplu `biserica.exemplu.ro`. Din ea se fac regulile proxy-ului și `PUBLIC_URL` |
-| `DB_PASSWORD` | parola bazei de date |
-| `JWT_SECRET`, `JWT_REFRESH_SECRET` | cheile conexiunilor |
-| `EMAIL_SETTINGS_ENCRYPTION_KEY` | cheia cu care se păstrează criptate parolele de email |
-| `PUBLIC_CERTIFICATE_VERIFICATION_SECRET` | cheia verificării publice a adeverințelor |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | cheile notificărilor pe telefon (perechea se face o dată și nu se mai schimbă: altfel telefoanele trebuie să se aboneze din nou) |
+| `REGISTRY`, `APP_VERSION` | where the images come from and which version |
+| `APP_DOMAIN` | the address without `https://` and without a port, for example `biserica.exemplu.ro`. The proxy rules and `PUBLIC_URL` are made from it |
+| `DB_PASSWORD` | the database password |
+| `JWT_SECRET`, `JWT_REFRESH_SECRET` | the login session keys |
+| `EMAIL_SETTINGS_ENCRYPTION_KEY` | the key with which email passwords are stored encrypted |
+| `PUBLIC_CERTIFICATE_VERIFICATION_SECRET` | the key for the public verification of certificates |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | the phone notification keys (the pair is made once and never changed: otherwise phones must subscribe again) |
 
-Opționale, cu valoare implicită: `ROUTER_NAME` (implicit `church`; schimbați-l dacă mai aveți pe același Coolify o a doua instalare, numele trebuie să fie unic și fără puncte), `DB_USER`, `DB_NAME`, `DB_HOST` (implicit `<ROUTER_NAME>-db`, baza de date din același fișier), `BACKUP_KEEP` (câte copii se păstrează, implicit 7), `NOTIFICATION_PROVIDER` și limitele de cereri.
+Optional, with a default value: `ROUTER_NAME` (default `church`; change it if you have a second installation on the same Coolify, the name must be unique and without dots), `DB_USER`, `DB_NAME`, `DB_HOST` (default `<ROUTER_NAME>-db`, the database in the same file), `BACKUP_KEEP` (how many copies are kept, default 7), `NOTIFICATION_PROVIDER` and the request limits.
 
-**Generarea secretelor.** Fiecare cheie (în afară de VAPID) este un text la întâmplare de 64 de caractere. Folosiți generatorul managerului vostru de parole, sau pe calculatorul vostru `openssl rand -hex 32` (o dată pentru fiecare cheie; `openssl rand -hex 24` pentru parola bazei de date). Copiați valoarea direct în câmpul din Coolify; nu o scrieți într-o comandă, într-un mesaj sau într-un fișier din depozit. Perechea VAPID se face cu imaginea aplicației (vă arată cele două chei pe ecran, o dată):
+**Generating the secrets.** Each key (apart from VAPID) is a random text of 64 characters. Use your password manager's generator, or on your computer `openssl rand -hex 32` (once for each key; `openssl rand -hex 24` for the database password). Copy the value directly into the field in Coolify; do not write it in a command, a message or a file in the repository. The VAPID pair is made with the app's image (it shows you the two keys on screen, once):
 
 ```
-docker run --rm --entrypoint node REGISTRY/church-app-backend:VERSIUNE -e "const k=require('web-push').generateVAPIDKeys();console.log(k.publicKey);console.log(k.privateKey)"
+docker run --rm --entrypoint node REGISTRY/church-app-backend:VERSION -e "const k=require('web-push').generateVAPIDKeys();console.log(k.publicKey);console.log(k.privateKey)"
 ```
 
-Păstrați toate aceste valori într-un loc sigur (managerul de parole). Fără `EMAIL_SETTINGS_ENCRYPTION_KEY` o restaurare nu poate citi parolele de email salvate.
+Keep all these values in a safe place (the password manager). Without `EMAIL_SETTINGS_ENCRYPTION_KEY` a restore cannot read the saved email passwords.
 
-## 3. Cum este rutată adresa
+## 3. How the address is routed
 
-O singură adresă: `/api/v1/...` și `/health` merg la serviciul `backend`, tot restul la `frontend`. Etichetele din fișier fac asta cu **reguli explicite, fără ștergerea prefixului**: aplicația cere ca drumul să rămână `/api/v1/...`. Varianta „domeniu cu cale pe serviciul backend" din Coolify poate șterge prefixul (opțiunea de ștergere a prefixurilor, **[neverificat]** dacă este pornită implicit); cu ștergere, backend-ul primește `/setup/status` în loc de `/api/v1/setup/status` și răspunde 404. De aceea a fost aleasă varianta cu etichete.
+A single address: `/api/v1/...` and `/health` go to the `backend` service, everything else to `frontend`. The labels in the file do this with **explicit rules, without stripping the prefix**: the app requires the path to stay `/api/v1/...`. The "domain with a path on the backend service" variant in Coolify may strip the prefix (the prefix-stripping option, **[unverified]** whether it is on by default); with stripping, the backend receives `/setup/status` instead of `/api/v1/setup/status` and answers 404. That is why the labels variant was chosen.
 
-Numele `http`, `https` și `letsencrypt` (punctele de intrare și rezolvatorul de certificate ale proxy-ului Coolify) și faptul că proxy-ul are `exposedbydefault=false` sunt luate din codul sursă Coolify (`proxy.php`), nerulate încă pe un Coolify real. Pe `http` fișierul pune o redirecționare spre `https`. Dacă folosiți o „destinație" Coolify a cărei rețea nu se numește `coolify`, schimbați numele rețelei externe în fișier (`networks:` și eticheta `traefik.docker.network`).
+The names `http`, `https` and `letsencrypt` (the entry points and the certificate resolver of the Coolify proxy) and the fact that the proxy has `exposedbydefault=false` are taken from the Coolify source code (`proxy.php`), not yet run on a real Coolify. On `http` the file puts a redirect to `https`. If you use a Coolify "destination" whose network is not named `coolify`, change the external network's name in the file (`networks:` and the label `traefik.docker.network`).
 
-## 4. Prima pornire
+## 4. First start
 
-1. Porniți resursa. Backend-ul rulează singur migrările bazei de date la pornire.
-2. În jurnalul serviciului `backend` apare o dată linia „Cod de configurare (o singură afișare)". Deschideți `https://<adresa>/setup` și **scrieți codul în pagină**; nu deschideți adrese de forma `...?code=...`: jurnalul de acces al lui Traefik (dacă este pornit) păstrează adresa întreagă, cu tot cu cod.
-3. Asistentul nu are pasul „Adresa": adresa este `APP_DOMAIN` (prin `PUBLIC_URL`). Fără proxy propriu, aplicația nu salvează niciun domeniu din asistent și ignoră unul salvat mai înainte: adresa rămâne cea din `APP_DOMAIN`. `APP_DOMAIN` este doar numele gazdei, fără `https://`, fără cale și fără port, cu punct (de exemplu `biserica.exemplu.ro`); o valoare cu cale sau cu schemă oprește pornirea backend-ului, cu un mesaj. La fel o valoare cu port (de exemplu `biserica.exemplu.ro:8443`), pentru că regula `Host()` a lui Traefik nu se potrivește cu un port: backend-ul se oprește cu „APP_DOMAIN must be a bare host name, without a port” și cu explicația în română. Această verificare o pornește `DEPLOY_PLATFORM: coolify`, scris deja în `compose.coolify.yml`; nu îl adăugați și nu îl scoateți. Restul pașilor sunt ca la orice instalare. Pasul „Copii de siguranță" face o copie de probă.
+1. Start the resource. The backend runs the database migrations by itself at startup.
+2. In the `backend` service's log, once, the line "Cod de configurare (o singură afișare)" ("Setup code (shown once)") appears. Open `https://<address>/setup` and **type the code into the page**; do not open addresses of the form `...?code=...`: Traefik's access log (if it is on) keeps the whole address, code included.
+3. The wizard has no "Adresa" (Address) step: the address is `APP_DOMAIN` (through `PUBLIC_URL`). Without its own proxy, the app saves no domain from the wizard and ignores one saved earlier: the address stays the one in `APP_DOMAIN`. `APP_DOMAIN` is just the host name, without `https://`, without a path and without a port, with a dot (for example `biserica.exemplu.ro`); a value with a path or a scheme stops the backend from starting, with a message. The same for a value with a port (for example `biserica.exemplu.ro:8443`), because Traefik's `Host()` rule does not match a port: the backend stops with "APP_DOMAIN must be a bare host name, without a port" and with the explanation in Romanian. This check is turned on by `DEPLOY_PLATFORM: coolify`, already written in `compose.coolify.yml`; do not add or remove it. The remaining steps are as in any installation. The "Copii de siguranță" (Backups) step makes a trial copy.
 
-## 5. Copii de siguranță
+## 5. Backups
 
-Copia se face în aplicație, cu o comandă care nu are nevoie de terminal:
+The copy is made in the app, with a command that does not need a terminal:
 
 ```
 su-exec appuser node dist/scripts/backup-run.js
 ```
 
-Se rulează în containerul `backend`, din folderul `/app`. Scrie ultima linie cu numele arhivei, iar pe mesajele de stare locul întreg (`/app/backups/install/chapp-backup-....tar.gz`). Două rulări deodată nu se calcă (încuietoare în baza de date), iar după fiecare copie se șterg cele mai vechi peste `BACKUP_KEEP`.
+It runs in the `backend` container, from the `/app` folder. It writes the archive name on the last line, and the full location (`/app/backups/install/chapp-backup-....tar.gz`) in the status messages. Two runs at once do not overlap (a lock in the database), and after each copy the oldest ones beyond `BACKUP_KEEP` are deleted.
 
-- **Copie programată**: în Coolify, „Scheduled Tasks" ale resursei, comanda de mai sus, de exemplu o dată pe noapte, cu numele **întreg** al containerului backend, așa cum îl arată `docker ps` (probabil de forma `<uuid>-backend-1`, dedus din regulile Compose, **neverificat pe un Coolify real**) **[neverificat]**.
-- **Unde ajunge**: în volumul `backups` al resursei, deci pe același server. Trimiterea spre un spațiu S3 din `backup.sh` este făcută pentru serverul de la `install.sh` și **nu este disponibilă aici**. Mutați arhivele în afara serverului cu ce folosiți deja pentru volume Docker (de exemplu copiați din `/var/lib/docker/volumes/<resursa>_backups/_data/install`), sau cu funcțiile Coolify de copie și de spațiu S3 **[neverificat: nu am verificat dacă acoperă un Postgres definit într-un fișier Compose]**. Arhiva conține parole și chei: păstrați-o într-un loc sigur.
-- **Înainte de o actualizare**: `su-exec appuser node dist/scripts/backup-run.js --pre-update` face o copie cu nume propriu (`chapp-preupdate-...`) pe care curățarea automată nu o șterge niciodată. După o actualizare reușită o puteți șterge manual din volum.
+- **Scheduled copy**: in Coolify, the resource's "Scheduled Tasks", the command above, for example once a night, with the **full** name of the backend container, as `docker ps` shows it (probably of the form `<uuid>-backend-1`, deduced from the Compose rules, **not verified on a real Coolify**) **[unverified]**.
+- **Where it ends up**: in the resource's `backups` volume, so on the same server. Sending to an S3 space from `backup.sh` is made for the server installed with `install.sh` and **is not available here**. Move the archives off the server with whatever you already use for Docker volumes (for example copy from `/var/lib/docker/volumes/<resource>_backups/_data/install`), or with Coolify's backup and S3 features **[unverified: I did not check whether they cover a Postgres defined in a Compose file]**. The archive contains passwords and keys: keep it in a safe place.
+- **Before an update**: `su-exec appuser node dist/scripts/backup-run.js --pre-update` makes a copy with its own name (`chapp-preupdate-...`) which the automatic cleanup never deletes. After a successful update you can delete it manually from the volume.
 
-## 6. Actualizare
+## 6. Updating
 
-1. Faceți copia dinaintea actualizării (mai sus) și notați numele ei și versiunea curentă.
-2. Schimbați `APP_VERSION` în variabilele resursei și apăsați „Redeploy" **[neverificat]**. Migrările rulează la pornirea backend-ului. Verificați `https://<adresa>/health` și faceți o conectare.
+1. Make the pre-update copy (above) and note its name and the current version.
+2. Change `APP_VERSION` in the resource's variables and press "Redeploy" **[unverified]**. The migrations run when the backend starts. Check `https://<address>/health` and log in.
 
-## 7. Revenirea la versiunea veche
+## 7. Going back to the old version
 
-1. Puneți înapoi vechiul `APP_VERSION` și redeploy. Dacă noua versiune nu a apucat să schimbe baza de date, atât este de făcut.
-2. Dacă migrările noii versiuni au rulat (au apărut tabele sau coloane noi), versiunea veche poate să nu le înțeleagă: restaurați și datele din copia `chapp-preupdate-...` (secțiunea următoare). Datele scrise după actualizare se pierd.
+1. Put the old `APP_VERSION` back and redeploy. If the new version did not get to change the database, that is all there is to do.
+2. If the new version's migrations ran (new tables or columns appeared), the old version may not understand them: also restore the data from the `chapp-preupdate-...` copy (next section). Data written after the update is lost.
 
-## 8. Restaurarea datelor (manual)
+## 8. Restoring the data (manual)
 
-Pașii se fac pe serverul Docker (SSH), cu numele containerelor din `docker ps` (în Coolify au un sufix cu identificatorul resursei). Au fost rulați așa cum sunt scriși, pe o copie locală a resursei. `PG` este containerul `postgres`, `API` containerul `backend`, `WEB` containerul `frontend`, `VOLUM` volumul `uploads` (vezi `docker volume ls`), `FISIER` numele arhivei.
+The steps are done on the Docker server (SSH), with the container names from `docker ps` (in Coolify they have a suffix with the resource identifier). They were run as written, on a local copy of the resource. `PG` is the `postgres` container, `API` the `backend` container, `WEB` the `frontend` container, `VOLUME` the `uploads` volume (see `docker volume ls`), `FILE` the archive name.
 
 ```
 docker stop WEB API
-mkdir -p restaurare && cd restaurare
-docker cp API:/app/backups/install/FISIER .      # sau puneți arhiva aici cu orice altă cale
-tar -xzf FISIER                                  # database.dump, manifest.json, secrets.env, uploads/
-docker exec -i PG pg_restore --list < database.dump > /dev/null   # trebuie să nu dea eroare; altfel opriți-vă
+mkdir -p restore && cd restore
+docker cp API:/app/backups/install/FILE .        # or put the archive here by any other path
+tar -xzf FILE                                    # database.dump, manifest.json, secrets.env, uploads/
+docker exec -i PG pg_restore --list < database.dump > /dev/null   # must not give an error; otherwise stop
 
-# baza de date: schema este refăcută într-o singură tranzacție; la o eroare datele vechi rămân
+# the database: the schema is rebuilt in a single transaction; on an error the old data stays
 docker exec -i -e PGOPTIONS="-c client_min_messages=warning" PG sh -c 'set -e
 sql="$({ printf "%s\n" "DROP SCHEMA IF EXISTS public CASCADE;" "CREATE SCHEMA public AUTHORIZATION pg_database_owner;" "GRANT USAGE ON SCHEMA public TO PUBLIC;"; pg_restore --clean --if-exists --no-owner -f -; })"
 printf "%s\n" "$sql" | psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -q -v ON_ERROR_STOP=1 --single-transaction > /dev/null' < database.dump
 
-# fișierele încărcate: cele de acum se mută într-un folder .before-restore-<număr> (nu se șterge nimic; la o a doua restaurare se face unul nou), apoi se pun cele din copie
-docker run --rm -v VOLUM:/uploads -v "$PWD/uploads":/from:ro alpine sh -c 'set -e; d=/uploads/.before-restore-$(date +%s); mkdir "$d"
+# the uploaded files: the current ones are moved into a .before-restore-<number> folder (nothing is deleted; a second restore makes a new one), then the ones from the copy are put in
+docker run --rm -v VOLUME:/uploads -v "$PWD/uploads":/from:ro alpine sh -c 'set -e; d=/uploads/.before-restore-$(date +%s); mkdir "$d"
 for e in /uploads/* /uploads/.[!.]*; do [ -e "$e" ] || continue; case "$e" in /uploads/.before-restore*) continue ;; esac; mv "$e" "$d"/; done
 cp -a /from/. /uploads/; chown -R 1001:1001 /uploads'
 
 docker start API WEB
 ```
 
-Dacă restaurați pe o resursă nouă, înainte de pornire puneți în variabilele Coolify aceleași valori ca în `secrets.env` din arhivă (`EMAIL_SETTINGS_ENCRYPTION_KEY`, `PUBLIC_CERTIFICATE_VERIFICATION_SECRET`, `JWT_*`, `VAPID_*`; `DB_PASSWORD` rămâne cea nouă); altfel parolele de email salvate nu se mai pot citi și conexiunile existente se închid. Copiați valorile direct din fișier în câmpurile Coolify. Dacă arhiva este dintr-o versiune mai nouă decât aplicația, puneți mai întâi versiunea nouă. După pornire verificați `https://<adresa>/health` și conectarea. Domeniul nu face parte din copie: este `APP_DOMAIN` (un domeniu salvat în baza de date de o instalare cu Caddy este ignorat aici).
+If you restore onto a new resource, before starting put in the Coolify variables the same values as in `secrets.env` from the archive (`EMAIL_SETTINGS_ENCRYPTION_KEY`, `PUBLIC_CERTIFICATE_VERIFICATION_SECRET`, `JWT_*`, `VAPID_*`; `DB_PASSWORD` stays the new one); otherwise the saved email passwords can no longer be read and existing sessions are closed. Copy the values directly from the file into the Coolify fields. If the archive is from a newer version than the app, put the newer version first. After starting, check `https://<address>/health` and logging in. The domain is not part of the copy: it is `APP_DOMAIN` (a domain saved in the database by a Caddy installation is ignored here).
 
-## Ce a fost verificat
+## What has been verified
 
-Pe un calculator, fără Coolify: fișierul Compose cu `docker compose config` (variabile lipsă, fără porturi, rețeaua externă `coolify` plus una privată, baza de date numai pe cea privată); apoi aplicația pornită cu fișierul acesta, un Traefik v3 cu furnizorul Docker (cu aceleași etichete, pe rețeaua `coolify`), backend-ul real, o bază PostgreSQL reală și un frontend înlocuit de un mic releu spre serverul de dezvoltare al interfeței. S-au văzut: `/api/v1/...` și `/health` ajung la backend cu drumul intact, restul la interfață, `http` trimite la `https`, frontend-ul nu primește secretele, încărcarea unui fișier prin proxy, copia programată, copia dinainte de actualizare și restaurarea din secțiunea 8 (de două ori la rând). Comportamentul modului Raw al lui Coolify a fost verificat doar citind codul lui sursă. Nu s-a verificat: nimic din interfața Coolify, certificatele reale (Let's Encrypt), imaginile construite complet, actualizarea prin schimbarea versiunii.
+On a computer, without Coolify: the Compose file with `docker compose config` (missing variables, no ports, the external network `coolify` plus a private one, the database only on the private one); then the app started with this file, a Traefik v3 with the Docker provider (with the same labels, on the `coolify` network), the real backend, a real PostgreSQL database and a frontend replaced by a small relay to the interface's development server. What was seen: `/api/v1/...` and `/health` reach the backend with the path intact, the rest the interface, `http` redirects to `https`, the frontend does not receive the secrets, uploading a file through the proxy, the scheduled copy, the pre-update copy and the restore from section 8 (twice in a row). Coolify's Raw mode behavior was verified only by reading its source code. Not verified: anything in the Coolify interface, real certificates (Let's Encrypt), fully built images, updating by changing the version.

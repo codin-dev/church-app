@@ -3,10 +3,10 @@ import dotenv from 'dotenv';
 import { Pool } from 'pg';
 
 /**
- * Pregătește variabilele de mediu pentru conexiunea la baza locală.
- * Pe host, `DB_HOST=postgres` (numele din rețeaua Docker) nu se rezolvă,
- * deci se folosește portul publicat al containerului. Trebuie apelată
- * înainte de orice import din `src/config/database`.
+ * Prepares the environment variables for the connection to the local database.
+ * On the host, `DB_HOST=postgres` (the name inside the Docker network) does not resolve,
+ * so the container's published port is used. Must be called
+ * before any import from `src/config/database`.
  */
 export function prepareConnectionEnv(env: NodeJS.ProcessEnv = process.env): void {
   dotenv.config();

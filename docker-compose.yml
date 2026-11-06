@@ -35,9 +35,9 @@ services:
       - ./backend/uploads:/app/uploads
     restart: unless-stopped
 
-  # Doar dezvoltare locală: golește baza, rulează migrațiile și seed-ul cu date fictive.
-  # Rulează cu: docker compose --profile seed run --rm --build seed
-  # (--build reia dependențele schimbate; montările de mai jos aduc codul curent, fără rebuild.)
+  # Local development only: empties the database, runs the migrations and the seed with fictitious data.
+  # Run with: docker compose --profile seed run --rm --build seed
+  # (--build picks up changed dependencies; the mounts below bring the current code, without a rebuild.)
   seed:
     profiles: ["seed"]
     build:

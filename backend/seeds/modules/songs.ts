@@ -3,7 +3,7 @@ import { addDays, iso, sundayOnOrBefore } from '../dates';
 import { ACCOUNT_INDEX } from '../accounts';
 import { fakePerson } from '../names';
 
-/** Titluri fictive (fără versuri reale). Prima parte din listă primește și o sursă ChordPro de probă. */
+/** Fictitious titles (no real lyrics). The first part of the list also gets a sample ChordPro source. */
 const TITLES: string[] = [
   'Pe malul liniștii', 'Lumina de la fereastră', 'Poarta dimineții', 'Drumul spre casă', 'Izvor de pace',
   'Cântec pentru seară', 'Ușa deschisă', 'Pașii pe nisip', 'Lampa din tindă', 'Grădina tăcută',
@@ -39,7 +39,7 @@ function chordPro(title: string, key: string): string {
   return `{title: ${title}}\n{key: ${key}}\n\n[${key}]Versuri fictive de [F]probă,\n[G]scrise doar pentru [${key}]dezvoltare.\n`;
 }
 
-/** Cântări fictive pe categoriile din migrații (~60), plus liste de serviciu (una activă) cu cântări. Publică `ids.songs` și `ids.playlists`. */
+/** Fictitious songs in the categories from the migrations (~60), plus service lists (one active) with songs. Publishes `ids.songs` and `ids.playlists`. */
 export const songsModule: SeedModule = {
   name: 'songs',
   async run({ client, rng, today, ids, log }) {
@@ -53,7 +53,7 @@ export const songsModule: SeedModule = {
       const key = rng.pick(KEYS);
       const author = fakePerson(rng, rng.chance(0.5) ? 'male' : 'female').fullName;
       const added = addDays(today, -rng.int(5, 700));
-      // Ultima cântare e ștearsă logic (coșul de gunoi din interfață).
+      // The last song is soft-deleted (the trash in the interface).
       const deleted = i === TITLES.length - 1;
       const { rows } = await client.query(
         `INSERT INTO songs (title, number, original_key, tempo, time_signature, category_id, notes, author, copyright,

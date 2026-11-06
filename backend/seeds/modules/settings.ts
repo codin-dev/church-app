@@ -1,7 +1,7 @@
 import type { SeedModule } from '../context';
 import { StarterTemplateService } from '../../src/services/StarterTemplateService';
 
-// Date fictive; IBAN-ul e cel de exemplu, nu aparține niciunui cont real.
+// Fictitious data; the IBAN is an example one, it belongs to no real account.
 const SETTINGS: Record<string, string> = {
   church_name: 'Biserica Exemplu (date fictive)',
   church_address: 'Str. Exemplului nr. 1, Oraș Fictiv, România',
@@ -11,7 +11,7 @@ const SETTINGS: Record<string, string> = {
   church_iban_note: 'IBAN de exemplu (fictiv), folosit doar în dezvoltarea locală.',
 };
 
-// email_settings și sms_settings rămân neatinse: fără chei reale în local.
+// email_settings and sms_settings stay untouched: no real keys locally.
 export const settingsModule: SeedModule = {
   name: 'settings',
   async run({ client, log }) {

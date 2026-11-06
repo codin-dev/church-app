@@ -264,7 +264,7 @@ router.delete(
   certificateController.deleteRequest
 );
 
-// ===== ISSUED CERTIFICATES (ADEVERINȚE EMISE) =====
+// ===== ISSUED CERTIFICATES =====
 
 // Get all issued certificates (admin sees all, members see their own)
 router.get(

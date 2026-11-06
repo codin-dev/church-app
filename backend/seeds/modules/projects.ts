@@ -3,7 +3,7 @@ import { addDays, iso } from '../dates';
 import { ACCOUNT_INDEX } from '../accounts';
 import { splitAmount } from '../amounts';
 
-/** Cum se strâng banii pentru o etapă: total exact, număr de contribuții, fereastra în zile de la azi și câte aparțin lui `membru@local.test`. */
+/** How the money for a stage is raised: exact total, number of contributions, the window in days from today and how many belong to `membru@local.test`. */
 interface Money { total: number; n: number; from: number; to: number; step: number; collectShare: number; ownCount?: number; thisMonth?: boolean }
 
 interface StagePlan {
@@ -60,7 +60,7 @@ function plans(iban: string): ProjectPlan[] {
   ];
 }
 
-/** Inserează contribuțiile unei etape (sau ale proiectului, `stageId = null`). Sumele dau exact `money.total`. */
+/** Inserts the contributions of a stage (or of the project, `stageId = null`). The sums add up exactly to `money.total`. */
 async function contribute(
   { client, rng, today, ids }: SeedContext,
   projectId: number, stageId: number | null, money: Money, donors: number[], ownMember: number,
@@ -99,7 +99,7 @@ async function contribute(
   return money.n;
 }
 
-/** Proiecte (ecranele A–J): clădirea nouă (public), tabăra (doar membri), o ciornă; etape, praguri și contribuții pe 12 luni. Publică `ids.projects`. */
+/** Projects (screens A–J): the new building (public), the camp (members only), a draft; stages, thresholds and contributions over 12 months. Publishes `ids.projects`. */
 export const projectsModule: SeedModule = {
   name: 'projects',
   async run(ctx) {
@@ -139,7 +139,7 @@ export const projectsModule: SeedModule = {
         }
         if (s.money) contributions += await contribute(ctx, projectId, st[0].id, s.money, donors, ownMember);
         if (s.title === 'Grupurile sanitare') {
-          // O contribuție greșită, ștearsă logic: nu intră în totaluri (ecranul „istoric șters”).
+          // A wrong contribution, soft-deleted: it does not count in the totals (the “deleted history” screen).
           await client.query(
             `INSERT INTO project_contributions (project_id, stage_id, kind, amount, contributed_on, method, internal_note, created_by,
                created_at, deleted_at, deleted_by)

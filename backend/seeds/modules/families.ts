@@ -5,8 +5,8 @@ import { KINDS } from '../population';
 const SPOUSE = 'spouse';
 
 /**
- * Creează familiile și relațiile lor (soț/soție reciproc, părinte -> copil și copil -> părinte),
- * exact ca `FamilyService.createFamilyWithRelationships`. Rezultat: `ctx.ids.families`.
+ * Creates the families and their relationships (spouse/spouse both ways, parent -> child and child -> parent),
+ * exactly like `FamilyService.createFamilyWithRelationships`. Result: `ctx.ids.families`.
  */
 export const familiesModule: SeedModule = {
   name: 'families',
@@ -56,7 +56,7 @@ export const familiesModule: SeedModule = {
         await rel(familyId, adults[1], SPOUSE, adults[0]);
       } else {
         const lone = lastNames.get(head)!;
-        // Soț/soție care nu e membru (căsătorie mixtă sau văduvie); divorțații nu au rând de soț.
+        // A spouse who is not a member (mixed marriage or widowhood); divorced people have no spouse row.
         if (lone.spouse_name) await rel(familyId, head, SPOUSE, null, lone.spouse_name, lone.marital_status !== 'W');
       }
       for (const child of kids) {
