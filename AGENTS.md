@@ -33,5 +33,14 @@ These rules bind every coding agent (Claude Code, Codex, others) and every human
 
 ## Branches and releases
 
-- Work goes to `dev` (or a branch off `dev`); `main` receives releases. Squash merges only.
-- Releases are published only with `scripts/release/release.sh` (see `docs/RELEASING.md`).
+- `main` holds released code; `dev` is the integration branch. Both are permanent: never delete them,
+  never force-push them, never commit or push to them directly. (The repo is private on GitHub Free, so
+  GitHub cannot enforce this: it is on every contributor and agent.)
+- All work happens on a feature branch cut from `dev` (`feat/…`, `fix/…`, `chore/…`, `docs/…`), with a PR into
+  `dev`, merged with **squash**. The feature branch is deleted after the merge.
+- A release goes from `dev` to `main` with a PR merged with a **merge commit** (never squash: a squash makes
+  `dev` and `main` drift apart and every later release PR conflicts).
+- Dependabot opens its PRs against `dev`.
+- Releases are published only from `main`, with `scripts/release/release.sh` and then
+  `scripts/release/github-release.sh` (see `docs/RELEASING.md`).
+- CI must be green before a merge. A failing check is a real problem to fix, not to re-run.
