@@ -1,6 +1,22 @@
 # Publishing a release
 
-A guide for whoever publishes new versions of the app (not for whoever installs it; the [guide](guide/README.md) is addressed to them). The only way to publish is `scripts/release/release.sh`.
+A guide for whoever publishes new versions of the app (not for whoever installs it; the [guide](guide/README.md) is addressed to them). Publishing always goes through `scripts/release/release.sh` and `scripts/release/github-release.sh`: either from GitHub Actions (one button, the usual way) or from your own computer (the fallback, when Actions minutes run out or GitHub Actions is down).
+
+## The usual way: one button in GitHub Actions
+
+1. On `dev`, add the `## [X.Y.Z] - date` section to `CHANGELOG.md` (through a feature branch and a PR, like any change).
+2. Open a PR from `dev` to `main` and merge it with a **merge commit**.
+3. In GitHub: **Actions → Release → Run workflow**, branch `main`, type the version (`X.Y.Z`), **Run workflow**.
+
+The workflow (`.github/workflows/release.yml`) writes the `FORBIDDEN_TERMS` secret to `~/.config/chapp/forbidden-terms.txt` on the runner, logs in to GHCR with the workflow's own token, runs `release.sh`, pushes the tag and runs `github-release.sh`. The client archive's address is at the end of the "Create the GitHub Release" step's log, and on the release page.
+
+One-time setup, before the first run from Actions: on each of the two package pages (`church-app-backend`, `church-app-frontend`) open **Package settings → Manage Actions access**, add the `church-app` repository and give it the **Write** role. Without it, the push to GHCR is refused (`denied`).
+
+A release takes about 20-30 Actions minutes, because the image scan is slow. The private repository has 2000 minutes a month on GitHub Free; the other workflows are set up to stay well below that (see the comments at the top of each file in `.github/workflows/`).
+
+## The fallback: from your own computer
+
+The same scripts, run locally. It is slower on an Apple Silicon Mac (the amd64 images are built under emulation). The steps below describe it.
 
 ## Before publishing
 
