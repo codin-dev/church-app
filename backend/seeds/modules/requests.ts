@@ -9,7 +9,7 @@ const TOWNS = ['Satu Nou', 'Valea Albă', 'Dealu Mare'];
 const STREETS = ['Str. Florilor', 'Str. Păcii', 'Str. Speranței', 'Str. Livezilor', 'Str. Școlii'];
 const REJECTIONS = ['Datele din cerere nu au putut fi confirmate.', 'Solicitantul nu a răspuns la apelul secretariatului.', 'Cererea a fost trimisă de două ori.'];
 
-/** Cereri de înscriere: 3 în așteptare, 2 aprobate (legate de fișe existente), 2 respinse. */
+/** Membership requests: 3 pending, 2 approved (linked to existing records), 2 rejected. */
 async function registrations({ client, rng, today, ids }: SeedContext): Promise<number> {
   const secretary = ids.users[ACCOUNT_INDEX.secretar];
   const { rows: recent } = await client.query(
@@ -44,7 +44,7 @@ async function registrations({ client, rng, today, ids }: SeedContext): Promise<
   return plan.length;
 }
 
-/** Cereri de botez: 2 în așteptare, 2 aprobate (cu dată viitoare), una finalizată, una respinsă. */
+/** Baptism requests: 2 pending, 2 approved (with a future date), one completed, one rejected. */
 async function baptisms({ client, rng, today }: SeedContext): Promise<number> {
   const plan: { status: 'pending' | 'approved' | 'rejected' | 'completed'; ago: number; baptismIn?: number }[] = [
     { status: 'pending', ago: 2 }, { status: 'pending', ago: 8 },
@@ -71,7 +71,7 @@ async function baptisms({ client, rng, today }: SeedContext): Promise<number> {
   return plan.length;
 }
 
-/** Cereri de adeverință (de la membri și publice), fără statusul `issued` (acela cere un PDF generat pe disc). */
+/** Certificate requests (from members and public), without the `issued` status (that one needs a PDF generated on disk). */
 async function certificates({ client, rng, today, ids }: SeedContext): Promise<number> {
   const secretary = ids.users[ACCOUNT_INDEX.secretar];
   const memberUser = ids.users[ACCOUNT_INDEX.membru];
@@ -113,7 +113,7 @@ async function certificates({ client, rng, today, ids }: SeedContext): Promise<n
   return plan.length;
 }
 
-/** Cereri în stări diferite: înscriere, botez și adeverință. */
+/** Requests in different states: membership, baptism and certificate. */
 export const requestsModule: SeedModule = {
   name: 'requests',
   async run(ctx) {

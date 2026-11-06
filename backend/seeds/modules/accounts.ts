@@ -19,8 +19,8 @@ const NOTIFICATIONS: { to: keyof typeof ACCOUNT_INDEX; title: string; message: s
 ];
 
 /**
- * Creează cele șase conturi din `TEST_ACCOUNTS`, legate de membri potriviți, și câteva notificări.
- * Publică `ids.users` și `ids.testAccountMembers` (id-ul membrului, 0 = cont fără fișă), în ordinea din `TEST_ACCOUNTS`.
+ * Creates the six accounts of `TEST_ACCOUNTS`, linked to suitable members, and a few notifications.
+ * Publishes `ids.users` and `ids.testAccountMembers` (the member id, 0 = account without a record), in the order of `TEST_ACCOUNTS`.
  */
 export const accountsModule: SeedModule = {
   name: 'accounts',
@@ -71,11 +71,11 @@ export const accountsModule: SeedModule = {
         if (!roleId.has(role)) throw new Error(`Rolul "${role}" nu există (migrațiile?)`);
         await client.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2)', [u[0].id, roleId.get(role)]);
       }
-      // Fișa membrului poartă același email, ca profilul să fie coerent cu contul.
+      // The member record carries the same email, so the profile is consistent with the account.
       if (memberId) await client.query('UPDATE members SET email = $1 WHERE id = $2', [account.email, memberId]);
     }
 
-    // Foștii membri au fost mutați de administrator.
+    // Former members were moved out by the administrator.
     await client.query(`UPDATE members SET moved_by = $1 WHERE member_status <> 'active'`, [userIds[ACCOUNT_INDEX.admin]]);
 
     for (const n of NOTIFICATIONS) {

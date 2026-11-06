@@ -62,7 +62,7 @@ async function main(): Promise<void> {
   prepareConnectionEnv();
   await wipeSchema();
 
-  // Import târziu: `src/config/database` citește mediul la încărcare.
+  // Late import: `src/config/database` reads the environment on load.
   const { runMigrations } = await import('../scripts/migrate');
   await runMigrations();
 

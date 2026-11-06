@@ -6,7 +6,7 @@ import { ACCOUNT_INDEX } from '../accounts';
  * Servants and ministry roles. `ministry_roles` (Predică, Indemn) comes from migrations; this assigns the
  * roles to adult baptised men. The servant types come from the template applied by the `settings` module (the `servant_types` table stays empty on a database
  * without users, migration 078; it is filled in here if missing), and `church_position` is set (Pastor, Prezbiter, Diacon).
- * Publică `ids.ministryRoles` (id-urile din `ministry_roles`, crescător) și `ids.servants`.
+ * Publishes `ids.ministryRoles` (the ids from `ministry_roles`, ascending) and `ids.servants`.
  */
 export const ministryModule: SeedModule = {
   name: 'ministry',
@@ -35,7 +35,7 @@ export const ministryModule: SeedModule = {
       );
     }
 
-    // Slujitori: un pastor (contul de test), 3 prezbiteri și 4 diaconi.
+    // Ministers: a pastor (the test account), 3 elders and 4 deacons.
     const servants = new Map<number, string>([[pastorId, 'Pastor']]);
     rng.shuffle(olderThan(45)).slice(0, 3).forEach(id => servants.set(id, 'Prezbiter'));
     rng.shuffle(olderThan(30).filter(id => !servants.has(id))).slice(0, 4).forEach(id => servants.set(id, 'Diacon'));

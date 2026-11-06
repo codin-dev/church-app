@@ -1,4 +1,4 @@
-/** Generator pseudo-aleator determinist (mulberry32). Valori în [0, 1). */
+/** Deterministic pseudo-random generator (mulberry32). Values in [0, 1). */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -21,7 +21,7 @@ export class Rng {
     return this.source();
   }
 
-  /** Întreg uniform în [min, max], capete incluse. */
+  /** Uniform integer in [min, max], ends included. */
   int(min: number, max: number): number {
     return min + Math.floor(this.next() * (max - min + 1));
   }
@@ -34,7 +34,7 @@ export class Rng {
     return this.next() < p;
   }
 
-  /** Fisher-Yates pe o copie; intrarea rămâne neschimbată. */
+  /** Fisher-Yates on a copy; the input stays unchanged. */
   shuffle<T>(xs: readonly T[]): T[] {
     const out = [...xs];
     for (let i = out.length - 1; i > 0; i--) {
@@ -44,7 +44,7 @@ export class Rng {
     return out;
   }
 
-  /** Data de referință minus un număr aleator de zile în [min, max]. */
+  /** The reference date minus a random number of days in [min, max]. */
   daysAgo(ref: Date, min: number, max: number): Date {
     const d = new Date(ref);
     d.setDate(d.getDate() - this.int(min, max));

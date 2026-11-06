@@ -1,4 +1,4 @@
--- Membri suplimentari adaugati manual la un slot
+-- Extra members added manually to a slot
 CREATE TABLE IF NOT EXISTS singing_group_slot_extras (
   id SERIAL PRIMARY KEY,
   slot_id INTEGER NOT NULL REFERENCES singing_group_slots(id) ON DELETE CASCADE,

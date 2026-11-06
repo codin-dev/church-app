@@ -90,7 +90,7 @@ async function insertSeries(
   return startNumber + plans.length;
 }
 
-/** Registrul de intrare-ieșire: anul curent (cu un număr anulat) și anul precedent închis. */
+/** The incoming/outgoing registry: the current year (with one cancelled number) and the previous, closed year. */
 export const registryModule: SeedModule = {
   name: 'registry',
   async run({ client, ids, log }) {

@@ -1,6 +1,6 @@
 import { Rng } from './rng';
 
-/** Doar nume fictive. Diacritice corecte (ș, ț cu virgulă), niciodată sedilă. */
+/** Fictitious names only. Correct diacritics (ș, ț with comma), never cedilla. */
 export const MALE_FIRST: string[] = [
   'Andrei', 'Adrian', 'Alexandru', 'Aurel', 'Bogdan', 'Cătălin', 'Cezar', 'Constantin',
   'Cristian', 'Dan', 'Daniel', 'David', 'Dorin', 'Dumitru', 'Emanuel', 'Florin',
@@ -42,7 +42,7 @@ export function fakePerson(rng: Rng, gender: Gender): FakePerson {
   return { firstName, lastName, fullName: `${firstName} ${lastName}` };
 }
 
-/** Telefon fictiv în formatul `07xx xxx xxx`. */
+/** Fictitious phone in the format `07xx xxx xxx`. */
 export function fakePhone(rng: Rng): string {
   const pad = (n: number, len: number) => String(n).padStart(len, '0');
   return `07${pad(rng.int(0, 99), 2)} ${pad(rng.int(0, 999), 3)} ${pad(rng.int(0, 999), 3)}`;
@@ -56,7 +56,7 @@ function ascii(text: string): string {
     .replace(/[^a-z0-9]/g, '');
 }
 
-/** `prenume.nume<n>@local.test`, fără diacritice. Domeniul .test nu primește email real. */
+/** `firstname.lastname<n>@local.test`, without diacritics. The .test domain never receives real email. */
 export function fakeEmail(firstName: string, lastName: string, n: number): string {
   return `${ascii(firstName)}.${ascii(lastName)}${n}@local.test`;
 }

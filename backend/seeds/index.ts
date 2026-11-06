@@ -18,8 +18,8 @@ import { projectsModule } from './modules/projects';
 import { communicationModule } from './modules/communication';
 
 /**
- * Modulele de seed, în ordinea dependențelor (un modul poate folosi `ctx.ids`
- * create de cele dinaintea lui). Convenția e descrisă în README.md.
+ * The seed modules, in dependency order (a module may use the `ctx.ids`
+ * created by the ones before it). The convention is described in README.md.
  */
 export const modules: SeedModule[] = [
   settingsModule,

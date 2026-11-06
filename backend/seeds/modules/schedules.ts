@@ -7,7 +7,7 @@ interface DayPlan { dayOfWeek: number; services: string[] }
 
 const REASONS = ['Concediu', 'Deplasare', 'Boală', 'Serviciu la locul de muncă', 'Vizită în familie', 'Examen'];
 
-/** Rotește oamenii cu cele mai puține sloturi, ocolind indisponibilitățile și evitând aceeași persoană de două ori în aceeași zi. */
+/** Rotates people with the fewest slots, skipping unavailabilities and avoiding the same person twice on the same day. */
 async function buildSchedule(
   { client, rng, today, ids }: SeedContext,
   opts: { title: string; start: Date; weeks: number; days: DayPlan[]; status: string; roles: RoleType[]; pools: Map<number, number[]>; gapChance: number },
@@ -48,7 +48,7 @@ async function buildSchedule(
         for (let order = 0; order < role.count; order++) {
           const candidates = opts.pools.get(role.id)!.filter(m => !usedToday.has(m) && !blocked(m, dateStr, service));
           const ranked = rng.shuffle(candidates).sort((a, b) => (load.get(a) ?? 0) - (load.get(b) ?? 0));
-          // Sloturile viitoare pot rămâne neocupate, ca interfața să arate și golurile.
+          // Future slots may stay unfilled, so the interface also shows the gaps.
           const leaveOpen = date > today && rng.chance(opts.gapChance);
           const member = ranked.length > 0 && !leaveOpen ? ranked[0] : null;
           if (member !== null) {
@@ -69,9 +69,9 @@ async function buildSchedule(
 }
 
 /**
- * Indisponibilități și două programări de slujire (rolurile din `schedule_role_types`):
- * una publicată pe 8 săptămâni în jurul zilei de azi (4 trecute, 4 viitoare) și o ciornă pentru următoarele 4.
- * Publică `ids.schedules`.
+ * Unavailabilities and two ministry schedules (the roles from `schedule_role_types`):
+ * one published over 8 weeks around today (4 past, 4 future) and a draft for the next 4.
+ * Publishes `ids.schedules`.
  */
 export const schedulesModule: SeedModule = {
   name: 'schedules',
@@ -92,7 +92,7 @@ export const schedulesModule: SeedModule = {
       pools.set(role.id, rows.map(r => r.member_id));
     }
 
-    // Indisponibilități: aproximativ 18, pe duminicile ferestrei, cu sau fără serviciu precis.
+    // Unavailabilities: about 18, on the Sundays of the window, with or without a specific service.
     const sunday = sundayOnOrBefore(today);
     const everyone = [...new Set([...pools.values()].flat())];
     const seen = new Set<string>();

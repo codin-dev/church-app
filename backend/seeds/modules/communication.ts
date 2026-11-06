@@ -20,7 +20,7 @@ const LOGS: Log[] = [
     message: 'Mulțumim tuturor celor care au contribuit. Etapa următoare începe în curând.', filter: { member_status: 'active', gender: 'M' } },
 ];
 
-/** Câteva mesaje trimise (email și SMS) cu filtrele folosite, pentru istoricul din ecranul de comunicare. */
+/** A few sent messages (email and SMS) with the filters used, for the history on the communication screen. */
 export const communicationModule: SeedModule = {
   name: 'communication',
   async run({ client, today, ids, log }) {

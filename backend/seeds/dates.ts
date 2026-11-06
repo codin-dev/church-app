@@ -1,6 +1,6 @@
-/** Ajutoare pentru date calendaristice relative la ziua rulării. Toate lucrează în ora locală. */
+/** Helpers for calendar dates relative to the day of the run. All of them work in local time. */
 
-/** `YYYY-MM-DD`, potrivit pentru coloane DATE (evită conversiile de fus orar). */
+/** `YYYY-MM-DD`, suitable for DATE columns (avoids time zone conversions). */
 export function iso(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -24,7 +24,7 @@ export function addYears(d: Date, years: number): Date {
   return out;
 }
 
-/** Vârsta în ani întregi la data `ref`. */
+/** Age in whole years at the date `ref`. */
 export function ageOn(birth: Date, ref: Date): number {
   let age = ref.getFullYear() - birth.getFullYear();
   const beforeBirthday =
@@ -40,7 +40,7 @@ export function minDate(a: Date, b: Date): Date {
 
 const MS_PER_DAY = 86_400_000;
 
-/** Număr de zile de la epocă, pentru a trece date prin `ctx.ids` (care ține doar numere). */
+/** Number of days since the epoch, to pass dates through `ctx.ids` (which holds only numbers). */
 export function toDayNumber(d: Date): number {
   return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / MS_PER_DAY);
 }
@@ -59,7 +59,7 @@ export function monthNameRo(d: Date): string {
   return MONTHS_RO[d.getMonth()];
 }
 
-/** Duminica din ziua `d` sau cea dinaintea ei. */
+/** The Sunday of day `d`, or the one before it. */
 export function sundayOnOrBefore(d: Date): Date {
   return addDays(d, -d.getDay());
 }

@@ -29,7 +29,7 @@ router.get('/:id', ...auth, controller.getGroup);
 router.put('/:id', ...auth, controller.updateGroup);
 router.delete('/:id', ...auth, controller.deleteGroup);
 
-// Membri trupa
+// Group members
 router.post('/:id/members', ...auth, controller.addMember);
 router.put('/:id/members/:memberId', ...auth, controller.updateMember);
 router.delete('/:id/members/:memberId', ...auth, controller.removeMember);

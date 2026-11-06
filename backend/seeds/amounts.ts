@@ -1,8 +1,8 @@
 import type { Rng } from './rng';
 
 /**
- * Împarte exact `total` în `parts` sume pozitive, multipli de `step`. Ponderile sunt aleatoare (deterministe prin `rng`);
- * ultima sumă preia restul, deci suma finală e întotdeauna `total`. `total` trebuie să fie multiplu de `step`.
+ * Splits `total` exactly into `parts` positive sums, multiples of `step`. The weights are random (deterministic through `rng`);
+ * the last sum takes the remainder, so the final sum is always `total`. `total` must be a multiple of `step`.
  */
 export function splitAmount(rng: Rng, total: number, parts: number, step: number, weights?: number[]): number[] {
   if (total % step !== 0 || total < parts * step) throw new Error(`splitAmount: ${total} nu se împarte în ${parts} multipli de ${step}`);

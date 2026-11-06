@@ -15,9 +15,9 @@ const UNAVAILABLE_REASONS = ['Concediu', 'Deplasare', 'Boală'];
 interface Placed { slotId: number; groupIdx: number; date: string; service: string }
 
 /**
- * Trupe de cântare cu membri (voce principală/de acompaniament, câțiva flotanți sau cu restricție de serviciu), o programare pe
- * 8 săptămâni cu rotație între trupe, înlocuiri și voci suplimentare. `cantaret@local.test` cântă în „Echipa de închinare”.
- * Publică `ids.singingGroups` și `ids.singingSchedules`.
+ * Singing groups with members (lead/accompaniment voice, a few floaters or with a service restriction), a schedule over
+ * 8 weeks with rotation between groups, substitutions and extra voices. `cantaret@local.test` sings in “Echipa de închinare”.
+ * Publishes `ids.singingGroups` and `ids.singingSchedules`.
  */
 export const singingGroupsModule: SeedModule = {
   name: 'singingGroups',
@@ -70,7 +70,7 @@ export const singingGroupsModule: SeedModule = {
     );
     const scheduleId: number = sched[0].id;
 
-    // Rotație: în fiecare duminică, fiecare serviciu primește altă trupă.
+    // Rotation: every Sunday, each service gets a different group.
     const placed: Placed[] = [];
     for (let week = 0; week < 8; week++) {
       const date = iso(addDays(start, week * 7));
@@ -84,7 +84,7 @@ export const singingGroupsModule: SeedModule = {
       }
     }
 
-    // Înlocuiri: un membru indisponibil e înlocuit de cineva din altă trupă (sau rămâne fără înlocuitor).
+    // Substitutions: an unavailable member is replaced by someone from another group (or is left without a replacement).
     let overrides = 0;
     for (const [i, slot] of rng.shuffle(placed).slice(0, 4).entries()) {
       const original = rng.pick(membersOf[slot.groupIdx]);
@@ -101,7 +101,7 @@ export const singingGroupsModule: SeedModule = {
       overrides++;
     }
 
-    // Voci suplimentare adăugate manual la câteva servicii.
+    // Extra voices added manually to a few services.
     let extras = 0;
     for (const slot of rng.shuffle(placed).slice(0, 3)) {
       const candidates = membersOf.flat().filter(m => !membersOf[slot.groupIdx].includes(m));

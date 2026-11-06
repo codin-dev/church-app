@@ -6,14 +6,14 @@ const OTHER_ROLES = ['conducator', 'secretar', 'casier', 'cenzor', 'cenzor', 'me
 
 interface Plan { version: number; status: 'archived' | 'expired' | 'active'; yearsAgo: number; picks: [number, number] }
 
-// Trei mandate de câte 4 ani; cel curent a început acum 18 luni (versiunea 3, singura activă).
+// Three terms of 4 years each; the current one started 18 months ago (version 3, the only active one).
 const PLANS: Plan[] = [
   { version: 1, status: 'archived', yearsAgo: 9.5, picks: [6, 13] },
   { version: 2, status: 'expired', yearsAgo: 5.5, picks: [3, 11] },
   { version: 3, status: 'active', yearsAgo: 1.5, picks: [0, 8] },
 ];
 
-/** Comitete cu membri și istoric. Publică `ids.committees` (versiunile 1, 2, 3) și `ids.committeeMembers` (comitetul activ). */
+/** Committees with members and history. Publishes `ids.committees` (versions 1, 2, 3) and `ids.committeeMembers` (the active committee). */
 export const committeesModule: SeedModule = {
   name: 'committees',
   async run({ client, rng, today, ids, log }) {

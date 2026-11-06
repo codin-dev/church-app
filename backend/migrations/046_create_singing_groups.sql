@@ -1,6 +1,6 @@
 -- Migration: Create singing groups module tables
 
--- Trupele de cantari
+-- Singing groups
 CREATE TABLE IF NOT EXISTS singing_groups (
   id SERIAL PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS singing_groups (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Membrii trupelor
+-- Group members
 CREATE TABLE IF NOT EXISTS singing_group_members (
   id SERIAL PRIMARY KEY,
   singing_group_id INTEGER NOT NULL REFERENCES singing_groups(id) ON DELETE CASCADE,
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS singing_group_members (
 CREATE INDEX IF NOT EXISTS idx_singing_group_members_group ON singing_group_members(singing_group_id);
 CREATE INDEX IF NOT EXISTS idx_singing_group_members_member ON singing_group_members(member_id);
 
--- Programarile generate
+-- Generated schedules
 CREATE TABLE IF NOT EXISTS singing_group_schedules (
   id SERIAL PRIMARY KEY,
   title VARCHAR(255) NOT NULL,
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS singing_group_schedules (
 CREATE INDEX IF NOT EXISTS idx_singing_group_schedules_status ON singing_group_schedules(status);
 CREATE INDEX IF NOT EXISTS idx_singing_group_schedules_dates ON singing_group_schedules(start_date, end_date);
 
--- Sloturile (o trupa per serviciu per data)
+-- Slots (one group per service per date)
 CREATE TABLE IF NOT EXISTS singing_group_slots (
   id SERIAL PRIMARY KEY,
   schedule_id INTEGER NOT NULL REFERENCES singing_group_schedules(id) ON DELETE CASCADE,
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS singing_group_slots (
 CREATE INDEX IF NOT EXISTS idx_singing_group_slots_schedule ON singing_group_slots(schedule_id);
 CREATE INDEX IF NOT EXISTS idx_singing_group_slots_date ON singing_group_slots(slot_date);
 
--- Inlocuiri punctuale (overrides)
+-- One-off substitutions (overrides)
 CREATE TABLE IF NOT EXISTS singing_group_slot_overrides (
   id SERIAL PRIMARY KEY,
   slot_id INTEGER NOT NULL REFERENCES singing_group_slots(id) ON DELETE CASCADE,
@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS singing_group_slot_overrides (
 
 CREATE INDEX IF NOT EXISTS idx_singing_group_slot_overrides_slot ON singing_group_slot_overrides(slot_id);
 
--- Mesaje AI chat pentru programarile de cantari
+-- AI chat messages for the singing schedules
 CREATE TABLE IF NOT EXISTS singing_group_ai_messages (
   id SERIAL PRIMARY KEY,
   schedule_id INTEGER NOT NULL REFERENCES singing_group_schedules(id) ON DELETE CASCADE,
@@ -79,12 +79,12 @@ CREATE TABLE IF NOT EXISTS singing_group_ai_messages (
 
 CREATE INDEX IF NOT EXISTS idx_singing_group_ai_messages_schedule ON singing_group_ai_messages(schedule_id);
 
--- Permisiune noua
+-- New permission
 INSERT INTO permissions (name, description, resource, action) VALUES
   ('manage_singing_groups', 'Gestionare trupe de cantari si programari', 'singing_groups', 'manage')
 ON CONFLICT (name) DO NOTHING;
 
--- Acorda permisiunea la rolurile admin si pastor
+-- Grant the permission to the admin and pastor roles
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM roles r, permissions p

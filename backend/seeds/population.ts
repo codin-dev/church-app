@@ -2,10 +2,10 @@ import { Rng } from './rng';
 import { addDays, addYears, ageOn, minDate } from './dates';
 import { fakeEmail, fakePerson, fakePhone, Gender } from './names';
 
-/** Populația fictivă a bisericii: se construiește pur din `Rng`, apoi `modules/members.ts` o inserează. */
+/** The church's fictitious population: built purely from `Rng`, then `modules/members.ts` inserts it. */
 
 export type Kind = 'husband' | 'wife' | 'child' | 'single' | 'parent' | 'former';
-/** Codul unui membru în `ctx.ids.memberKind` este indexul în această listă. */
+/** A member's code in `ctx.ids.memberKind` is the index in this list. */
 export const KINDS: Kind[] = ['husband', 'wife', 'child', 'single', 'parent', 'former'];
 export type MemberStatus = 'active' | 'transfer' | 'excluded' | 'deceased' | 'manual';
 
@@ -199,7 +199,7 @@ export function buildPopulation(rng: Rng, today: Date): Population {
   for (let i = 0; i < 3; i++) drafts.push(buildCouple(rng, today, true));
   for (let i = 0; i < 6; i++) drafts.push(buildSingleParent(rng, today, i));
 
-  // Taie copii (determinist) ca să rămână loc pentru persoane singure și foști membri.
+  // Cut children (deterministically) so there is room left for single people and former members.
   const cap = TOTAL_MEMBERS - FORMER_COUNT - MIN_SINGLES;
   const size = () => drafts.reduce((n, f) => n + f.adults.length + f.kids.length, 0);
   while (size() > cap) {

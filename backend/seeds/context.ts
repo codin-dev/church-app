@@ -4,12 +4,12 @@ import { Rng } from './rng';
 export const SEED_VALUE = 20261016;
 
 export interface SeedContext {
-  /** Client `pg` aflat într-o tranzacție deschisă de `reset.ts`. */
+  /** `pg` client inside a transaction opened by `reset.ts`. */
   client: PoolClient;
   rng: Rng;
-  /** Ziua rulării, la miezul nopții (ora locală). Datele se calculează relativ la ea. */
+  /** The day of the run, at midnight (local time). Dates are computed relative to it. */
   today: Date;
-  /** Id-urile create de modulele anterioare, pe domeniu (ex. `ids.members`). */
+  /** Ids created by earlier modules, per area (e.g. `ids.members`). */
   ids: Record<string, number[]>;
   log(msg: string): void;
 }
