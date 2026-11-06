@@ -28,7 +28,9 @@ export function sandbox(installedVersion = '1.2.0') {
   copyFileSync(join(deployDir, 'tests', 'fake-docker.sh'), join(bin, 'docker'));
   chmodSync(join(bin, 'docker'), 0o755);
   for (const tool of TOOLS) if (which(tool)) symlinkSync(which(tool), join(sys, tool));
-  if (!which('flock')) {
+  // the real flock where the system has one (Linux), otherwise the shim (macOS)
+  if (which('flock')) symlinkSync(which('flock'), join(sys, 'flock'));
+  else {
     copyFileSync(join(deployDir, 'tests', 'flock-shim.sh'), join(bin, 'flock'));
     chmodSync(join(bin, 'flock'), 0o755);
   }

@@ -31,7 +31,9 @@ function sandbox() {
   const sys = join(root, 'sys');
   mkdirSync(sys);
   for (const tool of TOOLS) if (which(tool)) symlinkSync(which(tool), join(sys, tool));
-  if (!which('flock')) {
+  // the real flock where the system has one (Linux), otherwise the shim (macOS)
+  if (which('flock')) symlinkSync(which('flock'), join(sys, 'flock'));
+  else {
     copyFileSync(join(deployDir, 'tests', 'flock-shim.sh'), join(bin, 'flock'));
     chmodSync(join(bin, 'flock'), 0o755);
   }

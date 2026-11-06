@@ -41,6 +41,9 @@ These rules bind every coding agent (Claude Code, Codex, others) and every human
 - A release goes from `dev` to `main` with a PR merged with a **merge commit** (never squash: a squash makes
   `dev` and `main` drift apart and every later release PR conflicts).
 - Dependabot opens its PRs against `dev`.
-- Releases are published only from `main`, with `scripts/release/release.sh` and then
-  `scripts/release/github-release.sh` (see `docs/RELEASING.md`).
+- Releases are published only from `main`: normally with the **Release** workflow in GitHub Actions (one button);
+  as a fallback, locally with `scripts/release/release.sh` and then `scripts/release/github-release.sh`
+  (see `docs/RELEASING.md`).
+- Actions minutes are limited (private repo on GitHub Free: 2000 min/month). Do not add triggers that run the
+  same checks twice for one change, and do not schedule anything more often than weekly.
 - CI must be green before a merge. A failing check is a real problem to fix, not to re-run.
