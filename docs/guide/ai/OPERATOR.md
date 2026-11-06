@@ -94,7 +94,7 @@ df -h
 
 | Item | Value |
 | --- | --- |
-| Code | `/opt/church-app` (a git checkout of a release tag, or an unpacked release archive) |
+| Code | `/opt/church-app` (an unpacked release archive, or a git checkout of a release tag for source installs and older installs) |
 | Scripts and state | `/opt/church-app/deploy` |
 | Compose project | `church-app` (from `CHURCH_PROJECT` in the environment of the script, default `church-app`; `compose.yml` also says `name: church-app`) |
 | Compose files | `compose.yml`; plus `compose.source.yml` for a `--from-source` install (through `COMPOSE_FILE` in `.env`) |

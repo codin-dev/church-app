@@ -6,7 +6,7 @@ A guide for the developer who installs the church's app on a new Hetzner server,
 
 - A Hetzner account. If you already have an account with no servers, you can use it. You also need a payment method they accept.
 - A domain you control (for example `exemplu.ro`), so you can add a DNS record.
-- From the app provider: the **repository address** with the source code, the **version tag** (release tag, of the form `vX.Y.Z`), a **user** and an **image access key**. If the repository is private, the provider also tells you how to authenticate to it. You type the access key only in the terminal, when asked; do not put it in messages and do not keep it in files.
+- From the app provider: the **release archive address** (one per version, `vX.Y.Z`), a **user** and an **access key**. The same key downloads the release archive and the app's images. You type the access key only in the terminal, when asked; do not put it in messages and do not keep it in files.
 - A computer with `ssh` and an SSH key (if you do not have one: `ssh-keygen -t ed25519`).
 
 ## 1. The project and the server
@@ -71,21 +71,23 @@ dig +short app.exemplu.ro
 
 ## 5. Downloading the release
 
-The app is installed from a **version tag** (release tag) of the source code, not from the current branch. The provider gives you the repository address and the tag; below they are written between angle brackets, replace them:
+Each version is published as a GitHub **Release** with a small archive, `church-app-deploy-X.Y.Z.tar.gz`: the `deploy/` folder of that version, whose `deploy/release.env` names the exact images to install. The server needs no git and no copy of the source code. The provider gives you the archive address; below it is written between angle brackets, replace it. The key is typed when asked and is not written in the command:
 
 ```
-apt install -y git
-git clone --branch <version-tag> --depth 1 <repository-address> /opt/church-app
+read -rsp 'Access key: ' KEY && echo
+sudo mkdir -p /opt/church-app
+curl -fL -H "Authorization: Bearer $KEY" -H "Accept: application/octet-stream" <archive-address> | sudo tar -xz -C /opt/church-app
+unset KEY
 cd /opt/church-app
 ```
 
-If the provider gives you an archive instead of a repository, unpack it into `/opt/church-app`. Use a path without spaces (backup scheduling refuses otherwise).
+Use the path `/opt/church-app` (a path without spaces: backup scheduling refuses otherwise).
 
-**What you see when it worked:** `git clone` finishes without error, and `ls deploy/install.sh deploy/release.env` shows both files. The file `deploy/release.env` holds the registry and the downloaded version.
+**What you see when it worked:** `curl` finishes without error, and `ls deploy/install.sh deploy/release.env` shows both files. The file `deploy/release.env` holds the registry and the downloaded version.
 **If not:**
-- "Remote branch … not found in upstream origin": the tag does not exist. Check its spelling with the provider.
-- Git asks for a user and password or says the repository was not found: the repository is private. Ask the provider for the repository access details (different from the image access key).
-- `deploy/release.env` contains values between angle brackets: you downloaded the ordinary source code, not a release. The installation would stop with the message "Lipsește versiunea de instalat" ("The version to install is missing"). Ask the provider for the correct tag.
+- `curl: (22) The requested URL returned error: 404` or `401`: the key is wrong, has expired, or cannot read the repository, or the address is wrong. Check both with the provider.
+- `gzip: stdin: not in gzip format`: the address is not the archive's download address (it must end in `/releases/assets/<number>`). Ask the provider for the exact address.
+- `deploy/release.env` contains values between angle brackets: this is not a release archive. The installation would stop with the message "Lipsește versiunea de instalat" ("The version to install is missing"). Ask the provider for the correct archive.
 
 ## 6. The installation
 

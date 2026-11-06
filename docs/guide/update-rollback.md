@@ -21,28 +21,28 @@ The guide assumes **a single installation per server**, the supported setup. The
 
 ## How to update
 
-First download the new version's tag (release tag), then run `update`. The order matters: the Compose files (`compose.yml`, `.env.example`, `Caddyfile`) come from the downloaded folder, not from the target version's images. If you run `update 0.0.3` on a 0.0.2 folder, the new images start with the old files. When the folder has `release.env`, the script warns (see below); without `release.env`, the mismatch only shows if the new version does not start (exit 2).
+First download the new version's release archive, then run `update`. The order matters: the Compose files (`compose.yml`, `.env.example`, `Caddyfile`) come from the downloaded folder, not from the target version's images. If you run `update 0.0.3` on a 0.0.2 folder, the new images start with the old files. When the folder has `release.env`, the script warns (see below); without `release.env`, the mismatch only shows if the new version does not start (exit 2).
 
 For a registry installation, `release.env` in the downloaded folder gives the version and the registry address (a `REGISTRY=` value in `.env` takes priority over it):
 
 ```
-cd /opt/church-app
-sudo git fetch --depth 1 origin tag <version-tag>
-sudo git checkout <version-tag>
-cd deploy
+read -rsp 'Access key: ' KEY && echo
+curl -fL -H "Authorization: Bearer $KEY" -H "Accept: application/octet-stream" <archive-address> | sudo tar -xz -C /opt/church-app
+unset KEY
+cd /opt/church-app/deploy
 sudo ./manage.sh update
 ```
 
-`<version-tag>` is the tag received from the provider (for example `v0.0.3`; angle brackets mark a place to fill in). With no argument, `update` reads `APP_VERSION` from `release.env`; you can also give the version explicitly:
+`<archive-address>` is the address of the new version's archive, received from the provider. Unpacking over the existing folder replaces only the files of `deploy/`; `.env`, the update record and the data are not in the archive and are not touched. With no argument, `update` reads `APP_VERSION` from `release.env`; you can also give the version explicitly:
 
 ```
 sudo ./manage.sh update 0.0.3
 ```
 
-If you give an explicit version, it must be the same as the downloaded tag. When `APP_VERSION` in `deploy/release.env` differs from the given version, the script warns and continues: "Atenție: release.env din … este al versiunii …, nu al versiunii cerute …: fișierele Compose din acest folder nu sunt ale versiunii …." ("Warning: the release.env in … belongs to version …, not to the requested version …: the Compose files in this folder are not those of version ….") and "Pentru o actualizare sigură descărcați întâi eticheta versiunii … (release tag) de la furnizor în …, apoi rulați: manage.sh update" ("For a safe update, first download the tag of version … (release tag) from the provider into …, then run: manage.sh update"; the folder named is `/opt/church-app`, the code folder), then "Dacă această actualizare se termină cu ieșire 0, după ce descărcați eticheta nu mai rulați manage.sh update (versiunea este deja instalată), ci aplicați fișierele Compose noi cu: docker compose -p church-app up -d (în …)" ("If this update ends with exit 0, after you download the tag do not run manage.sh update again (the version is already installed), but apply the new Compose files with: docker compose -p church-app up -d (in …)"). If you see the warning, do not interrupt the update (an interruption leaves `STATE=running`): let it finish or roll back by itself, then look at the exit code:
+If you give an explicit version, it must be the same as the downloaded release. When `APP_VERSION` in `deploy/release.env` differs from the given version, the script warns and continues: "Atenție: release.env din … este al versiunii …, nu al versiunii cerute …: fișierele Compose din acest folder nu sunt ale versiunii …." ("Warning: the release.env in … belongs to version …, not to the requested version …: the Compose files in this folder are not those of version ….") and "Pentru o actualizare sigură descărcați întâi eticheta versiunii … (release tag) de la furnizor în …, apoi rulați: manage.sh update" ("For a safe update, first download the tag of version … (release tag) from the provider into …, then run: manage.sh update"; the folder named is `/opt/church-app`, the code folder), then "Dacă această actualizare se termină cu ieșire 0, după ce descărcați eticheta nu mai rulați manage.sh update (versiunea este deja instalată), ci aplicați fișierele Compose noi cu: docker compose -p church-app up -d (în …)" ("If this update ends with exit 0, after you download the tag do not run manage.sh update again (the version is already installed), but apply the new Compose files with: docker compose -p church-app up -d (in …)"). If you see the warning, do not interrupt the update (an interruption leaves `STATE=running`): let it finish or roll back by itself, then look at the exit code:
 
-- **Exit 2** (it rolled back to the old version by itself): download the tag of the requested version (the commands above, without `manage.sh update`), then run `sudo ./manage.sh update` again, with no version.
-- **Exit 0** (the new version is running, but with the old Compose files): running `update` again no longer helps, because it only says "Versiunea … este deja instalată. Nu e nimic de făcut." ("Version … is already installed. Nothing to do.") and restarts nothing. Download the tag of the requested version (the commands above, without `manage.sh update`), then apply the new Compose files:
+- **Exit 2** (it rolled back to the old version by itself): download the release archive of the requested version (the commands above, without `manage.sh update`), then run `sudo ./manage.sh update` again, with no version.
+- **Exit 0** (the new version is running, but with the old Compose files): running `update` again no longer helps, because it only says "Versiunea … este deja instalată. Nu e nimic de făcut." ("Version … is already installed. Nothing to do.") and restarts nothing. Download the release archive of the requested version (the commands above, without `manage.sh update`), then apply the new Compose files:
 
   ```
   cd /opt/church-app/deploy
@@ -52,11 +52,11 @@ If you give an explicit version, it must be the same as the downloaded tag. When
 
   Run `up -d` only if `grep` shows `STATE=done` and no other `manage.sh` command is running on the server. Compose reads `compose.yml` and `.env` from this folder (with `APP_VERSION` already on the new version) and recreates only the services whose configuration changed. Then check with `sudo docker compose -p church-app ps` that all are `healthy`.
 
-The simplest is not to end up here: download the tag first, then run `update`. Without `release.env` (or with the one from a code folder, with `<...>`) it cannot be checked, so no warning appears. If the folder has no `release.env` and you do not give the version, the script says: "Nu știu la ce versiune să actualizez." ("I do not know which version to update to.")
+The simplest is not to end up here: download the release archive first, then run `update`. Without `release.env` (or with the one from a code folder, with `<...>`) it cannot be checked, so no warning appears. If the folder has no `release.env` and you do not give the version, the script says: "Nu știu la ce versiune să actualizez." ("I do not know which version to update to.")
 
 The image access key: if the `REGISTRY_KEY` variable is in the environment or in `.env`, `update` authenticates by itself; the installation guides recommend not keeping the key in files, so Docker usually uses the login done at installation (`docker login`). If the download fails with "Autentificarea … a eșuat" ("Authentication … failed") or "Nu pot descărca imaginea" ("I cannot download the image"), log in again or give the key as at installation: `sudo REGISTRY_KEY=... ./manage.sh update` (do not put it in the command history; prefer `docker login`).
 
-**Installing from source (`--from-source`).** `update` does not download images, it builds them from the code folder. First download the tag (`git fetch`, `git checkout`, as above), then run `sudo ./manage.sh update`. The version is named `source-<short hash>`. The git tree must be clean (tracked files unmodified), otherwise the script refuses: "Codul sursă are modificări nesalvate" ("The source code has unsaved changes"). The build takes a few minutes.
+**Installing from source (`--from-source`).** `update` does not download images, it builds them from the code folder. First download the new tag (`sudo git fetch --depth 1 origin tag <version-tag>` and `sudo git checkout <version-tag>` in `/opt/church-app`), then run `sudo ./manage.sh update`. The version is named `source-<short hash>`. The git tree must be clean (tracked files unmodified), otherwise the script refuses: "Codul sursă are modificări nesalvate" ("The source code has unsaved changes"). The build takes a few minutes.
 
 While it runs, the app is down (maintenance). Run the command in a terminal that does not close by itself (`tmux` or `screen`), so an SSH disconnect does not interrupt it. An interruption (Ctrl+C, disconnect) leaves the file `deploy/.update-state` with `STATE=running`; the script then says: "Actualizarea a fost întreruptă." ("The update was interrupted.") and asks for `manage.sh rollback`.
 
@@ -128,7 +128,7 @@ sudo docker image ls --format '{{.Repository}}:{{.Tag}}' | grep -E '/church-app-
 
 ## In short
 
-- Download the new tag, then `sudo ./manage.sh update`.
+- Download the new release archive, then `sudo ./manage.sh update`.
 - Exit 0: done. 1 or 2: nothing broken, read the message and repeat. 3: read the message, there are two cases.
 - After an update with problems: `sudo ./manage.sh rollback`. The data from after the update is lost.
 - Troubleshooting: [When something goes wrong](troubleshooting.md).

@@ -25,13 +25,17 @@ Ports 80 and 443 must be reachable from the internet: port 80 and port 443 are t
 ## The steps
 
 1. Connect to the server and update the packages: `sudo apt update && sudo apt upgrade -y`.
-2. Download the source code version tag (release tag) from the repository address the provider gives you. The address and the tag are between angle brackets, replace them:
+2. Download the release archive (the `deploy/` folder of one version) from the address the provider gives you, with your access key. The address is between angle brackets, replace it; the key is typed when asked:
 
 ```
-sudo apt install -y git
-sudo git clone --branch <version-tag> --depth 1 <repository-address> /opt/church-app
+read -rsp 'Access key: ' KEY && echo
+sudo mkdir -p /opt/church-app
+curl -fL -H "Authorization: Bearer $KEY" -H "Accept: application/octet-stream" <archive-address> | sudo tar -xz -C /opt/church-app
+unset KEY
 cd /opt/church-app
 ```
+
+   For an installation from source (`--from-source`, for example on Arm64) you need the full source code of the version instead: `sudo git clone --branch <version-tag> --depth 1 <repository-address> /opt/church-app`.
 
 3. Install (the image access key is asked for in the terminal, it is not written in the command):
 
