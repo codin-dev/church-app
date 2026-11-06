@@ -3,8 +3,9 @@
 #   scripts/release/release.sh   checks, tests, builds and scans the images, pushes them to GHCR, creates the tag
 #   git push of the tag
 #   scripts/release/github-release.sh   GitHub Release with the CHANGELOG notes and the deploy archive
-# Before the first run, the two GHCR packages must grant this repository write access
-# (package page → Package settings → Manage Actions access → add the repository with the Write role).
+#   scripts/release/prune-images.sh   keeps the newest 10 image versions in GHCR
+# Before the first run, the two GHCR packages must grant this repository access
+# (package page → Package settings → Manage Actions access → add the repository with the Admin role: Write is enough to push, Admin is needed to remove old versions).
 name: Release
 
 on:
@@ -81,6 +82,15 @@ jobs:
           VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: scripts/release/github-release.sh "$VERSION"
+
+      # Retention: keeps the newest 10 image versions in GHCR. The release is already out, so a failure here is only
+      # a warning (it needs the Admin role in Manage Actions access); old versions can be removed later by hand.
+      - name: Remove old image versions (keep the newest 10)
+        continue-on-error: true
+        env:
+          OWNER: ${{ github.repository_owner }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/release/prune-images.sh "$OWNER" 10
 
       - name: Remove the private list
         if: always()
