@@ -19,6 +19,7 @@ vi.mock('../../config/database', () => ({ pool: { query: poolQuery, connect: vi.
 
 import projectRoutes from '../project.routes';
 import { config } from '../../config/env';
+import { todayInBucharest } from '../../utils/bucharestDate';
 
 const now = new Date('2026-10-01T10:00:00Z');
 const projectRow = {
@@ -78,9 +79,10 @@ const call = async (method: string, path: string, permissions: string[], body?: 
 const MANAGE = ['manage_contributions'];
 const valid = { kind: 'individual', amount: 100, contributedOn: '2026-09-01', method: 'cash', memberId: 3 };
 const insertCall = () => poolQuery.mock.calls.find(c => /INSERT INTO project_contributions/.test(c[0]));
+// Days from today in Bucharest, the calendar the validator uses (the machine's own time zone may be a day off around midnight)
 const localDate = (offsetDays: number) => {
-  const d = new Date(); d.setDate(d.getDate() + offsetDays);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const d = new Date(`${todayInBucharest()}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + offsetDays);
+  return d.toISOString().slice(0, 10);
 };
 
 describe('project contributions admin API', () => {
