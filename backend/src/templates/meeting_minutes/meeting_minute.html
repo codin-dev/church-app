@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Proces Verbal {{meetingNumber}}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Times New Roman', serif;
+            font-size: 11pt;
+            line-height: 1.6;
+            color: #000;
+            padding: 30px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 15px;
+        }
+        .church-name {
+            font-size: 16pt;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .church-address {
+            font-size: 10pt;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        h1 {
+            font-size: 18pt;
+            text-align: center;
+            margin: 20px 0;
+            text-transform: uppercase;
+        }
+        .meeting-number {
+            text-align: center;
+            font-size: 14pt;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .info-section {
+            margin: 20px 0;
+        }
+        .info-row {
+            margin: 8px 0;
+            display: flex;
+        }
+        .info-label {
+            font-weight: bold;
+            width: 180px;
+            flex-shrink: 0;
+        }
+        .info-value {
+            flex: 1;
+        }
+        .section-title {
+            font-size: 13pt;
+            font-weight: bold;
+            margin: 25px 0 10px 0;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+        .participants-list {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        .participant-item {
+            margin: 5px 0;
+        }
+        .present { color: #000; }
+        .absent { color: #666; text-decoration: line-through; }
+        .topics-list {
+            margin: 15px 0;
+        }
+        .topic {
+            margin: 15px 0;
+            padding: 10px;
+            border-left: 3px solid #333;
+            background-color: #f9f9f9;
+        }
+        .topic-order {
+            font-weight: bold;
+            font-size: 12pt;
+            margin-bottom: 5px;
+        }
+        .topic-subject {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .topic-content {
+            text-align: justify;
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+        .topic-responsible {
+            font-size: 10pt;
+            color: #555;
+            margin-top: 5px;
+        }
+        .open-issues {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #fff9e6;
+            border: 1px solid #f0e68c;
+        }
+        .signatures {
+            margin-top: 50px;
+            page-break-inside: avoid;
+        }
+        .signature-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 40px 0;
+        }
+        .signature-box {
+            width: 45%;
+        }
+        .signature-label {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .signature-line {
+            border-bottom: 1px solid #000;
+            height: 40px;
+            margin-top: 30px;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 9pt;
+            color: #666;
+        }
+        @media print {
+            body { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="church-name">{{churchName}}</div>
+        <div class="church-address">{{churchAddress}}</div>
+    </div>
+
+    <h1>Proces Verbal</h1>
+    <div class="meeting-number">Nr. {{meetingNumber}}</div>
+
+    <!-- Meeting Info -->
+    <div class="info-section">
+        <div class="info-row">
+            <span class="info-label">Data și ora ședinței:</span>
+            <span class="info-value">{{meetingDate}}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Locație:</span>
+            <span class="info-value">{{location}}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Tipul ședinței:</span>
+            <span class="info-value">{{meetingType}}{{#if isRegular}}{{else}} (Intermediar){{/if}}</span>
+        </div>
+        {{#if presidedBy}}
+        <div class="info-row">
+            <span class="info-label">Prezidat de:</span>
+            <span class="info-value">{{presidedBy}}</span>
+        </div>
+        {{/if}}
+        {{#if secretary}}
+        <div class="info-row">
+            <span class="info-label">Secretar:</span>
+            <span class="info-value">{{secretary}}</span>
+        </div>
+        {{/if}}
+    </div>
+
+    <!-- Participants -->
+    <h2 class="section-title">Participanți</h2>
+    <div class="participants-list">
+        {{#each participants}}
+        <div class="participant-item {{#if this.present}}present{{else}}absent{{/if}}">
+            {{this.order}}. {{this.name}}{{#unless this.present}} (Absent){{/unless}}
+        </div>
+        {{/each}}
+    </div>
+
+    <!-- Topics -->
+    <h2 class="section-title">Ordinea de Zi</h2>
+    <div class="topics-list">
+        {{#each topics}}
+        <div class="topic">
+            <div class="topic-order">{{this.order}}. {{this.subject}}</div>
+            <div class="topic-content">{{this.content}}</div>
+            {{#if this.responsibleMember}}
+            <div class="topic-responsible">Responsabil: {{this.responsibleMember}}</div>
+            {{/if}}
+        </div>
+        {{/each}}
+    </div>
+
+    <!-- Open Issues -->
+    {{#if openIssues}}
+    <h2 class="section-title">Probleme Deschise din Ședința Anterioară</h2>
+    <div class="open-issues">
+        {{openIssues}}
+    </div>
+    {{/if}}
+
+    <!-- Signatures -->
+    <div class="signatures">
+        <div class="signature-row">
+            <div class="signature-box">
+                <div class="signature-label">Președinte,</div>
+                <div class="signature-line"></div>
+                <div style="margin-top: 5px;">{{presidedBy}}</div>
+            </div>
+            <div class="signature-box">
+                <div class="signature-label">Secretar,</div>
+                <div class="signature-line"></div>
+                <div style="margin-top: 5px;">{{secretary}}</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

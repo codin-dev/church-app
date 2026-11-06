@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Cerere de membru</title>
+    <!-- Same sections and order as the paper "Cerere de membru", so it can be printed, signed and stamped. -->
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Times New Roman', serif; font-size: 10.5pt; line-height: 1.3; color: #000; }
+        .page { page-break-after: always; }
+        .page:last-child { page-break-after: auto; }
+        .church { text-align: center; text-transform: uppercase; font-weight: bold; font-size: 14pt; }
+        .town { text-align: center; font-size: 11pt; margin-bottom: 10px; }
+        h1 { text-align: center; font-size: 15pt; margin: 6px 0 4px; letter-spacing: 0.5px; text-transform: uppercase; }
+        .reference { text-align: center; font-size: 9pt; color: #444; margin-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+        td, th { border: 1px solid #000; padding: 3px 7px; vertical-align: top; }
+        th { background: #eee; text-align: left; font-size: 10.5pt; }
+        .label { width: 34%; font-weight: bold; }
+        .small-label { font-size: 9pt; color: #333; display: block; }
+        .section { font-weight: bold; margin: 10px 0 4px; font-size: 11.5pt; }
+        .block { page-break-inside: avoid; }
+        .note { font-weight: normal; font-size: 9.5pt; font-style: italic; }
+        .check { display: inline-block; width: 13px; height: 13px; border: 1px solid #000; text-align: center;
+                 line-height: 12px; font-size: 10pt; font-weight: bold; margin-right: 5px; vertical-align: -2px; }
+        .options span.option { margin-right: 22px; white-space: nowrap; }
+        ol { margin: 4px 0 8px 22px; }
+        .accepted { font-size: 9.5pt; font-style: italic; margin-bottom: 8px; }
+        .sign-row { display: flex; justify-content: space-between; margin-top: 14px; }
+        .sign-row > div { width: 45%; }
+        .line { border-bottom: 1px solid #000; height: 22px; margin-top: 4px; padding: 0 4px; }
+        .consent p { margin-bottom: 8px; text-align: justify; }
+        .officers { display: flex; justify-content: space-between; margin-top: 40px; text-align: center; }
+        .officers > div { width: 30%; }
+        .officers .line { margin-top: 40px; }
+        .stamp { border: 1px dashed #666; height: 90px; margin-top: 8px; color: #666; font-size: 9pt; padding-top: 34px; }
+        .pairs td.gap, .pairs th.gap { border-top: none; border-bottom: none; width: 2%; padding: 0; }
+        .footer { margin-top: 24px; font-size: 8.5pt; color: #555; text-align: center; }
+    </style>
+</head>
+<body>
+<div class="page">
+    {{#if churchName}}<div class="church">{{churchName}}</div>{{/if}}
+    {{#if churchTown}}<div class="town">{{churchTown}}</div>{{/if}}
+    <h1>CERERE DE MEMBRU {{#if registryNumber}}{{registryNumber}}{{else}}NR. _______{{/if}}</h1>
+    <div class="reference">Cerere trimisă online la {{formatDate submittedAt}} · referință #{{id}}</div>
+
+    <table>
+        <tr><td class="label">Nume și prenume</td><td>{{lastName}} {{firstName}}</td></tr>
+        <tr><td class="label">Data nașterii</td><td>{{formatDate birthDate}}</td></tr>
+    </table>
+
+    <div class="section">Adresa de domiciliu</div>
+    <table>
+        <tr>
+            <td colspan="2"><span class="small-label">Localitate</span>{{city}}</td>
+            <td colspan="5"><span class="small-label">Str.</span>{{street}}</td>
+        </tr>
+        <tr>
+            <td><span class="small-label">Nr.</span>{{streetNo}}</td>
+            <td><span class="small-label">Bl.</span>{{blockNo}}</td>
+            <td><span class="small-label">Sc.</span>{{stairway}}</td>
+            <td><span class="small-label">Et.</span>{{floor}}</td>
+            <td colspan="3"><span class="small-label">Ap.</span>{{apartmentNo}}</td>
+        </tr>
+    </table>
+
+    <div class="section">Date de contact</div>
+    <table>
+        <tr>
+            <td style="width: 50%"><span class="small-label">Tel. mobil</span>{{phoneNumber}}</td>
+            <td><span class="small-label">Email</span>{{email}}</td>
+        </tr>
+    </table>
+
+    <div class="section">Stare civilă</div>
+    <table>
+        <tr><td class="options">
+            <span class="option"><span class="check">{{#if (eq maritalStatus 'S')}}X{{/if}}</span>Necăsătorit(ă)</span>
+            <span class="option"><span class="check">{{#if (eq maritalStatus 'M')}}X{{/if}}</span>Căsătorit(ă)</span>
+            <span class="option"><span class="check">{{#if (eq maritalStatus 'W')}}X{{/if}}</span>Văduv(ă)</span>
+            <span class="option"><span class="check">{{#if (eq maritalStatus 'D')}}X{{/if}}</span>Divorțat(ă)</span>
+        </td></tr>
+    </table>
+    <table>
+        <tr>
+            <td style="width: 50%"><span class="small-label">Numele și prenumele soțului / soției</span>{{spouseName}}</td>
+            <td><span class="small-label">Apartenența religioasă a soțului / soției</span>{{spouseReligion}}</td>
+        </tr>
+    </table>
+
+    <div class="section">Tabel cu copiii familiei</div>
+    {{#if childPairs}}
+    <table class="pairs">
+        <tr>
+            <th style="width: 5%">Nr.</th><th>Nume și prenume</th><th style="width: 5%">Sex</th><th style="width: 15%">Născut(ă)</th>
+            <th class="gap"></th>
+            <th style="width: 5%">Nr.</th><th>Nume și prenume</th><th style="width: 5%">Sex</th><th style="width: 15%">Născut(ă)</th>
+        </tr>
+        {{#each childPairs}}
+        <tr>
+            {{#with left}}<td>{{number}}</td><td>{{last_name}} {{first_name}}</td><td>{{gender}}</td><td>{{formatDate birth_date}}</td>{{/with}}
+            <td class="gap"></td>
+            {{#if right}}{{#with right}}<td>{{number}}</td><td>{{last_name}} {{first_name}}</td><td>{{gender}}</td><td>{{formatDate birth_date}}</td>{{/with}}{{else}}<td></td><td></td><td></td><td></td>{{/if}}
+        </tr>
+        {{/each}}
+    </table>
+    {{else}}
+    <table>
+        <tr><th style="width: 8%">Nr.</th><th>Numele</th><th>Prenumele</th><th style="width: 14%">Sex</th><th style="width: 20%">Data nașterii</th></tr>
+        {{#each children}}
+        <tr>
+            <td>{{number}}</td>
+            <td>{{last_name}}</td>
+            <td>{{first_name}}</td>
+            <td>{{#if (eq gender 'F')}}F{{else if (eq gender 'M')}}M{{/if}}</td>
+            <td>{{formatDate birth_date}}</td>
+        </tr>
+        {{else}}
+        <tr><td colspan="5" style="color: #555; font-style: italic;">Niciun copil trecut în cerere.</td></tr>
+        {{/each}}
+    </table>
+    {{/if}}
+
+    <div class="section">Date despre botez</div>
+    <table>
+        <tr>
+            <td style="width: 50%"><span class="small-label">Botezat(ă) la data de</span>{{baptismDate}}</td>
+            <td><span class="small-label">De către</span>{{baptisedBy}}</td>
+        </tr>
+        <tr><td colspan="2"><span class="small-label">În Biserica</span>{{baptismChurch}}</td></tr>
+    </table>
+
+    {{#if commitments.length}}
+    <div class="block">
+        <div class="section">Mă angajez să respect:</div>
+        <ol>
+            {{#each commitments}}<li>{{this}}</li>{{/each}}
+        </ol>
+        {{#if commitmentsAcceptedAt}}<div class="accepted">Angajament bifat în cererea online la {{formatDate commitmentsAcceptedAt}}.</div>{{/if}}
+
+        <div class="sign-row">
+            <div>Data<div class="line"></div></div>
+            <div>Semnătura<div class="line"></div></div>
+        </div>
+    </div>
+    {{/if}}
+
+    {{#if notes}}
+    <div class="section">Observații</div>
+    <table><tr><td>{{notes}}</td></tr></table>
+    {{/if}}
+</div>
+
+<div class="page">
+    <h1>DECLARAȚIE DE CONSIMȚĂMÂNT</h1>
+    <div class="consent" style="margin-top: 14px;">
+        <p>Sunt de acord ca {{#if churchName}}{{churchName}}{{else}}biserica{{/if}}{{#if churchAddress}}, {{churchAddress}},{{/if}} să fie autorizată să proceseze / stocheze / editeze datele mele personale și cele ale copiilor mei/noștri, care au vârsta sub 18 ani, ele fiind necesare unei bune organizări și desfășurări a activităților acesteia, conform cu art. 5 și așa cum este prevăzut la articolul 91 al regulamentului UE 2016/679 din 27 aprilie 2016.</p>
+        <p>Consimțământul în ceea ce privește prelucrarea / stocarea / editarea datelor cu caracter personal, precum și furnizarea datelor menționate mai jos sunt voluntare. Acest consimțământ poate fi revocat în orice moment cu efect ulterior către {{#if churchName}}{{churchName}}{{else}}biserica{{/if}}.</p>
+        <p>Vă rog să aveți în vedere că revocarea consimțământului nu afectează legalitatea utilizării datelor înainte de retragerea consimțământului (notificarea nu are impact retroactiv). Retragerea consimțământului duce la pierderea calității membrale. {{#if churchName}}{{churchName}}{{else}}Biserica{{/if}} păstrează datele personale ale membrilor majori sau membrilor aparținători (copiii) atâta timp cât este necesar scopului pentru care au fost colectate, în concordanță cu legislația privind protecția datelor personale.</p>
+        <p>Dacă consimțământul nu este acordat sau a fost revocat, datele personale nu vor fi utilizate în scopurile de mai sus.</p>
+        <p><strong>Am înțeles această declarație de consimțământ și sunt de acord cu procesarea datelor mele personale și ale copiilor mei/ noștri.</strong></p>
+    </div>
+    {{#if consentAcceptedAt}}<div class="accepted">Consimțământ bifat în cererea online la {{formatDate consentAcceptedAt}}.</div>{{/if}}
+
+    <div class="sign-row">
+        <div>Data<div class="line"></div></div>
+        <div>Nume și prenume<div class="line">{{lastName}} {{firstName}}</div></div>
+    </div>
+    <div class="sign-row">
+        <div></div>
+        <div>Semnătura<div class="line"></div></div>
+    </div>
+
+    <div class="officers">
+        <div>{{leaderTitle}},<br/>{{pastorName}}&nbsp;<div class="line"></div></div>
+        <div>Secretar,<br/>{{secretaryName}}&nbsp;<div class="line"></div></div>
+        <div>Ștampila Bisericii<div class="stamp">L.S.</div></div>
+    </div>
+
+    <div class="footer">Generat din aplicația bisericii la {{today}}.</div>
+</div>
+</body>
+</html>

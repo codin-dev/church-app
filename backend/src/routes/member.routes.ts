@@ -1,0 +1,126 @@
+import { Router } from 'express';
+import { body, query } from 'express-validator';
+import { MemberController } from '../controllers/MemberController';
+import { HistoryController } from '../controllers/HistoryController';
+import { historyValidators } from './historyValidators';
+import { validate } from '../middleware/validation';
+import { authenticate, authorize, requireAdmin } from '../middleware/auth';
+
+const router = Router();
+const memberController = new MemberController();
+const historyController = new HistoryController();
+
+router.get(
+  '/',
+  authenticate,
+  authorize('view_members'),
+  validate([
+    query('page').optional().isInt({ min: 1 }).withMessage('Pagina invalidă'),
+    query('limit').optional().isInt({ min: 1, max: 1000 }).withMessage('Limită invalidă'),
+    query('isRegistered').optional().isBoolean().withMessage('isRegistered trebuie să fie boolean'),
+    query('gender').optional().isIn(['M', 'F']).withMessage('Gen invalid'),
+    query('minAge').optional().isInt({ min: 1, max: 120 }).withMessage('Vârsta minimă trebuie să fie între 1 și 120'),
+    query('maxAge').optional().isInt({ min: 1, max: 120 }).withMessage('Vârsta maximă trebuie să fie între 1 și 120'),
+  ]),
+  memberController.getMembers
+);
+
+router.get(
+  '/:id',
+  authenticate,
+  authorize('view_members'),
+  memberController.getMemberById
+);
+
+router.get(
+  '/:id/sheet-pdf',
+  authenticate,
+  authorize('view_members'),
+  memberController.downloadSheetPdf
+);
+
+// Change history stays with administrators: it shows past personal data too
+router.get(
+  '/:id/history',
+  authenticate,
+  requireAdmin,
+  validate(historyValidators),
+  historyController.forMember
+);
+
+router.post(
+  '/',
+  authenticate,
+  authorize('manage_members'),
+  validate([
+    body('first_name').trim().notEmpty().withMessage('Prenumele este obligatoriu'),
+    body('last_name').trim().notEmpty().withMessage('Numele de familie este obligatoriu'),
+    body('birth_date').isISO8601().withMessage('Data nașterii invalidă'),
+    body('gender').isIn(['M', 'F']).withMessage('Genul trebuie să fie M sau F'),
+    body('marital_status').optional().isIn(['S', 'M', 'W', 'D']).withMessage('Status marital invalid'),
+    body('email').optional({ values: 'falsy' }).isEmail().withMessage('Email invalid'),
+  ]),
+  memberController.createMember
+);
+
+router.put(
+  '/:id',
+  authenticate,
+  authorize('edit_members'),
+  validate([
+    body('first_name').optional().trim().notEmpty().withMessage('Prenumele nu poate fi gol'),
+    body('last_name').optional().trim().notEmpty().withMessage('Numele nu poate fi gol'),
+    body('birth_date').optional().isISO8601().withMessage('Data nașterii invalidă'),
+    body('gender').optional().isIn(['M', 'F']).withMessage('Gen invalid'),
+    body('email').optional({ values: 'falsy' }).isEmail().withMessage('Email invalid'),
+  ]),
+  memberController.updateMember
+);
+
+router.delete(
+  '/:id',
+  authenticate,
+  authorize('delete_members'),
+  memberController.deleteMember
+);
+
+router.get(
+  '/family/:familyId',
+  authenticate,
+  authorize('view_members'),
+  memberController.getFamilyMembers
+);
+
+router.post(
+  '/:id/create-account',
+  authenticate,
+  authorize('manage_members'),
+  memberController.createAccount
+);
+
+router.put(
+  '/:id/promote',
+  authenticate,
+  authorize('manage_members'),
+  validate([
+    body('memberSince').optional().isISO8601().withMessage('Data membru din invalidă'),
+    body('memberMethod').optional().isIn(['B', 'T']).withMessage('Metodă intrare invalidă'),
+    body('baptismDate').optional().isString().withMessage('Data botez invalidă'),
+  ]),
+  memberController.promoteMember
+);
+
+router.post(
+  '/:id/status',
+  authenticate,
+  authorize('manage_members'),
+  validate([
+    body('status').isIn(['active', 'transfer', 'excluded', 'deceased', 'manual']).withMessage('Status invalid'),
+    body('reason').trim().notEmpty().withMessage('Motivul este obligatoriu'),
+    body('transferToChurch').optional().isString().withMessage('Biserica de transfer trebuie să fie text'),
+    body('notes').optional().isString().withMessage('Notele trebuie să fie text'),
+  ]),
+  memberController.updateMemberStatus
+);
+
+export default router;

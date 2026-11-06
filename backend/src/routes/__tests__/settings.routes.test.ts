@@ -1,0 +1,177 @@
+import fs from 'fs';
+import path from 'path';
+import { AddressInfo } from 'net';
+import express, { NextFunction, Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
+import sharp from 'sharp';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { poolQuery, uploads } = vi.hoisted(() => {
+  const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'settings-routes-'));
+  process.env.UPLOAD_DIR = dir;
+  return { poolQuery: vi.fn(), uploads: dir };
+});
+vi.mock('../../access/accessCache', () => ({
+  loadLiveAccess: async (c: { roles: string[]; permissions: string[] }) =>
+    ({ roles: c.roles, permissions: c.permissions, isActive: true, sessionsRevokedAt: null }),
+  invalidateAccess: () => {},
+}));
+vi.mock('../../config/database', () => ({
+  pool: { query: poolQuery, connect: vi.fn(async () => ({ query: poolQuery, release: vi.fn() })) },
+}));
+
+import settingsRoutes from '../settings.routes';
+import { config } from '../../config/env';
+import { CacheProviderFactory } from '../../services/cache';
+
+const sign = (permissions: string[]) => jwt.sign({ userId: 1, email: 'a@b.ro', roles: [], permissions }, config.jwt.secret);
+
+const app = express();
+app.use(express.json());
+app.use('/settings', settingsRoutes);
+app.use((error: { statusCode?: number; message: string }, _req: Request, res: Response, _next: NextFunction) => {
+  res.status(error.statusCode || 500).json({ success: false, message: error.message });
+});
+
+let server: ReturnType<typeof app.listen>;
+let baseUrl: string;
+
+beforeAll(async () => {
+  server = app.listen(0);
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(async () => {
+  await new Promise<void>(resolve => server.close(() => resolve()));
+  fs.rmSync(uploads, { recursive: true, force: true });
+});
+beforeEach(() => {
+  poolQuery.mockReset();
+  poolQuery.mockResolvedValue({ rows: [] });
+});
+
+const upload = (bytes: Buffer, token: string | null, type = 'image/png') => {
+  const form = new FormData();
+  form.append('logo', new Blob([new Uint8Array(bytes)], { type }), 'logo.png');
+  return fetch(`${baseUrl}/settings/logo`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+};
+
+describe('logo endpoints', () => {
+  it('requires manage_settings', async () => {
+    const image = await sharp({ create: { width: 20, height: 20, channels: 3, background: '#fff' } }).png().toBuffer();
+    expect((await upload(image, null)).status).toBe(401);
+    expect((await upload(image, sign(['view_members']))).status).toBe(403);
+  });
+
+  it('stores a valid image and bumps the version', async () => {
+    const image = await sharp({ create: { width: 20, height: 20, channels: 3, background: '#fff' } }).png().toBuffer();
+    const res = await upload(image, sign(['manage_settings']));
+    expect(res.status).toBe(200);
+    expect(fs.existsSync(path.join(uploads, 'branding', 'logo.png'))).toBe(true);
+    const versionWrite = poolQuery.mock.calls.find(([sql, params]) => String(sql).includes('INSERT INTO church_settings') && params[0] === 'church_logo_version');
+    expect(versionWrite).toBeTruthy();
+  });
+
+  it('rejects a text file posing as a PNG and an image over 2 MB', async () => {
+    const token = sign(['manage_settings']);
+    expect((await upload(Buffer.from('not an image'), token)).status).toBe(400);
+    const big = await upload(Buffer.alloc(2 * 1024 * 1024 + 10), token);
+    expect(big.status).toBe(400);
+    expect((await big.json()).message).toMatch(/2 MB/);
+  });
+
+  it('deletes the logo', async () => {
+    const res = await fetch(`${baseUrl}/settings/logo`, { method: 'DELETE', headers: { Authorization: `Bearer ${sign(['manage_settings'])}` } });
+    expect(res.status).toBe(200);
+    expect(fs.existsSync(path.join(uploads, 'branding', 'logo.png'))).toBe(false);
+  });
+});
+
+describe('PUT /settings', () => {
+  it('refuses unknown keys with a 400', async () => {
+    const res = await fetch(`${baseUrl}/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sign(['manage_settings'])}` },
+      body: JSON.stringify({ nope: 'x' }),
+    });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('the AI api key', () => {
+  const SECRET = 'sk-test-secret-value';
+  let store: Record<string, string>;
+
+  beforeEach(async () => {
+    store = { church_name: 'Biserica Exemplu', ai_provider: 'anthropic', ai_api_key: SECRET };
+    await CacheProviderFactory.getProvider().deletePattern('church_settings:*');
+    poolQuery.mockImplementation(async (sql: string, params?: string[]) => {
+      if (String(sql).includes('INSERT INTO church_settings')) {
+        store[params![0]] = params![1];
+        return { rows: [] };
+      }
+      if (String(sql).includes('FROM church_settings')) {
+        return { rows: Object.entries(store).map(([setting_key, setting_value]) => ({ setting_key, setting_value })) };
+      }
+      return { rows: [] };
+    });
+  });
+
+  const get = (permissions: string[]) =>
+    fetch(`${baseUrl}/settings`, { headers: { Authorization: `Bearer ${sign(permissions)}` } });
+  const put = (body: Record<string, string>, permissions = ['manage_settings']) =>
+    fetch(`${baseUrl}/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sign(permissions)}` },
+      body: JSON.stringify(body),
+    });
+
+  it('is never returned to an authenticated user, who only learns that one is saved', async () => {
+    const res = await get([]);
+    const text = await res.text();
+    expect(text).not.toContain(SECRET);
+    const body = JSON.parse(text);
+    expect(body.data).not.toHaveProperty('ai_api_key');
+    expect(body.data.ai_api_key_set).toBe(true);
+    expect(body.data.church_name).toBe('Biserica Exemplu');
+  });
+
+  it('reports that no key is saved when there is none', async () => {
+    delete store.ai_api_key;
+    expect((await (await get([])).json()).data.ai_api_key_set).toBe(false);
+  });
+
+  it('is not echoed back by a save either', async () => {
+    const res = await put({ ai_model: 'm' });
+    expect(await res.text()).not.toContain(SECRET);
+  });
+
+  it('is kept when the field is saved blank', async () => {
+    expect((await put({ ai_provider: 'openai', ai_api_key: '' })).status).toBe(200);
+    expect((await put({ ai_api_key: '   ' })).status).toBe(200);
+    expect(store.ai_api_key).toBe(SECRET);
+    expect(store.ai_provider).toBe('openai');
+  });
+
+  it('is replaced by a new value, which is not echoed back', async () => {
+    const res = await put({ ai_api_key: 'sk-new-value' });
+    expect(store.ai_api_key).toBe('sk-new-value');
+    const text = await res.text();
+    expect(text).not.toContain('sk-new-value');
+    expect(JSON.parse(text).data.ai_api_key_set).toBe(true);
+  });
+
+  it('is trimmed before it is stored', async () => {
+    await put({ ai_api_key: '  sk-padded  ' });
+    expect(store.ai_api_key).toBe('sk-padded');
+  });
+
+  it('cannot be read through the identity endpoint shape either', async () => {
+    const res = await put({ ai_model: 'x' });
+    expect(Object.keys((await res.json()).data)).not.toContain('ai_api_key');
+  });
+});

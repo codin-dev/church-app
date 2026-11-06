@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>Registru de intrare-ieșire {{year}}</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #111827; margin: 0; }
+    .header { text-align: center; margin-bottom: 12px; }
+    .church { font-size: 13px; color: #374151; }
+    .title { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #9ca3af; padding: 4px 6px; text-align: left; vertical-align: top; }
+    th { background: #f3f4f6; font-weight: 700; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }
+    .col-nr { width: 6%; }
+    .col-date { width: 9%; }
+    .col-type { width: 8%; }
+    .col-subject { width: 33%; }
+    .col-party { width: 22%; }
+    .col-notes { width: 22%; }
+    tr.cancelled td { color: #6b7280; }
+    tr.cancelled td.struck { text-decoration: line-through; }
+    tr.earlier td { color: #6b7280; background: #f9fafb; font-style: italic; }
+    .closing { margin-top: 14px; font-size: 11px; font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="church">{{churchName}}</div>
+    <div class="title">Registru de intrare-ieșire – anul {{year}}</div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th class="col-nr">Nr.</th>
+        <th class="col-date">Data</th>
+        <th class="col-type">Tip</th>
+        <th class="col-subject">Pentru ce</th>
+        <th class="col-party">Către / de la</th>
+        <th class="col-notes">Observații</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#if earlierNumbersNote}}
+      <tr class="earlier"><td colspan="6">{{earlierNumbersNote}}</td></tr>
+      {{/if}}
+      {{#each rows}}
+      <tr class="{{#if cancelled}}cancelled{{/if}}">
+        <td>{{number}}</td>
+        <td>{{date}}</td>
+        <td>{{type}}</td>
+        <td class="struck">{{subject}}</td>
+        <td class="struck">{{counterparty}}</td>
+        <td>{{notes}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{#if closingNote}}
+  <div class="closing">{{closingNote}}</div>
+  {{/if}}
+</body>
+</html>

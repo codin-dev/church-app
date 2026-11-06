@@ -1,0 +1,86 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: church_postgres
+    environment:
+      POSTGRES_USER: church_user
+      POSTGRES_PASSWORD: church_password
+      POSTGRES_DB: church_db
+    ports:
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U church_user -d church_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: church_backend
+    env_file:
+      - ./backend/.env
+    environment:
+      NODE_ENV: development
+      PUBLIC_URL: http://localhost:${FRONTEND_HOST_PORT:-3001}
+    ports:
+      - "${BACKEND_HOST_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend/uploads:/app/uploads
+    restart: unless-stopped
+
+  # Doar dezvoltare locală: golește baza, rulează migrațiile și seed-ul cu date fictive.
+  # Rulează cu: docker compose --profile seed run --rm --build seed
+  # (--build reia dependențele schimbate; montările de mai jos aduc codul curent, fără rebuild.)
+  seed:
+    profiles: ["seed"]
+    build:
+      context: ./backend
+      target: builder
+    env_file:
+      - ./backend/.env
+    environment:
+      NODE_ENV: development
+      ALLOW_DB_RESET: local
+      DB_HOST: postgres
+    command: npm run db:reset
+    volumes:
+      - ./backend/seeds:/app/seeds:ro
+      - ./backend/migrations:/app/migrations:ro
+      - ./backend/scripts:/app/scripts:ro
+      - ./backend/src:/app/src:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=http://localhost:${BACKEND_HOST_PORT:-3000}/api/v1
+    container_name: church_frontend
+    ports:
+      - "${FRONTEND_HOST_PORT:-3001}:3001"
+    environment:
+      - INTERNAL_API_URL=http://backend:3000/api/v1
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  smtp4dev:
+    image: rnwood/smtp4dev:latest
+    container_name: church_smtp4dev
+    ports:
+      - "5050:80"   # Web UI
+      - "2525:25"   # SMTP port
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

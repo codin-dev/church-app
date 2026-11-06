@@ -1,0 +1,88 @@
+/* Editing area; the `document` variant mirrors the certificate PDF body (certificates/certificate.html) */
+.content {
+  min-height: 12rem;
+  padding: 0.75rem 1rem;
+  line-height: 1.6;
+  color: #0f172a;
+  outline: none;
+}
+
+.content p {
+  margin-bottom: 0.75rem;
+}
+
+.content ul,
+.content ol {
+  margin: 0 0 0.75rem 1.75rem;
+}
+
+.content ul {
+  list-style: disc;
+}
+
+.content ol {
+  list-style: decimal;
+}
+
+.content li p {
+  margin-bottom: 0.25rem;
+}
+
+.document {
+  min-height: 16rem;
+  padding: 1rem 1.25rem;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: #000;
+  text-align: justify;
+}
+
+.document p {
+  text-indent: 2.5rem;
+}
+
+.document ul,
+.document ol {
+  margin-left: 3rem;
+}
+
+.document li p {
+  text-indent: 0;
+}
+
+@media (max-width: 639px) {
+  .document {
+    padding: 0.75rem;
+  }
+
+  .document p {
+    text-indent: 1.5rem;
+  }
+}
+
+/* Template editing: fields as chips, optional parts as dashed highlights (nested ones get darker) */
+.template span[data-field] {
+  display: inline-block;
+  margin: 0 0.1em;
+  padding: 0 0.45em;
+  border: 1px solid #93c5fd;
+  border-radius: 0.4em;
+  background: #eff6ff;
+  color: color-mix(in oklab, var(--church-primary) 88%, black);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.85em;
+  line-height: 1.6;
+  text-indent: 0;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.template span[data-field]:global(.ProseMirror-selectednode) {
+  outline: 2px solid #2563eb;
+}
+
+.template span[data-optional] {
+  background: rgb(250 204 21 / 0.16);
+  border-bottom: 1.5px dashed #ca8a04;
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#334155">
+  <title>Fără conexiune</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #f8fafc; color: #0f172a; font-family: Georgia, "Times New Roman", serif; padding: 24px; box-sizing: border-box; }
+    main { max-width: 420px; text-align: center; }
+    img { width: 72px; height: 72px; border-radius: 16px; }
+    h1 { font-size: 1.75rem; margin: 24px 0 12px; }
+    p { font-family: system-ui, -apple-system, sans-serif; font-size: 1.125rem; line-height: 1.6; color: #475569; margin: 0 0 28px; }
+    button { font: 600 1.125rem system-ui, -apple-system, sans-serif; color: #fff; background: #334155;
+      border: 0; border-radius: 12px; padding: 14px 28px; min-height: 48px; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #475569; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icons/icon-192.png" alt="">
+    <h1>Nu există conexiune la internet</h1>
+    <p>Verificați conexiunea la internet și încercați din nou.</p>
+    <button type="button" onclick="location.reload()">Încearcă din nou</button>
+  </main>
+</body>
+</html>

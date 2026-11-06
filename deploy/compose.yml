@@ -1,0 +1,104 @@
+# Production stack: docker compose -p church-app -f compose.yml up -d (run from this folder).
+# Every setting comes from .env. Only caddy publishes ports (80 and 443). No fixed container
+# names, so a second project on the same machine does not collide.
+name: church-app
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:?DB_USER is required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      POSTGRES_DB: ${DB_NAME:?DB_NAME is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks: [app]
+
+  backend:
+    image: ${REGISTRY:-local}/church-app-backend:${APP_VERSION:?APP_VERSION is required}
+    env_file: .env
+    environment:
+      # Never taken from .env: a stray value there would send the backend to the wrong place
+      DB_HOST: postgres
+      CADDY_ADMIN_URL: http://caddy-admin:2019
+      BACKUP_DIR: /app/backups/install
+      # Fixed here so a stray value in .env cannot turn production checks off
+      NODE_ENV: production
+    volumes:
+      - uploads:/app/uploads
+      - backups:/app/backups
+    # Backup secrets and PDF rendering write here
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [app, proxy_admin]
+
+  frontend:
+    image: ${REGISTRY:-local}/church-app-frontend:${APP_VERSION:?APP_VERSION is required}
+    # No env_file: the frontend never sees the secrets
+    environment:
+      INTERNAL_API_URL: http://backend:3000/api/v1
+    # Next.js answers on its port; a frontend that started but serves errors must not count as a good update
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3001/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks: [app]
+
+  caddy:
+    image: caddy:2.11-alpine
+    # --resume: after the first start the saved config (domain, certificates) wins over the Caddyfile
+    command: caddy run --resume --config /etc/caddy/Caddyfile --adapter caddyfile
+    ports:
+      # HTTP_PORT and HTTPS_PORT exist for test machines only; a real server keeps 80 and 443
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - frontend
+    restart: unless-stopped
+    # The admin API listens on caddy-admin, a name that exists only on proxy_admin (shared with the
+    # backend alone). The plain name "caddy" resolves on the app network, so it must not be used:
+    # the frontend and the database could then reach the admin API. It is never published.
+    networks:
+      app:
+      proxy_admin:
+        aliases: [caddy-admin]
+
+volumes:
+  postgres_data:
+  uploads:
+  backups:
+  caddy_data:
+  caddy_config:
+
+networks:
+  app:
+  proxy_admin:
+    internal: true

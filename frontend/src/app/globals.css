@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* Design system: semantic tokens on top of Tailwind's palette */
+@theme inline {
+  --font-display: var(--font-source-serif), Georgia, "Times New Roman", serif;
+
+  --color-ground: var(--color-slate-50);
+  --color-surface: #ffffff;
+  --color-ink: var(--color-slate-950);
+  --color-ink-body: var(--color-slate-900);
+  --color-ink-soft: var(--color-slate-600);
+  --color-ink-muted: var(--color-slate-500);
+  --color-line: var(--color-slate-200);
+  --color-line-strong: var(--color-slate-300);
+  /* Church colors: --church-primary and --church-accent are set at runtime (see lib/theme.ts) */
+  --color-brand: var(--church-primary);
+  --color-brand-deep: color-mix(in oklab, var(--church-primary) 80%, black);
+  --color-brand-ink: color-mix(in oklab, var(--church-primary) 88%, black);
+  --color-focus: color-mix(in oklab, var(--church-primary) 85%, black);
+  --color-brand-50: color-mix(in oklab, var(--church-primary) 6%, white);
+  --color-brand-100: color-mix(in oklab, var(--church-primary) 12%, white);
+  --color-brand-200: color-mix(in oklab, var(--church-primary) 24%, white);
+  --color-brand-300: color-mix(in oklab, var(--church-primary) 40%, white);
+  /* Accent: decorative marks only (rules, dots, ticks) — never text, one per view */
+  --color-accent: var(--church-accent);
+  --color-accent-ink: color-mix(in oklab, var(--church-accent) 75%, black);
+
+  --shadow-sheet: 0 20px 25px -5px rgb(15 23 42 / 0.05), 0 8px 10px -6px rgb(15 23 42 / 0.05);
+  --shadow-navy: 0 20px 25px -5px color-mix(in oklab, var(--church-primary) 10%, transparent), 0 8px 10px -6px color-mix(in oklab, var(--church-primary) 10%, transparent);
+}
+
+:root {
+  --church-primary: #334155;
+  --church-accent: #b45309;
+}
+
+body {
+  color: var(--color-ink-body);
+  background: var(--color-ground);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out;
+}

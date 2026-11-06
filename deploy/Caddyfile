@@ -1,0 +1,45 @@
+# First start only: after that, Caddy keeps its saved config (caddy run --resume) and the setup
+# wizard replaces it through the admin API. Changing this file later has no effect until the saved
+# config is reloaded or removed.
+{
+	# Reachable only from the proxy_admin network (caddy and backend). The origin check stays off.
+	admin caddy-admin:2019
+
+	# UDP 443 is not published, so HTTP/3 would be advertised but unreachable
+	servers {
+		protocols h1 h2
+	}
+
+	log {
+		format filter {
+			wrap json
+			# The setup code travels in the first address. Errors log the whole uri, query string included.
+			request>uri query {
+				delete code
+			}
+			request>headers>Referer delete
+		}
+	}
+}
+
+:80 {
+	# Exact match: /health/detailed stays private
+	handle /health {
+		reverse_proxy backend:3000
+	}
+	handle /api/v1/* {
+		reverse_proxy backend:3000
+	}
+	handle {
+		reverse_proxy frontend:3001
+	}
+
+	handle_errors {
+		@upstream_down expression {http.error.status_code} in [502, 503, 504]
+		handle @upstream_down {
+			header Content-Type "text/html; charset=utf-8"
+			header Retry-After 30
+			respond `<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aplicația se actualizează</title></head><body style="font-family:sans-serif;font-size:1.5rem;text-align:center;padding:3rem 1rem"><p>Aplicația se actualizează. Reveniți în câteva minute.</p></body></html>` 503
+		}
+	}
+}

@@ -1,0 +1,16 @@
+CREATE TABLE email_settings (
+  id SMALLINT PRIMARY KEY CHECK (id = 1),
+  host VARCHAR(255) NOT NULL,
+  port INTEGER NOT NULL CHECK (port BETWEEN 1 AND 65535),
+  secure BOOLEAN NOT NULL DEFAULT false,
+  username VARCHAR(255) NOT NULL,
+  password_encrypted TEXT NOT NULL,
+  sender_name VARCHAR(255) NOT NULL,
+  sender_email VARCHAR(255) NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by INTEGER REFERENCES users(id)
+);
+
+ALTER TABLE communication_logs
+  ADD COLUMN IF NOT EXISTS attempted_count INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS failed_count INTEGER NOT NULL DEFAULT 0;

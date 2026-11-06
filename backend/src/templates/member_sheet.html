@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Fișa membrului</title>
+    <!-- The member's record on the church letterhead, laid out like the paper "Cerere de membru". -->
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Times New Roman', serif; font-size: 10.5pt; line-height: 1.3; color: #000; }
+        .letterhead { display: flex; align-items: center; gap: 18px; padding-bottom: 8px; border-bottom: 2px solid {{primaryColor}}; }
+        .letterhead img { height: 50px; }
+        .letterhead .church { text-transform: uppercase; font-weight: bold; font-size: 14pt; letter-spacing: 0.3px; }
+        .letterhead .town { font-size: 10.5pt; color: #333; }
+        h1 { text-align: center; font-size: 16pt; letter-spacing: 2px; margin: 10px 0 2px; }
+        .reference { text-align: center; font-size: 9pt; color: #444; margin-bottom: 4px; }
+        .block { page-break-inside: avoid; }
+        .section { font-weight: bold; font-size: 11pt; margin: 8px 0 3px; color: {{primaryColor}}; text-transform: uppercase; letter-spacing: 0.5px; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { border: 1px solid #000; padding: 2px 7px; vertical-align: top; }
+        th { background: #eee; text-align: left; font-size: 10pt; }
+        .label { width: 34%; font-weight: bold; background: #f7f4f4; }
+        .small-label { font-size: 8.5pt; color: #444; display: block; }
+        .value { min-height: 15px; display: block; }
+        .check { display: inline-block; width: 13px; height: 13px; border: 1px solid #000; text-align: center;
+                 line-height: 12px; font-size: 10pt; font-weight: bold; margin-right: 5px; vertical-align: -2px; }
+        .options span.option { margin-right: 22px; white-space: nowrap; }
+        .status-note { margin-top: 6px; padding: 5px 8px; border: 1px solid {{primaryColor}}; font-size: 10pt; }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
+        .pairs td.gap, .pairs th.gap { border-top: none; border-bottom: none; width: 2%; padding: 0; }
+        .empty { color: #555; font-style: italic; }
+        .closing { page-break-inside: avoid; }
+        .officers { display: flex; justify-content: space-between; margin-top: 14px; text-align: center; }
+        .officers > div { width: 30%; }
+        .officers .line { border-bottom: 1px solid #000; height: 20px; margin-top: 18px; }
+        .stamp { border: 1px dashed #666; height: 56px; margin-top: 4px; color: #666; font-size: 9pt; padding-top: 18px; }
+        .footer { margin-top: 10px; font-size: 8pt; color: #555; text-align: center; border-top: 1px solid #ccc; padding-top: 5px; }
+    </style>
+</head>
+<body>
+    <div class="letterhead">
+        {{#if churchLogo}}<img src="{{churchLogo}}" alt="" />{{/if}}
+        <div>
+            {{#if churchName}}<div class="church">{{churchName}}</div>{{/if}}
+            {{#if churchTown}}<div class="town">{{churchTown}}</div>{{/if}}
+        </div>
+    </div>
+
+    <h1>FIȘA MEMBRULUI</h1>
+    <div class="reference">Nr. de evidență {{id}} · întocmită la {{today}}</div>
+
+    <div class="block">
+    <div class="section">Date personale</div>
+    <table>
+        <tr><td colspan="2"><span class="small-label">Nume și prenume</span><span class="value"><strong>{{lastName}} {{firstName}}</strong></span></td></tr>
+        <tr>
+            <td style="width: 50%"><span class="small-label">Data nașterii</span><span class="value">{{formatDate birthDate}}</span></td>
+            <td><span class="small-label">Sex</span><span class="value">{{#if (eq gender 'M')}}Masculin{{else if (eq gender 'F')}}Feminin{{/if}}</span></td>
+        </tr>
+    </table>
+    </div>
+
+    <div class="block">
+    <div class="section">Adresa de domiciliu</div>
+    <table>
+        <tr>
+            <td colspan="2"><span class="small-label">Localitate</span><span class="value">{{city}}</span></td>
+            <td colspan="4"><span class="small-label">Str.</span><span class="value">{{street}}</span></td>
+        </tr>
+        <tr>
+            <td><span class="small-label">Nr.</span><span class="value">{{streetNo}}</span></td>
+            <td><span class="small-label">Bl.</span><span class="value">{{blockNo}}</span></td>
+            <td><span class="small-label">Sc.</span><span class="value">{{stairway}}</span></td>
+            <td><span class="small-label">Et.</span><span class="value">{{floor}}</span></td>
+            <td colspan="2"><span class="small-label">Ap.</span><span class="value">{{apartmentNo}}</span></td>
+        </tr>
+    </table>
+    </div>
+
+    <div class="block">
+    <div class="section">Date de contact</div>
+    <table>
+        <tr>
+            <td style="width: 50%"><span class="small-label">Tel. mobil</span><span class="value">{{phoneNumber}}</span></td>
+            <td><span class="small-label">Email</span><span class="value">{{email}}</span></td>
+        </tr>
+    </table>
+    </div>
+
+    <div class="block">
+    <div class="section">Stare civilă</div>
+    <table>
+        <tr><td class="options" colspan="2">
+            <span class="option"><span class="check">{{#if (eq maritalStatus 'S')}}X{{/if}}</span>Necăsătorit(ă)</span>
+            <span class="option"><span class="check">{{#if (eq maritalStatus 'M')}}X{{/if}}</span>Căsătorit(ă)</span>
+            <span class="option"><span class="check">{{#if (eq maritalStatus 'W')}}X{{/if}}</span>Văduv(ă)</span>
+            <span class="option"><span class="check">{{#if (eq maritalStatus 'D')}}X{{/if}}</span>Divorțat(ă)</span>
+        </td></tr>
+        <tr>
+            <td style="width: 50%"><span class="small-label">Numele și prenumele soțului / soției</span><span class="value">{{spouseName}}</span></td>
+            <td><span class="small-label">Apartenența religioasă a soțului / soției</span><span class="value">{{spouseReligion}}</span></td>
+        </tr>
+    </table>
+    </div>
+
+    <div class="block">
+    <div class="section">Copiii familiei</div>
+    {{#if childPairs}}
+        <table class="pairs">
+            <thead><tr>
+                <th style="width: 5%">Nr.</th><th>Nume și prenume</th><th style="width: 5%">Sex</th><th style="width: 15%">Născut(ă)</th>
+                <th class="gap"></th>
+                <th style="width: 5%">Nr.</th><th>Nume și prenume</th><th style="width: 5%">Sex</th><th style="width: 15%">Născut(ă)</th>
+            </tr></thead>
+            {{#each childPairs}}
+            <tr>
+                {{#with left}}<td>{{number}}</td><td>{{last_name}} {{first_name}}</td><td>{{gender}}</td><td>{{formatDate birth_date}}</td>{{/with}}
+                <td class="gap"></td>
+                {{#if right}}{{#with right}}<td>{{number}}</td><td>{{last_name}} {{first_name}}</td><td>{{gender}}</td><td>{{formatDate birth_date}}</td>{{/with}}{{else}}<td></td><td></td><td></td><td></td>{{/if}}
+            </tr>
+            {{/each}}
+        </table>
+    {{else}}
+        <table>
+            <thead><tr><th style="width: 8%">Nr.</th><th>Numele</th><th>Prenumele</th><th style="width: 10%">Sex</th><th style="width: 20%">Data nașterii</th></tr></thead>
+            {{#each children}}
+            <tr>
+                <td>{{number}}</td>
+                <td>{{last_name}}</td>
+                <td>{{first_name}}</td>
+                <td>{{#if (eq gender 'F')}}F{{else if (eq gender 'M')}}M{{/if}}</td>
+                <td>{{formatDate birth_date}}</td>
+            </tr>
+            {{else}}
+            <tr><td colspan="5" class="empty">Niciun copil înregistrat.</td></tr>
+            {{/each}}
+        </table>
+    {{/if}}
+    </div>
+
+    <div class="block">
+    <div class="section">Date despre botez</div>
+    <table>
+        <tr>
+            <td style="width: 50%"><span class="small-label">Botezat(ă) la data de</span><span class="value">{{baptismDate}}</span></td>
+            <td><span class="small-label">De către</span><span class="value">{{baptisedBy}}</span></td>
+        </tr>
+        <tr><td colspan="2"><span class="small-label">În Biserica</span><span class="value">{{baptismChurch}}</span></td></tr>
+    </table>
+    </div>
+
+    <div class="block">
+    <div class="section">Calitatea de membru</div>
+    <table>
+        <tr>
+            <td style="width: 28%"><span class="small-label">Tip</span><span class="value">{{memberType}}</span></td>
+            <td style="width: 24%"><span class="small-label">Membru din</span><span class="value">{{formatDate memberSince}}</span></td>
+            <td style="width: 24%"><span class="small-label">Primit prin</span><span class="value">{{memberMethod}}</span></td>
+            <td><span class="small-label">Status</span><span class="value">{{memberStatus}}</span></td>
+        </tr>
+    </table>
+    {{#if inactive}}
+    <div class="status-note">
+        {{memberStatus}}{{#if leftDate}} la data de {{formatDate leftDate}}{{/if}}{{#if transferToChurch}}, la biserica {{transferToChurch}}{{/if}}.
+    </div>
+    {{/if}}
+    </div>
+
+    <div class="closing">
+        <div class="officers">
+            <div>{{leaderTitle}},<br/>{{pastorName}}&nbsp;<div class="line"></div></div>
+            <div>Secretar,<br/>{{secretaryName}}&nbsp;<div class="line"></div></div>
+            <div>Ștampila Bisericii<div class="stamp">L.S.</div></div>
+        </div>
+
+        <div class="footer">Document cu date cu caracter personal, prelucrate conform Regulamentului UE 2016/679. Generat din aplicația bisericii la {{today}}.</div>
+    </div>
+</body>
+</html>

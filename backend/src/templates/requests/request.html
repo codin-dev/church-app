@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Cerere</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Times New Roman', serif;
+            font-size: 12pt;
+            line-height: 2;
+            color: #000;
+            padding: 40px 60px;
+        }
+        .request-body {
+            text-align: justify;
+        }
+        .request-body p {
+            text-indent: 40px;
+            margin-bottom: 20px;
+        }
+        .request-body p[style*="center"],
+        .request-body p[style*="right"] {
+            text-indent: 0;
+        }
+        .request-body ul,
+        .request-body ol {
+            margin: 0 0 20px 60px;
+        }
+        .notes {
+            margin-top: 30px;
+            white-space: pre-line;
+        }
+        .signature-section {
+            margin-top: 60px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .fill-line {
+            display: inline-block;
+            min-width: 200px;
+            border-bottom: 1px dotted #000;
+            margin: 0 5px;
+        }
+    </style>
+</head>
+<body>
+    <!-- One layout for every request: bodyHtml is the text written from the type's request template
+         (Setări → Modele adeverințe), sanitized by the backend before it gets here -->
+    <div class="request-body">{{{bodyHtml}}}</div>
+
+    {{#if notes}}
+    <div class="notes"><strong>Note suplimentare:</strong><br/>{{notes}}</div>
+    {{/if}}
+
+    <div class="signature-section">
+        <div>Data<span class="fill-line">{{requestDate}}</span></div>
+        <div>Semnătura<span class="fill-line"></span></div>
+    </div>
+</body>
+</html>

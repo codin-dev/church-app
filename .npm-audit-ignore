@@ -1,0 +1,16 @@
+# npm audit exceptions
+#
+# Advisories listed here have no fixed release yet (upstream has not
+# published a patched version for any currently released version) AND the
+# vulnerable code path is not reachable through how we use the package.
+# Re-run `npm audit` in backend/ occasionally to check whether a fix has
+# shipped upstream, and remove the entry once it has.
+#
+# Format: one GHSA ID per line, everything after '#' is a comment.
+
+GHSA-w3rx-r6r6-pgpr  # image-size: ICNS parser infinite-loop DoS. Transitive dep of pptxgenjs
+                     # (backend/src/utils/secretariatPptxGenerator.ts never calls addImage()),
+                     # so the vulnerable image-parsing code is never invoked. No fixed version
+                     # exists for any image-size release as of 2026-08-17.
+GHSA-5p2g-fcmc-qvqq  # image-size: JXL/HEIF parser infinite-loop DoS. Same unreachable code path
+                     # and same no-fix-available status as GHSA-w3rx-r6r6-pgpr above.

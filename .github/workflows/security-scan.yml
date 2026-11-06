@@ -1,0 +1,205 @@
+# ============================================================
+# Security Scanning Workflow
+# ============================================================
+# Runs automated security checks on every push and PR.
+# Blocks merging if critical vulnerabilities are found.
+# ============================================================
+
+name: Security Scan
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  schedule:
+    # Run daily at 5 AM to catch newly disclosed vulnerabilities
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+jobs:
+  # ============================================================
+  # NPM Audit - Check for known vulnerabilities in dependencies
+  # ============================================================
+  npm-audit:
+    name: NPM Security Audit
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        directory: [backend, frontend]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.directory }}
+        run: npm ci
+
+      - name: Run npm audit
+        working-directory: ${{ matrix.directory }}
+        run: |
+          echo "=============================================="
+          echo "  Security Audit: ${{ matrix.directory }}"
+          echo "=============================================="
+
+          # Run audit and capture output
+          npm audit --json > audit-results.json || true
+
+          # Parse results, excluding advisories allowlisted in .npm-audit-ignore
+          # (unfixed upstream, unreachable code path - see that file for details)
+          SUMMARY=$(node "$GITHUB_WORKSPACE/.github/scripts/check-npm-audit.js" audit-results.json "$GITHUB_WORKSPACE/.npm-audit-ignore")
+          STATUS=$?
+          echo "$SUMMARY"
+
+          CRITICAL=$(echo "$SUMMARY" | tail -1 | jq '.critical // 0')
+          HIGH=$(echo "$SUMMARY" | tail -1 | jq '.high // 0')
+          MODERATE=$(echo "$SUMMARY" | tail -1 | jq '.moderate // 0')
+          LOW=$(echo "$SUMMARY" | tail -1 | jq '.low // 0')
+
+          echo ""
+          echo "Vulnerabilities found (after allowlist):"
+          echo "  Critical: $CRITICAL"
+          echo "  High:     $HIGH"
+          echo "  Moderate: $MODERATE"
+          echo "  Low:      $LOW"
+          echo ""
+
+          # Fail if critical or high vulnerabilities exist
+          if [ "$STATUS" -ne 0 ]; then
+            echo "=============================================="
+            echo "  BLOCKING: Critical/High vulnerabilities found!"
+            echo "=============================================="
+            npm audit
+            exit 1
+          fi
+
+          echo "=============================================="
+          echo "  PASSED: No critical/high vulnerabilities"
+          echo "=============================================="
+
+      - name: Upload audit results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-audit-${{ matrix.directory }}
+          path: ${{ matrix.directory }}/audit-results.json
+
+  # ============================================================
+  # CodeQL - Static code analysis for security issues
+  # ============================================================
+  codeql:
+    name: CodeQL Analysis
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          queries: security-and-quality
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:javascript-typescript"
+          # Skip upload if code scanning is not enabled (private repos without Advanced Security)
+          upload: ${{ github.event.repository.visibility == 'public' || vars.ENABLE_CODE_SCANNING == 'true' }}
+
+  # ============================================================
+  # Docker Image Scanning with Trivy
+  # ============================================================
+  docker-scan:
+    name: Docker Image Scan
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Build backend image
+        id: build-backend
+        run: docker build --no-cache -t chapp-backend:scan ./backend
+        continue-on-error: true
+
+      - name: Build frontend image
+        id: build-frontend
+        run: docker build --no-cache -t chapp-frontend:scan ./frontend
+        continue-on-error: true
+
+      - name: Run Trivy scan on backend
+        if: steps.build-backend.outcome == 'success'
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'chapp-backend:scan'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+          trivyignores: .trivyignore
+
+      - name: Run Trivy scan on frontend
+        if: steps.build-frontend.outcome == 'success'
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'chapp-frontend:scan'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+          trivyignores: .trivyignore
+
+      - name: Report build failures
+        if: steps.build-backend.outcome == 'failure' || steps.build-frontend.outcome == 'failure'
+        run: |
+          echo "=============================================="
+          echo "  Docker build failed - skipping image scan"
+          echo "=============================================="
+          if [ "${{ steps.build-backend.outcome }}" == "failure" ]; then
+            echo "  - Backend build failed"
+          fi
+          if [ "${{ steps.build-frontend.outcome }}" == "failure" ]; then
+            echo "  - Frontend build failed"
+          fi
+          echo "=============================================="
+          exit 1
+
+  # ============================================================
+  # Secret Scanning - Check for leaked credentials
+  # ============================================================
+  secrets-scan:
+    name: Secret Detection
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Gitleaks SARIF
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gitleaks-results
+          path: results.sarif
+          if-no-files-found: ignore

@@ -1,0 +1,35 @@
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.tab {
+  padding: 0.75rem 1.5rem;
+  font-weight: 500;
+  color: #64748b;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.tab:hover {
+  color: #1e293b;
+  background-color: #f1f5f9;
+}
+
+.tabActive {
+  color: var(--church-primary);
+  border-bottom-color: var(--church-primary);
+}
+
+.activeBadge {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  color: #10b981;
+  font-size: 0.75rem;
+}

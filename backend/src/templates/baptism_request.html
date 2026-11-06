@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cerere de Botez</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Times New Roman', serif;
+            font-size: 12pt;
+            line-height: 1.6;
+            color: #000;
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 20px;
+        }
+
+        .church-name {
+            font-size: 16pt;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            font-size: 18pt;
+            text-align: center;
+            margin: 30px 0;
+            text-transform: uppercase;
+        }
+
+        .intro {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 13pt;
+        }
+
+        .content {
+            text-align: justify;
+            line-height: 2;
+            margin: 30px 0;
+        }
+
+        .field {
+            display: inline-block;
+            border-bottom: 1px solid #000;
+            min-width: 150px;
+            padding: 0 10px;
+            font-weight: bold;
+        }
+
+        .section {
+            margin-bottom: 20px;
+        }
+
+        .info-box {
+            border: 1px solid #333;
+            padding: 15px;
+            margin: 30px 0;
+            background-color: #f9f9f9;
+        }
+
+        .info-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-decoration: underline;
+        }
+
+        .signatures {
+            margin-top: 80px;
+        }
+
+        .signature-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .signature-item {
+            display: flex;
+            align-items: baseline;
+        }
+
+        .signature-label {
+            margin-right: 20px;
+            white-space: nowrap;
+        }
+
+        .signature-line {
+            border-bottom: 1px solid #000;
+            min-width: 200px;
+            height: 20px;
+        }
+
+        .footer {
+            margin-top: 60px;
+            text-align: center;
+            font-size: 10pt;
+            color: #666;
+            border-top: 1px solid #ccc;
+            padding-top: 20px;
+        }
+
+        .date-place {
+            margin-top: 50px;
+            text-align: left;
+        }
+
+        .space-line {
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>CERERE DE BOTEZ</h1>
+
+    <div class="intro">
+        CĂTRE {{churchName}}
+    </div>
+
+    <div class="content">
+        <div class="section">
+            Subsemnatul(ă) <span class="field">{{firstName}} {{lastName}}</span>
+            născut(ă) la data de <span class="field">{{formatDate birthDate}}</span>
+            în localitatea <span class="field">{{birthPlace}}</span>
+            județul <span class="field">{{birthCounty}}</span>
+            cu domiciliul în localitatea <span class="field">{{residenceCity}}</span>
+            la adresa <span class="field">{{residenceAddress}}</span>
+            nr de telefon <span class="field">{{phone}}</span>
+            {{#if email}}
+            , email <span class="field">{{email}}</span>
+            {{/if}}
+        </div>
+
+        <div class="section space-line">
+            vă rog să-mi aprobați efectuarea botezului în apă
+            {{#if baptismDate}}
+            , botez care va avea loc în data de <span class="field">{{formatDate baptismDate}}</span>
+            {{/if}}
+            în {{churchName}}.
+        </div>
+    </div>
+
+    {{#if notes}}
+    <div class="info-box">
+        <div class="info-title">Observații:</div>
+        <p>{{notes}}</p>
+    </div>
+    {{/if}}
+
+    <div class="date-place">
+        <div class="signature-row">
+            <div class="signature-item">
+                <span class="signature-label">Data</span>
+                <span class="signature-line">{{formatDate requestDate}}</span>
+            </div>
+        </div>
+        <div class="signature-row" style="margin-top: 40px;">
+            <div class="signature-item">
+                <span class="signature-label">Semnătura solicitantului</span>
+                <span class="signature-line"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Acest document este proprietatea {{churchName}}</p>
+        <p>Cerere înregistrată la data: {{formatDate requestDate}}</p>
+        <p style="margin-top: 10px; font-size: 9pt;">
+            Prin depunerea acestei cereri, confirmați că ați fost informat(ă) cu privire la
+            prelucrarea datelor dumneavoastră personale în conformitate cu GDPR și sunteți de acord.
+        </p>
+    </div>
+</body>
+</html>

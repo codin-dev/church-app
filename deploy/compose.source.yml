@@ -1,0 +1,9 @@
+# Adds a local build on top of compose.yml (install.sh --from-source):
+# docker compose -p church-app -f compose.yml -f compose.source.yml up -d --build
+services:
+  backend:
+    build:
+      context: ../backend
+  frontend:
+    build:
+      context: ../frontend

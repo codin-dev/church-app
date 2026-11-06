@@ -1,0 +1,7 @@
+# Gitleaks configuration
+# https://github.com/gitleaks/gitleaks
+
+[extend]
+# Extend the default gitleaks config
+useDefault = true
+

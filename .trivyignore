@@ -1,0 +1,33 @@
+# Ignore vulnerabilities in base image's bundled npm tooling
+# These are in /usr/local/lib/node_modules/npm/ which is NOT used at runtime
+# Our application uses its own node_modules with patched versions in /app/node_modules
+#
+# Why safe to ignore:
+# - node-gyp and npm global are only used during Docker BUILD, not at runtime
+# - Actual running application uses its own dependencies from package.json
+# - These tools don't handle untrusted input in our build process
+#
+# Waiting for Node.js official image to update bundled npm/node-gyp versions
+CVE-2025-64756  # glob@11.0.0 in npm global - requires glob 10.5.0+ (not yet in node:22-alpine)
+CVE-2026-23745  # tar@6.2.1 & tar@7.4.3 in node-gyp - requires tar 7.5.3+ (not yet in node:22-alpine or node:22-bookworm)
+CVE-2026-23950  # tar@6.2.1 & tar@7.4.3 in node-gyp - newer tar vulnerability, requires tar 7.5.4+
+CVE-2026-33671  # picomatch@4.0.3 inside bundled npm tooling - build-time only, not runtime
+CVE-2026-31802  # tar@7.5.10 inside bundled npm tooling - build-time only, not runtime
+CVE-2026-12151  # undici@6.25.x in node-gyp (bundled in npm) - node-gyp only runs during build, not at runtime
+CVE-2026-59873  # tar@7.5.15 inside bundled npm tooling - build-time only, not runtime
+CVE-2026-59874  # tar@7.5.15 inside bundled npm tooling - build-time only, not runtime
+CVE-2026-13149  # brace-expansion@2.x inside bundled npm tooling - build-time only, not runtime
+CVE-2026-14257  # brace-expansion@2.x inside bundled npm tooling - build-time only, not runtime
+CVE-2026-69152  # brace-expansion@5.0.6 in bundled npm tooling, bypasses CVE-2026-14257 mitigation - build-time only, our app's own copy is on 5.0.9 (fixed)
+CVE-2026-69192  # ip-address@10.2.0 in bundled npm tooling - build-time only, our app's own copy is on 10.5.0 (fixed)
+CVE-2026-73566  # tar@7.5.16 inside bundled npm tooling - build-time only, not runtime; requires tar 7.5.21+ (not yet in node:24-alpine)
+
+# Unfixed upstream, unreachable in our code (mirrored in .npm-audit-ignore,
+# which tracks these same underlying issues as GHSA-w3rx-r6r6-pgpr and
+# GHSA-5p2g-fcmc-qvqq). image-size (transitive dep of pptxgenjs, backend
+# runtime) has no patched release for any version as of 2026-08-17 - its
+# ICNS/JXL/HEIF parsers are DoS-able via crafted buffers, but that code is
+# only reached via pptxgenjs's addImage(), which
+# backend/src/utils/secretariatPptxGenerator.ts never calls.
+CVE-2025-71329  # image-size: DoS via crafted image buffer - no fixed version exists
+CVE-2025-71330  # image-size: DoS via crafted ICNS image buffer - no fixed version exists

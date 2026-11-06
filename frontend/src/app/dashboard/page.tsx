@@ -1,0 +1,194 @@
+'use client';
+
+import { useAuth } from '@/contexts/AuthContext';
+import { FileText, Info, ScrollText, User, UserPlus, Users, UsersRound } from 'lucide-react';
+import AccentRule from '@/components/ui/AccentRule';
+import StatTile from '@/components/ui/StatTile';
+import { useState, useEffect } from 'react';
+import { api } from '@/lib/api';
+import MemberProjectsCard from '@/components/projects/MemberProjectsCard';
+
+export default function DashboardPage() {
+  const { user, hasPermission } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({
+    totalMembers: 0,
+    registeredMembers: 0,
+    relatives: 0,
+    pendingRegistrations: 0,
+    pendingCertificates: 0,
+    formerMembers: 0,
+    reportsGenerated: 0,
+  });
+  const [activity, setActivity] = useState<any[]>([]);
+
+  const canViewDashboard = hasPermission('view_dashboard');
+
+  useEffect(() => {
+    if (canViewDashboard) {
+      loadDashboardData();
+    } else {
+      setLoading(false);
+    }
+  }, [canViewDashboard]);
+
+  const loadDashboardData = async () => {
+    setLoading(true);
+    try {
+      const [statsResponse, activityResponse] = await Promise.all([
+        api.get<any>('/dashboard/statistics'),
+        api.get<any>('/dashboard/activity?limit=5'),
+      ]);
+
+      if (statsResponse.success && statsResponse.data) {
+        setStats(statsResponse.data);
+      }
+
+      if (activityResponse.success && activityResponse.data) {
+        setActivity(activityResponse.data);
+      }
+    } catch (error) {
+      console.error('Failed to load dashboard data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const statCards = [
+    { label: 'Membri Înregistrați Activi', value: stats.registeredMembers.toString(), icon: User, tile: 'bg-brand-50 text-brand-ink' },
+    { label: 'Aparținători Activi', value: stats.relatives.toString(), icon: UsersRound, tile: 'bg-brand-50 text-brand-ink' },
+    { label: 'Foști Membri', value: stats.formerMembers.toString(), icon: Users, tile: 'bg-slate-100 text-slate-600' },
+    { label: 'Cereri Înregistrare', value: stats.pendingRegistrations.toString(), icon: UserPlus, tile: 'bg-amber-50 text-amber-900' },
+    { label: 'Cereri Adeverințe', value: stats.pendingCertificates.toString(), icon: ScrollText, tile: 'bg-amber-50 text-amber-900' },
+  ];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
+      </div>
+    );
+  }
+
+  // Member dashboard (simple view)
+  if (!canViewDashboard) {
+    return (
+      <div>
+        <div className="mb-8">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-brand-ink">Portalul membrilor</p>
+          <h1 className="font-display text-3xl font-semibold text-ink tracking-tight">Dashboard</h1>
+          <AccentRule className="mt-4" />
+          <p className="text-slate-600 mt-4">
+            Bine ai venit, {user?.email}!
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="bg-brand-50 text-brand-ink w-12 h-12 rounded-2xl flex items-center justify-center">
+                <User className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">Profilul Meu</h2>
+                <p className="text-sm text-slate-600">Vizualizează și actualizează datele tale</p>
+              </div>
+            </div>
+            <a
+              href="/dashboard/profile"
+              className="block w-full text-center bg-brand text-white py-2 px-4 rounded-xl hover:bg-brand-deep transition min-h-12"
+            >
+              Vezi Profil
+            </a>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="bg-amber-50 text-amber-900 w-12 h-12 rounded-2xl flex items-center justify-center">
+                <ScrollText className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">Adeverințele Mele</h2>
+                <p className="text-sm text-slate-600">Solicită sau vizualizează adeverințe</p>
+              </div>
+            </div>
+            <a
+              href="/dashboard/requests"
+              className="block w-full text-center bg-brand text-white py-2 px-4 rounded-xl hover:bg-brand-deep transition min-h-12"
+            >
+              Vezi Adeverințe
+            </a>
+          </div>
+
+          <MemberProjectsCard />
+        </div>
+
+        <div className="mt-6 bg-brand-50 border border-brand-200 rounded-2xl p-5">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-brand-ink mb-1">
+            <Info className="h-5 w-5" aria-hidden="true" /> Informații
+          </h3>
+          <p className="text-brand-ink">
+            Bine ai venit în portalul membrilor! Aici poți accesa profilul tău,
+            solicita adeverințe și gestiona datele tale personale.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Admin/Pastor/Secretary dashboard (full statistics)
+  return (
+    <div>
+      <div className="mb-8">
+        <p className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-brand-ink">Secretariat</p>
+        <h1 className="font-display text-3xl font-semibold text-ink tracking-tight">Dashboard</h1>
+        <AccentRule className="mt-4" />
+        <p className="text-slate-600 mt-4">
+          Bine ai venit, {user?.email}!
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-8">
+        {statCards.map((stat) => (
+          <StatTile key={stat.label} label={stat.label} value={stat.value} icon={stat.icon} tone={stat.tile} />
+        ))}
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
+        <h2 className="text-xl font-semibold text-slate-900 mb-4">
+          Activitate Recentă
+        </h2>
+        {activity.length === 0 ? (
+          <p className="text-slate-600">
+            Nu există activitate recentă de afișat.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {activity.map((item, index) => (
+              <div key={index} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-600 border border-line" aria-hidden="true">
+                    {item.type === 'registration' ? <UserPlus className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium text-slate-900">{item.description}</p>
+                    <p className="text-xs text-slate-500">
+                      {new Date(item.timestamp).toLocaleString('ro-RO')}
+                    </p>
+                  </div>
+                </div>
+                <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                  item.type === 'registration'
+                    ? 'bg-brand-50 text-brand-ink border-brand-200'
+                    : 'bg-amber-50 text-amber-900 border-amber-100'
+                }`}>
+                  {item.type === 'registration' ? 'Înregistrare' : 'Adeverință'}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

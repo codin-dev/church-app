@@ -1,0 +1,210 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import path from 'path';
+import { config } from './config/env';
+import { assertPublicUrlConfigured } from './config/publicUrl';
+import { waitForDatabase } from './config/database';
+import { mountModuleGates } from './middleware/requireModule';
+import { requireSetupComplete } from './middleware/requireSetupComplete';
+import { SetupService } from './setup/SetupService';
+import { errorHandler } from './middleware/errorHandler';
+import { Logger } from './utils/logger';
+import healthRoutes from './routes/health.routes';
+import authRoutes from './routes/auth.routes';
+import memberRoutes from './routes/member.routes';
+import familyRoutes from './routes/family.routes';
+import registrationRoutes from './routes/registration.routes';
+import baptismRequestRoutes from './routes/baptismRequest.routes';
+import memberProjectRoutes from './routes/memberProject.routes';
+import publicProjectRoutes from './routes/publicProject.routes';
+import publicChurchRoutes from './routes/publicChurch.routes';
+import certificateRoutes from './routes/certificate.routes';
+import reportRoutes from './routes/report.routes';
+import importRoutes from './routes/import.routes';
+import settingsRoutes from './routes/settings.routes';
+import dashboardRoutes from './routes/dashboard.routes';
+import memberProfileRoutes from './routes/memberProfile.routes';
+import accountClaimRoutes from './routes/accountClaim.routes';
+import accessRoutes from './routes/access.routes';
+import secretariatReportRoutes from './routes/secretariatReport.routes';
+import documentRoutes from './routes/document.routes';
+import legalRoutes from './routes/legal.routes';
+import eventRoutes from './routes/event.routes';
+import committeeRoutes from './routes/committee.routes';
+import meetingMinutesRoutes from './routes/meetingMinutes.routes';
+import inventoryRoutes from './routes/inventory.routes';
+import songRoutes from './routes/song.routes';
+import servicePlaylistRoutes from './routes/servicePlaylist.routes';
+import smsSettingsRoutes from './routes/smsSettings.routes';
+import diagnosticsRoutes from './routes/diagnostics.routes';
+import churchServantsRoutes from './routes/churchServants.routes';
+import servantTypeRoutes from './routes/servantType.routes';
+import committeeRoleRoutes from './routes/committeeRole.routes';
+import ministryRoleRoutes from './routes/ministryRole.routes';
+import scheduleRoutes from './routes/schedule.routes';
+import agendaRoutes from './routes/agenda.routes';
+import { startAgendaReminders } from './services/agendaReminders';
+import singingGroupRoutes from './routes/singingGroup.routes';
+import projectRoutes from './routes/project.routes';
+import communicationRoutes from './routes/communication.routes';
+import pushRoutes from './routes/push.routes';
+import registryRoutes from './routes/registry.routes';
+import letterTypeRoutes from './routes/letterType.routes';
+import letterRoutes from './routes/letter.routes';
+import { createSetupRouter } from './setup/setup.routes';
+import { loadSavedDomain } from './setup/DomainService';
+import { recoverPendingProxy } from './setup/proxyRecovery';
+import { warnIfUploadsOverEmptyDatabase } from './setup/uploadsOverEmptyDatabase';
+
+const logger = new Logger('Server');
+const app = express();
+
+// Trust proxy - required when behind Nginx reverse proxy
+app.set('trust proxy', 1);
+
+// Strict rate limiter for auth endpoints (prevents brute force)
+// Configured via AUTH_RATE_LIMIT_* environment variables
+const authLimiter = rateLimit({
+  windowMs: config.rateLimit.auth.windowMs,
+  max: config.rateLimit.auth.maxRequests,
+  handler: (_req, res) => {
+    const minutes = Math.ceil(config.rateLimit.auth.windowMs / 60000);
+    res.status(429).json({
+      success: false,
+      message: `Prea multe încercări. Încercați din nou în ${minutes} minute.`,
+    });
+  },
+  skip: (req) => {
+    // Skip rate limiting for /auth/me (used for checking auth status)
+    if (req.path === '/me') return true;
+
+    // Skip strict rate limiting for ALL WebAuthn endpoints
+    // WebAuthn has built-in security (cryptographic signatures, challenge-response)
+    // These endpoints are still protected by the lenient apiLimiter (100 req/min)
+    if (req.path.startsWith('/webauthn/')) return true;
+
+    return false;
+  },
+});
+
+// Lenient rate limiter for general API (prevents DDoS)
+// Configured via RATE_LIMIT_* environment variables
+const apiLimiter = rateLimit({
+  windowMs: config.rateLimit.api.windowMs,
+  max: config.rateLimit.api.maxRequests,
+  handler: (_req, res) => {
+    const seconds = Math.ceil(config.rateLimit.api.windowMs / 1000);
+    res.status(429).json({
+      success: false,
+      message: `Prea multe cereri. Încercați din nou în ${seconds} secunde.`,
+    });
+  },
+  skip: (req) => {
+    // Skip rate limiting for authenticated users with valid tokens
+    return !!req.headers.authorization;
+  },
+});
+
+app.use(helmet());
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(apiLimiter); // Apply lenient rate limiting globally
+
+// SECURITY NOTE: Public static file serving is DISABLED for confidential files.
+// Documents and certificates are served through authenticated API endpoints:
+// - Documents: /api/v1/documents/:id/download
+// - Certificates: /api/v1/certificates/issued/:id/download
+//
+// Uncomment the line below ONLY if you need to serve non-confidential static files
+// app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Health check endpoints (no rate limiting, no auth required)
+app.use('/', healthRoutes);
+
+// Until the first-run setup is complete only the setup routes and sign-in answer; all else is 503
+const setupService = new SetupService();
+app.use(config.server.apiPrefix, requireSetupComplete(setupService));
+
+// Apply strict rate limiting to sensitive endpoints
+app.use(`${config.server.apiPrefix}/auth`, authLimiter, authRoutes);
+// authLimiter, not only apiLimiter: that one skips requests with an Authorization header
+app.use(`${config.server.apiPrefix}/setup`, createSetupRouter(setupService, authLimiter));
+app.use(`${config.server.apiPrefix}/account-claim`, authLimiter, accountClaimRoutes);
+
+// Modules a church switched off answer 403 on every route, public ones included
+mountModuleGates(app);
+
+// Regular routes (protected by lenient apiLimiter or skipped if authenticated)
+app.use(`${config.server.apiPrefix}/members`, memberRoutes);
+app.use(`${config.server.apiPrefix}/families`, familyRoutes);
+app.use(`${config.server.apiPrefix}/registrations`, registrationRoutes);
+app.use(`${config.server.apiPrefix}/baptism-requests`, baptismRequestRoutes);
+app.use(`${config.server.apiPrefix}/certificates`, certificateRoutes);
+app.use(`${config.server.apiPrefix}/reports`, reportRoutes);
+app.use(`${config.server.apiPrefix}/import`, importRoutes);
+app.use(`${config.server.apiPrefix}/settings`, settingsRoutes);
+app.use(`${config.server.apiPrefix}/communications`, communicationRoutes);
+app.use(`${config.server.apiPrefix}/push`, pushRoutes);
+app.use(`${config.server.apiPrefix}/sms-settings`, smsSettingsRoutes);
+app.use(`${config.server.apiPrefix}/dashboard`, dashboardRoutes);
+app.use(`${config.server.apiPrefix}/profile`, memberProfileRoutes);
+app.use(`${config.server.apiPrefix}/access`, accessRoutes);
+app.use(`${config.server.apiPrefix}/secretariat-reports`, secretariatReportRoutes);
+app.use(`${config.server.apiPrefix}/legal`, legalRoutes);
+app.use(`${config.server.apiPrefix}/events`, eventRoutes);
+app.use(`${config.server.apiPrefix}/committees`, committeeRoutes);
+app.use(`${config.server.apiPrefix}/meeting-minutes`, meetingMinutesRoutes);
+app.use(`${config.server.apiPrefix}/inventory`, inventoryRoutes);
+app.use(`${config.server.apiPrefix}/songs`, songRoutes);
+app.use(`${config.server.apiPrefix}/service-playlists`, servicePlaylistRoutes);
+app.use(`${config.server.apiPrefix}/diagnostics`, diagnosticsRoutes);
+app.use(`${config.server.apiPrefix}/church-servants`, churchServantsRoutes);
+app.use(`${config.server.apiPrefix}/servant-types`, servantTypeRoutes);
+app.use(`${config.server.apiPrefix}/committee-roles`, committeeRoleRoutes);
+app.use(`${config.server.apiPrefix}/ministry-roles`, ministryRoleRoutes);
+app.use(`${config.server.apiPrefix}/schedules`, scheduleRoutes);
+app.use(`${config.server.apiPrefix}/agenda`, agendaRoutes);
+app.use(`${config.server.apiPrefix}/singing-groups`, singingGroupRoutes);
+app.use(`${config.server.apiPrefix}/projects`, projectRoutes);
+app.use(`${config.server.apiPrefix}/registry`, registryRoutes);
+app.use(`${config.server.apiPrefix}/letter-types`, letterTypeRoutes);
+app.use(`${config.server.apiPrefix}/letters`, letterRoutes);
+app.use(`${config.server.apiPrefix}/member-projects`, memberProjectRoutes);
+app.use(`${config.server.apiPrefix}/public/projects`, publicProjectRoutes);
+app.use(`${config.server.apiPrefix}/public/church`, publicChurchRoutes);
+app.use(`${config.server.apiPrefix}`, documentRoutes);
+
+app.use(errorHandler);
+
+const startServer = async () => {
+  try {
+    assertPublicUrlConfigured();
+    const dbConnected = await waitForDatabase();
+    if (!dbConnected) {
+      throw new Error('Database connection failed after multiple retries');
+    }
+
+    logger.info('Database connected successfully');
+    await loadSavedDomain();
+    void recoverPendingProxy(); // logs its own failures; never stops the server
+
+    // The setup code goes to this one console line only: not to the logger, the audit log or an error
+    const setupCode = await setupService.ensureCode();
+    if (setupCode) console.log(`Cod de configurare (o singură afișare): ${setupCode}`);
+    await warnIfUploadsOverEmptyDatabase(setupService, path.resolve(config.upload.directory), logger);
+
+    app.listen(config.server.port, () => {
+      logger.info(`Server running on port ${config.server.port}`);
+      logger.info(`Environment: ${config.server.nodeEnv}`);
+    });
+    startAgendaReminders();
+  } catch (error) {
+    logger.error('Failed to start server', error as Error);
+    process.exit(1);
+  }
+};
+
+startServer();

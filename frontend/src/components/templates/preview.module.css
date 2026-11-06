@@ -1,0 +1,25 @@
+/* Preview text set like the PDFs: justified, indented paragraphs; centered or right-aligned lines unindented */
+.body {
+  text-align: justify;
+  line-height: 2rem;
+}
+
+.body p {
+  margin-bottom: 0.75rem;
+  text-indent: 2.5rem;
+}
+
+.body p[style*='center'],
+.body p[style*='right'] {
+  text-indent: 0;
+}
+
+.body ul {
+  list-style: disc;
+  margin-left: 2rem;
+}
+
+.body ol {
+  list-style: decimal;
+  margin-left: 2rem;
+}

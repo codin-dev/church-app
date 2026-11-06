@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{title}}</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: white;
+      color: #111827;
+      font-size: 11px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid #e5e7eb;
+    }
+
+    .title {
+      font-size: 1.75em;
+      font-weight: 700;
+      margin-bottom: 0.25em;
+      color: #111827;
+    }
+
+    .period {
+      font-size: 1em;
+      color: #6b7280;
+    }
+
+    table {
+      border-collapse: collapse;
+      margin: 1rem auto 0;
+      font-size: 0.95em;
+      width: auto;
+    }
+
+    thead th {
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 0.85em;
+      border: 1px solid #e5e7eb;
+      white-space: nowrap;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    th.col-data {
+      background: #f9fafb;
+      color: #6b7280;
+      text-align: left;
+      width: 140px;
+    }
+
+    th.col-dimineata {
+      background: #e0f2fe;
+      color: #0369a1;
+      text-align: left;
+    }
+
+    th.col-seara {
+      background: #ede9fe;
+      color: #6d28d9;
+      text-align: left;
+    }
+
+    tbody tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    td {
+      padding: 6px 12px;
+      border: 1px solid #e5e7eb;
+      vertical-align: top;
+    }
+
+    td.cell-data {
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .day-name {
+      font-size: 0.95em;
+      font-weight: 700;
+      color: #1f2937;
+    }
+
+    .date-label {
+      font-size: 0.85em;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .group-name {
+      font-size: 0.9em;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 4px;
+    }
+
+    .member {
+      font-size: 0.9em;
+      color: #374151;
+      line-height: 1.6;
+    }
+
+    .member.replaced {
+      text-decoration: line-through;
+      color: #9ca3af;
+    }
+
+    .member.removed {
+      text-decoration: line-through;
+      color: #fca5a5;
+    }
+
+    .member.restricted {
+      color: #d1d5db;
+      font-style: italic;
+    }
+
+    .lead-badge {
+      display: inline-block;
+      font-size: 0.75em;
+      font-weight: 700;
+      color: #2563eb;
+      background: #dbeafe;
+      padding: 0 3px;
+      border-radius: 2px;
+      margin-left: 2px;
+    }
+
+    .replacement {
+      color: #15803d;
+      font-weight: 500;
+    }
+
+    .absent-tag {
+      font-size: 0.8em;
+      color: #dc2626;
+      font-weight: 500;
+    }
+
+    .restriction-tag {
+      font-size: 0.8em;
+      color: #ea580c;
+    }
+
+    .extra-member {
+      color: #7c3aed;
+      font-weight: 500;
+    }
+
+    .member.unavailable {
+      color: #b45309;
+      background: #fffbeb;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    .unavail-tag {
+      font-size: 0.8em;
+      color: #d97706;
+      font-weight: 500;
+    }
+
+    .footer {
+      margin-top: 1.5rem;
+      text-align: center;
+      font-size: 0.8em;
+      color: #9ca3af;
+    }
+
+    @media print {
+      body { padding: 0; }
+      thead { display: table-header-group; }
+      tbody tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1 class="title">{{title}}</h1>
+    <div class="period">{{period}}</div>
+  </div>
+
+  {{{tableHtml}}}
+
+  <div class="footer">
+    Generat automat
+  </div>
+</body>
+</html>
