@@ -1,0 +1,41 @@
+# Fails when the tree holds a term from the private forbidden-terms list (names of the original church,
+# its people, its domain). The list is never in the repo: it comes from the FORBIDDEN_TERMS secret.
+name: Forbidden terms scan
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Scan the tree for forbidden terms
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Write the private list
+        env:
+          FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+        run: |
+          if [ -z "$FORBIDDEN_TERMS" ]; then
+            echo "::error::The FORBIDDEN_TERMS secret is missing; the scan cannot run."
+            exit 1
+          fi
+          printf '%s\n' "$FORBIDDEN_TERMS" > "$RUNNER_TEMP/forbidden-terms.txt"
+
+      - name: Scan
+        env:
+          FORBIDDEN_TERMS_FILE: ${{ runner.temp }}/forbidden-terms.txt
+        run: node scripts/release/scan-terms.mjs .
