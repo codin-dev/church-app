@@ -100,7 +100,11 @@ COPY package*.json ./
 # Added retry logic for network resilience on slow connections.
 # ------------------------------------------------------------
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci --only=production --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
+    npm ci --only=production --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+# npm (and its bundled packages) is not needed at runtime: the app, the migrations and the deploy scripts run
+# `node` directly, and leaving npm in the image ships its dependencies' vulnerabilities
 
 # Copy built files from builder
 COPY --from=builder /app/dist ./dist
