@@ -1,0 +1,7 @@
+/* Fonts are served from the app itself (packages @fontsource/*, SIL Open Font License), never from Google
+   at build or run time. Each weight file declares every subset with its unicode-range, so a browser
+   downloads only the subsets a page uses (latin and latin-ext for Romanian). */
+:root {
+  --font-source-serif: "Source Serif 4";
+  --font-jetbrains-mono: "JetBrains Mono";
+}
