@@ -267,6 +267,26 @@ test('images are built for linux/amd64 from an archive of the commit, so ignored
   assert.match(r.stdout, /arm64.*--from-source|--from-source.*arm64/s);
 }));
 
+test('the images carry the version and, for a GitHub origin, the source repository label', () => sandbox(t => {
+  // origin keeps a GitHub address, rewritten to the local bare repo, so the label is computed from a real form
+  t.git('config', `url.${t.originDir}.insteadOf`, 'https://github.com/exemplu/church-app.git');
+  t.git('remote', 'set-url', 'origin', 'https://github.com/exemplu/church-app.git');
+  const r = t.run(['1.2.3']);
+  assert.equal(r.status, 0, r.stderr);
+  const builds = t.dockerLog().split('\n').filter(l => l.startsWith('build '));
+  assert.equal(builds.length, 2);
+  for (const b of builds) {
+    assert.match(b, /--label org\.opencontainers\.image\.version=1\.2\.3/);
+    assert.match(b, /--label org\.opencontainers\.image\.source=https:\/\/github\.com\/exemplu\/church-app( |$)/);
+  }
+}));
+
+test('without a GitHub origin there is no source label', () => sandbox(t => {
+  const r = t.run(['1.2.3']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(t.dockerLog(), /image\.source=/);
+}));
+
 test('an image that is not amd64 is not pushed', () => sandbox(t => {
   const r = t.run(['1.2.3'], { FAKE_ARCH: 'arm64' });
   assert.notEqual(r.status, 0);

@@ -116,8 +116,16 @@ node --test "${node_tests[@]}" || die "Testele frontend sau ale scripturilor au 
 say "Construiesc imaginile (linux/amd64) din arhiva commit-ului $start_commit"
 mkdir "$work/src"
 git archive "$start_commit" | tar -x -C "$work/src"
-docker build --platform linux/amd64 -t "$image_backend" "$work/src/backend" || die "Construirea imaginii backend a eșuat."
-docker build --platform linux/amd64 -t "$image_frontend" "$work/src/frontend" || die "Construirea imaginii frontend a eșuat."
+# OCI labels: the version, and the source repository when origin is on GitHub (GHCR then links the package to the
+# repository). The repository address comes from origin, so no account name is written in the code.
+labels=(--label "org.opencontainers.image.version=$version")
+origin_url="$(git config --get remote.origin.url)"
+if [[ "$origin_url" =~ ^(https://|git@|ssh://git@)github\.com[:/]([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$ ]]; then
+  repo_name="${BASH_REMATCH[3]%.git}"
+  labels+=(--label "org.opencontainers.image.source=https://github.com/${BASH_REMATCH[2]}/$repo_name")
+fi
+docker build --platform linux/amd64 "${labels[@]}" -t "$image_backend" "$work/src/backend" || die "Construirea imaginii backend a eșuat."
+docker build --platform linux/amd64 "${labels[@]}" -t "$image_frontend" "$work/src/frontend" || die "Construirea imaginii frontend a eșuat."
 for image in "$image_backend" "$image_frontend"; do
   arch="$(docker image inspect --format '{{.Architecture}}' "$image")" || die "Nu pot inspecta imaginea $image."
   [ "$arch" = "amd64" ] || die "Imaginea $image nu este amd64 (este \"$arch\"). Serverele clienților sunt amd64. Nu public nimic."

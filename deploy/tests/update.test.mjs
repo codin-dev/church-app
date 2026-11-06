@@ -345,5 +345,6 @@ test('the restore-space check measures the work folder inside the install folder
   const result = await update(box, [], { UPDATE_DISK_KB: '4000000', UPDATE_WORK_DISK_KB: '1000', FAKE_ARCHIVE_SIZE: '20000000' });
   assert.equal(result.status, 1, result.out);
   assert.ok(result.out.includes(join(box.deploy, '.work')), result.out);
-  assert.doesNotMatch(result.out, /\/tmp/);
+  // the sandbox itself lives under /tmp on Linux: only a mention outside it would be the system temp folder
+  assert.doesNotMatch(result.out.split(box.root).join(''), /\/tmp/);
 }));

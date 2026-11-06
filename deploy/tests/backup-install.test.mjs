@@ -21,7 +21,8 @@ function run(withLink, withStaging = false) {
     writeFileSync(join(uploads, 'branding', 'a.png'), 'x');
     if (withStaging) { mkdirSync(join(uploads, '.restore-staging')); writeFileSync(join(uploads, '.restore-staging', 'junk'), 'j'); mkdirSync(join(uploads, '.restore-old')); mkdirSync(join(uploads, '.restore-old.1700000000')); writeFileSync(join(uploads, '.restore-old.1700000000', 'k'), 'k'); }
     if (withLink) symlinkSync('/etc/hosts', join(uploads, 'branding', 'link.png'));
-    const result = spawnSync('sh', [script], {
+    // in production the script runs under the image's busybox sh, which knows pipefail; Debian/Ubuntu sh (dash) does not, so the test uses bash
+    const result = spawnSync('bash', [script], {
       env: { PATH: `${bin}:${process.env.PATH}`, BACKUP_DIR: join(root, 'out'), UPLOADS_DIR: uploads, PG_TOOLS_DIR: join(root, 'none') }, encoding: 'utf8',
     });
     if (result.status === 0 && withStaging) {

@@ -39,6 +39,7 @@ RUN npm run build && rm -rf .next/cache
 # dependencies are not included in the final image.
 # ------------------------------------------------------------
 FROM node:24-alpine
+LABEL org.opencontainers.image.description="Church management app: web frontend (Next.js)"
 
 # ------------------------------------------------------------
 # SECURITY: Install dumb-init for proper signal handling

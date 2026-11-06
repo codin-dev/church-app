@@ -1,0 +1,87 @@
+# Publishes a version from main, with one button (Actions → Release → Run workflow, then type X.Y.Z).
+# It runs the same scripts as a release from a laptop, on a native x86 runner:
+#   scripts/release/release.sh   checks, tests, builds and scans the images, pushes them to GHCR, creates the tag
+#   git push of the tag
+#   scripts/release/github-release.sh   GitHub Release with the CHANGELOG notes and the deploy archive
+# Before the first run, the two GHCR packages must grant this repository write access
+# (package page → Package settings → Manage Actions access → add the repository with the Write role).
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (X.Y.Z, with a section in CHANGELOG.md)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Write the private list of forbidden terms
+        env:
+          FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+        run: |
+          if [ -z "$FORBIDDEN_TERMS" ]; then
+            echo "::error::The FORBIDDEN_TERMS secret is missing; nothing is published."
+            exit 1
+          fi
+          install -d -m 700 "$HOME/.config/chapp"
+          printf '%s\n' "$FORBIDDEN_TERMS" > "$HOME/.config/chapp/forbidden-terms.txt"
+          chmod 600 "$HOME/.config/chapp/forbidden-terms.txt"
+
+      - name: Install dependencies (release.sh runs the tests)
+        run: |
+          (cd backend && npm ci)
+          (cd frontend && npm ci)
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Tag author
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Publish the images and create the tag
+        env:
+          VERSION: ${{ inputs.version }}
+          OWNER: ${{ github.repository_owner }}
+        run: REGISTRY="ghcr.io/${OWNER,,}" scripts/release/release.sh "$VERSION"
+
+      - name: Push the tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: git push origin "v$VERSION"
+
+      - name: Create the GitHub Release
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/release/github-release.sh "$VERSION"
+
+      - name: Remove the private list
+        if: always()
+        run: rm -f "$HOME/.config/chapp/forbidden-terms.txt"
