@@ -5,6 +5,14 @@ Every published version has a section titled `## [X.Y.Z] - date` with at least o
 
 Published images are linux/amd64 only. Servers with another architecture (arm64) install and update with `--from-source`.
 
+## [0.1.1] - 2026-11-06
+
+No change in the app itself; installing or updating to it works exactly as for 0.1.0.
+
+- The images carry OCI labels: a description, the version and the source repository, shown on their GHCR pages.
+- Releases are published from GitHub Actions with one button (Actions → Release), with the same checks as before.
+- Every pull request runs the backend, frontend and deploy script tests; the deploy script tests now pass on Linux too.
+
 ## [0.1.0] - 2026-11-06
 
 The first version of the product for installing on your own server: one-command installation (`deploy/install.sh`), a startup wizard, the church's name and logo in Settings, updates with automatic rollback, scheduled backups (also to S3) with restore, changing the domain, installation on Coolify. Guides in `docs/guide/` and a reference for AI assistants in `docs/guide/ai/`.
