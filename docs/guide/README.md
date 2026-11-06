@@ -1,20 +1,20 @@
-# Ghidul bisericii pentru instalare și întreținere
+# The church's guide to installation and maintenance
 
-Aici găsiți tot ce trebuie ca să puneți aplicația bisericii pe propriul server și să o țineți în funcțiune. Ghidurile sunt scrise pentru persoana care face instalarea și știe să lucreze cu un server Linux prin terminal; fiecare pas este explicat pe scurt.
+Here you will find everything you need to put the church's app on your own server and keep it running. The guides are written for the person doing the installation, who knows how to work with a Linux server through a terminal; every step is explained briefly.
 
-## Ordinea de citire
+## Reading order
 
-1. [Instalare pe un server Hetzner](install-hetzner.md): pentru cine nu are încă un server. Pornește de la zero, cu un server nou.
-2. [Instalare pe orice alt server](install-any-server.md): pentru cine are deja un server cu Linux (Ubuntu sau Debian). Docker nu trebuie instalat dinainte: îl instalează scriptul de instalare dacă lipsește.
-3. [Coolify](../../deploy/COOLIFY.md): pentru cine folosește deja Coolify și vrea să instaleze din el.
-4. [Copii de siguranță și restaurare](backup-restore.md): citiți-l imediat după instalare. O copie de siguranță pe care nu ați încercat-o niciodată nu este o siguranță.
-5. [Actualizare și revenire](update-rollback.md): pentru când apare o versiune nouă sau ceva nu merge după o actualizare.
-6. [Când ceva nu merge](troubleshooting.md): probleme frecvente și ce faceți în fiecare caz.
+1. [Install on a Hetzner server](install-hetzner.md): for anyone who does not have a server yet. It starts from zero, with a new server.
+2. [Install on any other server](install-any-server.md): for anyone who already has a Linux server (Ubuntu or Debian). Docker does not need to be installed beforehand: the install script installs it if it is missing.
+3. [Coolify](../../deploy/COOLIFY.md): for anyone who already uses Coolify and wants to install from it.
+4. [Backups and restore](backup-restore.md): read it right after the installation. A backup you have never tried is not a safety net.
+5. [Update and rollback](update-rollback.md): for when a new version comes out or something stops working after an update.
+6. [When something goes wrong](troubleshooting.md): common problems and what to do in each case.
 
-## Pentru un asistent AI
+## For an AI assistant
 
-Dacă cereți ajutor unui asistent AI (de exemplu pentru o instalare ghidată sau o problemă greu de lămurit), dați-i fișierul [ai/OPERATOR.md](ai/OPERATOR.md). Este referința completă, în engleză, cu toate comenzile, variabilele și mesajele scripturilor, iar asistentul o poate urma pas cu pas.
+If you ask an AI assistant for help (for example for a guided installation or a problem that is hard to pin down), give it the file [ai/OPERATOR.md](ai/OPERATOR.md). It is the complete reference, in English, with all the commands, variables and script messages, and the assistant can follow it step by step.
 
-## Exemple din ghiduri
+## Examples in the guides
 
-Numele din exemple sunt inventate: domeniul `exemplu.ro`, adresa `203.0.113.10` și „Biserica Exemplu”. Înlocuiți-le cu ale dumneavoastră.
+The names in the examples are invented: the domain `exemplu.ro`, the address `203.0.113.10` and "Biserica Exemplu" (the example church). Replace them with your own.

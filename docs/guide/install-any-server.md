@@ -1,91 +1,91 @@
-# Instalare pe orice alt server
+# Install on any other server
 
-Pentru dezvoltatorul care are deja un server cu Linux (la Hetzner sau în altă parte, o mașină virtuală, un server din biserică). Pașii sunt aceiași ca la [Instalare pe un server Hetzner](install-hetzner.md); aici sunt cerințele serverului și diferențele. Exemplele folosesc `app.exemplu.ro`, `203.0.113.10` și „Biserica Exemplu”.
+For the developer who already has a Linux server (at Hetzner or elsewhere, a virtual machine, a server at the church). The steps are the same as in [Install on a Hetzner server](install-hetzner.md); here are the server requirements and the differences. The examples use `app.exemplu.ro`, `203.0.113.10` and "Biserica Exemplu" (the example church).
 
-## Ce cere serverul
+## What the server needs
 
-`install.sh` verifică aceste lucruri la început și se oprește, fără să schimbe nimic, dacă una nu se potrivește:
+`install.sh` checks these things at the start and stops, without changing anything, if one does not match:
 
-| Cerință | Valoare |
+| Requirement | Value |
 | --- | --- |
-| Sistem | Ubuntu 22.04 sau mai nou, ori Debian 12 sau mai nou. Recomandat: Ubuntu 24.04 |
-| Memorie | cel puțin 2 GB (recomandat 2 vCPU și 4 GB RAM) |
-| Spațiu liber | cel puțin 10 GB, la prima instalare |
-| Porturi | 80 și 443 libere pe server (niciun alt server web sau proxy) |
-| Instalări | o singură instalare a aplicației pe server (varianta acceptată; ghidurile de actualizare și curățare a imaginilor o presupun) |
-| Drepturi | `sudo` (instalarea cere administrator) |
-| Arhitectură | x86 (Intel/AMD, amd64) pentru imaginile publicate; pe Arm64 descărcarea lor eșuează cu mesajul înșelător „Nu pot descărca imaginea backend. Verificați conexiunea și cheia.” și se folosește `--from-source` |
-| Cron | pachetul `cron`, pentru copiile programate (`sudo apt install -y cron` dacă lipsește; pe un Debian minimal lipsește adesea) |
-| Internet | ieșire spre registry-ul imaginilor, spre depozitul de cod, spre Docker Hub (imaginile `postgres` și `caddy`), spre `get.docker.com` (dacă Docker lipsește) și spre `api.ipify.org` (adresa publică); cu `--from-source` și spre depozitele de pachete ale construirii |
+| System | Ubuntu 22.04 or newer, or Debian 12 or newer. Recommended: Ubuntu 24.04 |
+| Memory | at least 2 GB (recommended 2 vCPU and 4 GB RAM) |
+| Free space | at least 10 GB, for the first installation |
+| Ports | 80 and 443 free on the server (no other web server or proxy) |
+| Installations | one installation of the app per server (the supported setup; the update and image-cleanup guides assume it) |
+| Privileges | `sudo` (the installation needs an administrator) |
+| Architecture | x86 (Intel/AMD, amd64) for the published images; on Arm64 downloading them fails with the misleading message "Nu pot descărca imaginea backend. Verificați conexiunea și cheia." ("I cannot download the backend image. Check the connection and the key."), and `--from-source` is used |
+| Cron | the `cron` package, for scheduled backups (`sudo apt install -y cron` if it is missing; on a minimal Debian it is often missing) |
+| Internet | outbound access to the image registry, to the code repository, to Docker Hub (the `postgres` and `caddy` images), to `get.docker.com` (if Docker is missing) and to `api.ipify.org` (the public address); with `--from-source` also to the package repositories used by the build |
 
-Scriptul instalează singur `curl`, `openssl` și, dacă lipsește, Docker (cu scriptul oficial de la `get.docker.com`). Dacă Docker există deja, trebuie să aibă pluginul `docker compose` și să răspundă la `docker info`; altfel scriptul spune ce lipsește. Comanda `flock` (pachetul `util-linux`) vine cu Ubuntu și Debian.
+The script installs `curl`, `openssl` and, if it is missing, Docker (with the official script from `get.docker.com`) by itself. If Docker already exists, it must have the `docker compose` plugin and answer to `docker info`; otherwise the script says what is missing. The `flock` command (the `util-linux` package) comes with Ubuntu and Debian.
 
-Porturile 80 și 443 trebuie să fie accesibile din internet: portul 80 și portul 443 sunt cele prin care se obține și se folosește certificatul HTTPS. Porturile publicate de Docker nu sunt filtrate de `ufw`: contează firewall-ul furnizorului. Deschideți-le acolo înainte de a pune domeniul. Pentru portul 22 (SSH) restrângeți accesul la adresa dumneavoastră.
+Ports 80 and 443 must be reachable from the internet: port 80 and port 443 are the ones through which the HTTPS certificate is obtained and used. Ports published by Docker are not filtered by `ufw`: the provider's firewall is what counts. Open them there before you set the domain. For port 22 (SSH), restrict access to your own address.
 
-## Pașii
+## The steps
 
-1. Conectați-vă la server și actualizați pachetele: `sudo apt update && sudo apt upgrade -y`.
-2. Descărcați eticheta de versiune a codului sursă (release tag) de la adresa depozitului pe care v-o dă furnizorul. Adresa și eticheta sunt între paranteze unghiulare, înlocuiți-le:
+1. Connect to the server and update the packages: `sudo apt update && sudo apt upgrade -y`.
+2. Download the source code version tag (release tag) from the repository address the provider gives you. The address and the tag are between angle brackets, replace them:
 
 ```
 sudo apt install -y git
-sudo git clone --branch <eticheta-versiunii> --depth 1 <adresa-depozitului> /opt/church-app
+sudo git clone --branch <version-tag> --depth 1 <repository-address> /opt/church-app
 cd /opt/church-app
 ```
 
-3. Instalați (cheia de acces la imagini se cere în terminal, nu se scrie în comandă):
+3. Install (the image access key is asked for in the terminal, it is not written in the command):
 
 ```
 sudo ./deploy/install.sh
 ```
 
-4. Deschideți adresa din mesajul final, parcurgeți asistentul, apoi domeniul și copia de siguranță, exact ca la [pașii 7-9 din ghidul Hetzner](install-hetzner.md#7-codul-de-configurare-și-asistentul).
+4. Open the address from the final message, go through the wizard, then the domain and the backup, exactly as in [steps 7-9 of the Hetzner guide](install-hetzner.md#7-the-setup-code-and-the-wizard).
 
-Comenzile `manage.sh` de mai jos se rulează din folderul `deploy/` (`cd /opt/church-app/deploy`).
+The `manage.sh` commands below are run from the `deploy/` folder (`cd /opt/church-app/deploy`).
 
-Opțiunile scriptului:
+The script's options:
 
-| Opțiune | Ce face |
+| Option | What it does |
 | --- | --- |
-| `--ip <adresa IPv4>` | adresa publică a serverului, dacă scriptul nu o poate afla singur |
-| `--new-code` | emite un cod de configurare nou, dacă asistentul nu este încheiat și primul cod s-a pierdut |
-| `--from-source` | construiește imaginile din cod, fără cheie de acces (vezi mai jos) |
+| `--ip <IPv4 address>` | the server's public address, if the script cannot find it by itself |
+| `--new-code` | issues a new setup code, if the wizard is not finished and the first code was lost |
+| `--from-source` | builds the images from the source code, with no access key (see below) |
 
-Variabilele de mediu `REGISTRY_USER` (implicit `church-client`) și `REGISTRY_KEY` (cheia, ca alternativă la întrebarea din terminal; într-un terminal fără tastatură, de exemplu o automatizare, este singura cale) se dau în fața comenzii: `sudo REGISTRY_USER=<utilizator> ./deploy/install.sh`. Nu puneți cheia în istoricul comenzilor: preferați întrebarea din terminal.
+The environment variables `REGISTRY_USER` (default `church-client`) and `REGISTRY_KEY` (the key, as an alternative to the prompt in the terminal; in a terminal with no keyboard, for example an automation, it is the only way) are given in front of the command: `sudo REGISTRY_USER=<user> ./deploy/install.sh`. Do not put the key in the command history: prefer the prompt in the terminal.
 
-## Diferențe față de Hetzner
+## Differences from Hetzner
 
-- **Firewall-ul** este al furnizorului dumneavoastră, nu cel din Hetzner Cloud Console. Regulile sunt aceleași: 80 și 443 deschise, 22 doar pentru adresa dumneavoastră.
-- **Alt utilizator decât `root`**: folosiți un utilizator cu drept de `sudo` și puneți `sudo` în fața fiecărei comenzi `docker` și a editării lui `.env` (fișierul este al administratorului, mod 600).
-- **Serverul din spatele unui NAT** (un server din biserică): adresa afișată de scriptul de instalare este adresa publică a routerului, iar porturile 80 și 443 trebuie redirecționate spre server. Fără asta certificatul nu se poate obține. Din interiorul rețelei bisericii, adresa publică a routerului poate să nu se deschidă (depinde de router). Nedovedit încă pe o astfel de rețea.
+- **The firewall** is your provider's, not the one in the Hetzner Cloud Console. The rules are the same: 80 and 443 open, 22 only for your own address.
+- **A user other than `root`**: use a user with `sudo` rights and put `sudo` in front of every `docker` command and of editing `.env` (the file belongs to the administrator, mode 600).
+- **A server behind NAT** (a server at the church): the address shown by the install script is the router's public address, and ports 80 and 443 must be forwarded to the server. Without that the certificate cannot be obtained. From inside the church's network, the router's public address may not open (it depends on the router). Not proven yet on such a network.
 
-## Instalarea din cod, fără cheie de registry
+## Installing from source, without a registry key
 
-Dacă nu aveți cheie de acces la imagini, `--from-source` construiește imaginile din codul descărcat:
+If you do not have an image access key, `--from-source` builds the images from the downloaded code:
 
 ```
 sudo ./deploy/install.sh --from-source
 ```
 
-Construirea durează câteva minute și are nevoie de internet; construirea interfeței pe un server de 2 GB poate rămâne fără memorie (nedovedit încă). Aceasta este și calea pentru un server Arm64. În acest mod `deploy/release.env` nu mai este necesar. Instalarea ține minte modul (`COMPOSE_FILE=compose.yml:compose.source.yml` în `.env`), deci o rulare următoare fără opțiune rămâne în același mod. Versiunea se numește `source-<scurt hash>`.
+The build takes a few minutes and needs internet; building the interface on a 2 GB server can run out of memory (not proven yet). This is also the path for an Arm64 server. In this mode `deploy/release.env` is no longer needed. The installation remembers the mode (`COMPOSE_FILE=compose.yml:compose.source.yml` in `.env`), so a later run without the option stays in the same mode. The version is named `source-<short hash>`.
 
 ## Coolify
 
-Dacă serverul are deja [Coolify](https://coolify.io) și vreți să instalați din el, nu folosiți `install.sh`: citiți [deploy/COOLIFY.md](../../deploy/COOLIFY.md). Acolo domeniul, HTTPS și copiile de siguranță se gestionează altfel, iar `manage.sh` nu se folosește deloc: domeniul este variabila `APP_DOMAIN` din Coolify.
+If the server already has [Coolify](https://coolify.io) and you want to install from it, do not use `install.sh`: read [deploy/COOLIFY.md](../../deploy/COOLIFY.md). There the domain, HTTPS and backups are handled differently, and `manage.sh` is not used at all: the domain is the `APP_DOMAIN` variable in Coolify.
 
-## Domeniul și cheile de acces (passkey)
+## The domain and passkeys
 
-- **Cheile de acces (passkey) sunt legate de adresă.** Cheile create sub adresa veche (de exemplu `http://203.0.113.10` sau un alt domeniu) nu mai merg după ce schimbați adresa. Utilizatorii se pot conecta în continuare cu parola și își refac cheile de acces. `manage.sh domain set` și `manage.sh domain clear` vă avertizează și cer să scrieți `da`. Alegeți domeniul definitiv înainte ca utilizatorii să-și facă chei.
-- **`FRONTEND_URL` în `.env`.** O instalare nouă nu are nevoie de el: adresa vine din domeniul salvat (sau din `PUBLIC_URL`). Dacă îl puneți totuși, `FRONTEND_URL` schimbă doar adresele din linkuri; cheile de acces rămân legate de domeniul salvat până puneți și `WEBAUTHN_RP_ID` (numele domeniului, fără `https://`) și `WEBAUTHN_ORIGIN` (adresa întreagă, cu `https://`) la aceleași valori. Cu `FRONTEND_URL` diferit de domeniul salvat și fără aceste două, cheile de acces nu se potrivesc cu linkurile. După modificarea `.env` reporniți aplicația: `sudo docker compose -p church-app up -d` în folderul `deploy/`.
-- **Scoaterea domeniului** (`sudo ./manage.sh domain clear`) întoarce aplicația la adresa IP, fără HTTPS.
-- **Comenzile de domeniu**: `sudo ./manage.sh domain show` arată starea; `sudo ./manage.sh domain restart` repornește aplicația ca să folosească adresa salvată, dacă ea diferă.
+- **Passkeys are tied to the address.** Passkeys created under the old address (for example `http://203.0.113.10` or another domain) stop working after you change the address. Users can still log in with their password and re-create their passkeys. `manage.sh domain set` and `manage.sh domain clear` warn you and ask you to type `da` (Romanian for "yes"). Choose the final domain before users create passkeys.
+- **`FRONTEND_URL` in `.env`.** A new installation does not need it: the address comes from the saved domain (or from `PUBLIC_URL`). If you set it anyway, `FRONTEND_URL` changes only the addresses in links; passkeys stay tied to the saved domain until you also set `WEBAUTHN_RP_ID` (the domain name, without `https://`) and `WEBAUTHN_ORIGIN` (the whole address, with `https://`) to the same values. With a `FRONTEND_URL` different from the saved domain and without these two, passkeys do not match the links. After editing `.env`, restart the app: `sudo docker compose -p church-app up -d` in the `deploy/` folder.
+- **Removing the domain** (`sudo ./manage.sh domain clear`) returns the app to the IP address, with no HTTPS.
+- **The domain commands**: `sudo ./manage.sh domain show` shows the state; `sudo ./manage.sh domain restart` restarts the app so it uses the saved address, if that differs.
 
-Dacă `domain set` se oprește cu codul de ieșire 3, schimbarea nu s-a terminat, iar revenirea la starea anterioară a serverului web nu a reușit: serverul poate răspunde pe domeniul nou sau fără HTTPS. Mesajul spune să rulați din nou `manage.sh domain set <nume>` sau `manage.sh domain clear`, apoi `manage.sh domain show`.
+If `domain set` stops with exit code 3, the change did not finish, and reverting the web server to its previous state did not succeed: the server may answer on the new domain or without HTTPS. The message says to run `manage.sh domain set <name>` or `manage.sh domain clear` again, then `manage.sh domain show`.
 
-## După instalare
+## After the installation
 
-- Copii de siguranță: [Copii de siguranță și restaurare](backup-restore.md).
-- Versiuni noi: [Actualizare și revenire](update-rollback.md). Actualizați întâi fișierele (descărcați eticheta noii versiuni), apoi rulați `update`.
-- Probleme: [Când ceva nu merge](troubleshooting.md).
+- Backups: [Backups and restore](backup-restore.md).
+- New versions: [Update and rollback](update-rollback.md). Update the files first (download the new version's tag), then run `update`.
+- Problems: [When something goes wrong](troubleshooting.md).
 
-Nedovedit încă: repornirea serverului, certificatul public real pe un server din internet, instalarea pe o rețea cu NAT.
+Not proven yet: rebooting the server, the real public certificate on a server on the internet, installation on a network with NAT.
