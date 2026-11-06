@@ -133,7 +133,7 @@ function NewLetterForm() {
   );
 }
 
-/** Scrisoare nouă: the type, then the recipient, then the draft opens. */
+/** New letter: the type, then the recipient, then the draft opens. */
 export default function NewLetterPage() {
   return (
     <Suspense fallback={<div className="py-16 text-center"><div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-brand"></div></div>}>
