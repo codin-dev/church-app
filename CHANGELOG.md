@@ -7,8 +7,9 @@ Published images are linux/amd64 only. Servers with another architecture (arm64)
 
 ## [0.1.1] - 2026-11-06
 
-No change in the app itself; installing or updating to it works exactly as for 0.1.0.
+Installing or updating to it works exactly as for 0.1.0.
 
+- The fonts are served by the app itself instead of being downloaded from Google Fonts while the frontend is built, so a build no longer depends on Google (the look is the same).
 - The images carry OCI labels: a description, the version and the source repository, shown on their GHCR pages.
 - Releases are published from GitHub Actions with one button (Actions → Release), with the same checks as before.
 - Every pull request runs the backend, frontend and deploy script tests; the deploy script tests now pass on Linux too.

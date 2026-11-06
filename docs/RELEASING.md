@@ -10,7 +10,9 @@ A guide for whoever publishes new versions of the app (not for whoever installs 
 
 The workflow (`.github/workflows/release.yml`) writes the `FORBIDDEN_TERMS` secret to `~/.config/chapp/forbidden-terms.txt` on the runner, logs in to GHCR with the workflow's own token, runs `release.sh`, pushes the tag and runs `github-release.sh`. The client archive's address is at the end of the "Create the GitHub Release" step's log, and on the release page.
 
-One-time setup, before the first run from Actions: on each of the two package pages (`church-app-backend`, `church-app-frontend`) open **Package settings → Manage Actions access**, add the `church-app` repository and give it the **Write** role. Without it, the push to GHCR is refused (`denied`).
+Retention: after the GitHub Release, the workflow runs `scripts/release/prune-images.sh`, which keeps the newest 10 versions tagged `X.Y.Z` of each image in GHCR and deletes the older ones. Untagged versions are left alone (they can be parts of a tagged image). Git tags and GitHub Releases stay; a deleted image can be rebuilt from its tag with `release.sh`. A failure there is only a warning: the release is already out. By hand: `scripts/release/prune-images.sh <owner> [keep]`, with a gh token that may delete packages (`delete:packages`).
+
+One-time setup, before the first run from Actions: on each of the two package pages (`church-app-backend`, `church-app-frontend`) open **Package settings → Manage Actions access**, add the `church-app` repository and give it the **Admin** role. Without access the push to GHCR is refused (`denied`); with only **Write** the push works but removing old versions fails (the release itself is still published).
 
 A release takes about 20-30 Actions minutes, because the image scan is slow. The private repository has 2000 minutes a month on GitHub Free; the other workflows are set up to stay well below that (see the comments at the top of each file in `.github/workflows/`).
 

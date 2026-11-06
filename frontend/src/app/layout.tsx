@@ -3,7 +3,12 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { LoadingProvider } from "@/contexts/LoadingContext";
 import { GlobalLoadingBar } from "@/components/GlobalLoadingBar";
 import { ServiceWorkerRegistrar } from "@/components/pwa/ServiceWorkerRegistrar";
-import { jetBrainsMono, sourceSerif } from "@/lib/fonts";
+import "@fontsource/source-serif-4/600.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/500.css";
+import "@fontsource/jetbrains-mono/600.css";
+import "@fontsource/jetbrains-mono/700.css";
+import "./fonts.css";
 import { getChurchIdentity, churchIconSrc, FALLBACK_CHURCH_SHORT_NAME, FALLBACK_CHURCH_TITLE } from "@/lib/churchIdentity";
 import { themeCss } from "@/lib/theme";
 import "./globals.css";
@@ -41,7 +46,7 @@ export default async function RootLayout({
 }>) {
   const church = await getChurchIdentity();
   return (
-    <html lang="ro" className={`${jetBrainsMono.variable} ${sourceSerif.variable}`}>
+    <html lang="ro">
       <head>
         {/* themeCss only ever returns validated #rrggbb values */}
         <style dangerouslySetInnerHTML={{ __html: themeCss(church) }} />
