@@ -1,84 +1,84 @@
-# Dezvoltare locală
+# Local development
 
-Ghid pentru a porni aplicația local cu o bază de date plină de date **fictive** (fără date reale ale membrilor).
+A guide to start the app locally with a database full of **fictitious** data (no real member data).
 
-## Pornire
+## Starting
 
 ```bash
-# din rădăcina repo-ului
+# from the repo root
 docker compose up -d --build            # postgres, backend, frontend
-docker compose --profile seed run --rm --build seed   # resetează baza și o populează
+docker compose --profile seed run --rm --build seed   # resets the database and fills it
 ```
 
-Dacă porturile implicite sunt ocupate pe mașina ta, exportă înainte de comenzi:
+If the default ports are taken on your machine, export these before the commands:
 
 ```bash
 export POSTGRES_HOST_PORT=5433 BACKEND_HOST_PORT=3010 FRONTEND_HOST_PORT=3001
 ```
 
-| Serviciu | Port implicit pe host | Variabilă |
+| Service | Default port on the host | Variable |
 |---|---|---|
 | PostgreSQL | 5432 | `POSTGRES_HOST_PORT` |
 | Backend (API `/api/v1`) | 3000 | `BACKEND_HOST_PORT` |
 | Frontend | 3001 | `FRONTEND_HOST_PORT` |
-| smtp4dev (interfață web) | 5050 | |
+| smtp4dev (web interface) | 5050 | |
 
-## Resetarea bazei (`db:reset`)
+## Resetting the database (`db:reset`)
 
 ```bash
 cd backend
-NODE_ENV=development ALLOW_DB_RESET=local npm run db:reset   # pe host (citește conexiunea din backend/.env)
-docker compose --profile seed run --rm --build seed       # sau în Docker, din rădăcina repo-ului
+NODE_ENV=development ALLOW_DB_RESET=local npm run db:reset   # on the host (reads the connection from backend/.env)
+docker compose --profile seed run --rm --build seed       # or in Docker, from the repo root
 ```
 
-Pe host, `NODE_ENV=development` și `ALLOW_DB_RESET=local` trebuie date explicit în shell: scriptul npm nu le setează, ca protecția să nu treacă de la sine. Serviciul Docker `seed` le setează deja.
+On the host, `NODE_ENV=development` and `ALLOW_DB_RESET=local` must be given explicitly in the shell: the npm script does not set them, so that the protection does not pass by itself. The Docker `seed` service already sets them.
 
-`--build` preia modificările de dependențe, iar montările din `docker-compose.yml` (doar citire) preiau modificările de cod din `seeds/`, `migrations/`, `scripts/` și `src/`.
+`--build` picks up dependency changes, and the mounts in `docker-compose.yml` (read-only) pick up code changes in `seeds/`, `migrations/`, `scripts/` and `src/`.
 
-Comanda golește schema `public`, rulează migrațiile și apoi seed-ul, într-o singură tranzacție. Rezultatul e identic la fiecare rulare (generator cu seed fix); datele calendaristice sunt relative la ziua rulării. Protecțiile (se refuză pe o bază cu date reale) sunt descrise în `backend/seeds/README.md`.
+The command empties the `public` schema, runs the migrations and then the seed, in a single transaction. The result is identical on every run (a fixed-seed generator); calendar dates are relative to the day of the run. The protections (it refuses on a database with real data) are described in `backend/seeds/README.md`.
 
-`npm run seed:coverage` listează tabelele rămase goale fără motiv.
+`npm run seed:coverage` lists the tables left empty without a reason.
 
-## Conturi de test
+## Test accounts
 
-Toate conturile folosesc aceeași parolă locală: `Local-Dev-2026!`
+All accounts use the same local password: `Local-Dev-2026!`
 
-| Cont | Rol | Fișă de membru |
+| Account | Role | Member record |
 |---|---|---|
-| `admin@local.test` | admin | da |
-| `secretar@local.test` | secretary | da |
-| `pastor@local.test` | pastor | da (slujitor, `church_position = Pastor`) |
-| `membru@local.test` | member | da |
-| `nelegat@local.test` | member | nu (`member_id` NULL), cazul „cont fără fișă” |
-| `cantaret@local.test` | member + cantaret_view | da (permisiunile de cântări existente) |
+| `admin@local.test` | admin | yes |
+| `secretar@local.test` | secretary | yes |
+| `pastor@local.test` | pastor | yes (minister, `church_position = Pastor`) |
+| `membru@local.test` | member | yes |
+| `nelegat@local.test` | member | no (`member_id` NULL), the "account without a record" case |
+| `cantaret@local.test` | member + cantaret_view | yes (the existing singing permissions) |
 
-Parola e definită în `backend/seeds/accounts.ts` și e valabilă doar pe baza locală.
+The password is defined in `backend/seeds/accounts.ts` and is valid only on the local database.
 
-## Ce date există
+## What data exists
 
-Toate datele sunt fictive și identice la fiecare rulare (datele calendaristice se mută odată cu ziua rulării).
+All the data is fictitious and identical on every run (calendar dates move with the day of the run). Names in quotes below are seed values and stay in Romanian.
 
-| Domeniu | Conținut |
+| Area | Content |
 |---|---|
-| Membri și familii | ~150 de membri (10 foști), ≈ 45 de familii cu relații |
-| Viața bisericii | roluri în slujire și slujitori, 3 comitete cu istoric, 25 de evenimente (trecute și viitoare), 6 procese-verbale cu participanți și subiecte |
-| Cântări | 8 categorii, 59 de cântări cu titluri fictive (una ștearsă), 7 liste de serviciu (una activă) |
-| Programări | 2 programări de slujire (una publicată, pe 8 săptămâni în jurul zilei de azi, și o ciornă), indisponibilități, 3 trupe de cântare cu membri și programare pe 8 săptămâni, înlocuiri și voci suplimentare |
-| Cereri | 7 de înscriere, 6 de botez, 8 de adeverință, în stările în așteptare, aprobată și respinsă (fără adeverințe emise: cer PDF-uri pe disc) |
-| Inventar | 32 de obiecte cu istoric de stare și jurnal de modificări |
-| Proiecte | „Clădirea nouă a bisericii” (public, slug `cladirea-noua`: Fundația, Structura și Acoperișul finalizate, „Grupurile sanitare” 38.450 din 60.000 lei, „Încălzirea” cu praguri, „Finisajele” automată), „Tabăra de vară” (doar membri, etapă cu cărămizi) și o ciornă; ~185 de contribuții pe 12 luni (individuale, anonime, colecte, una ștearsă logic); `membru@local.test` are contribuții proprii |
-| Comunicare | 5 mesaje trimise (email și SMS) în istoric |
-| Notificări și setări | câteva notificări; setările bisericii completate, fără chei de email/SMS |
+| Members and families | ~150 members (10 former), ≈ 45 families with relationships |
+| Church life | ministry roles and ministers, 3 committees with history, 25 events (past and future), 6 minutes with participants and topics |
+| Songs | 8 categories, 59 songs with fictitious titles (one deleted), 7 service lists (one active) |
+| Schedules | 2 ministry schedules (one published, over 8 weeks around today, and one draft), unavailabilities, 3 singing groups with members and an 8-week schedule, substitutions and extra voices |
+| Requests | 7 membership, 6 baptism, 8 certificate, in the pending, approved and rejected states (no issued certificates: they need PDFs on disk) |
+| Inventory | 32 items with a status history and a change log |
+| Projects | "Clădirea nouă a bisericii" (the new church building; public, slug `cladirea-noua`: Foundation, Structure and Roof completed, "Grupurile sanitare" (the bathrooms) 38,450 of 60,000 lei, "Încălzirea" (the heating) with thresholds, "Finisajele" (the finishes) automatic), "Tabăra de vară" (the summer camp; members only, stage with bricks) and a draft; ~185 contributions over 12 months (individual, anonymous, collections, one soft-deleted); `membru@local.test` has their own contributions |
+| Communication | 5 sent messages (email and SMS) in the history |
+| Notifications and settings | a few notifications; the church settings filled in, without email/SMS keys |
 
-Tabelele lăsate goale intenționat (tokenuri, jurnale, fișiere pe disc, chei externe) sunt în `INTENTIONALLY_EMPTY` din `backend/seeds/coverage.ts`.
+The tables intentionally left empty (tokens, logs, files on disk, external keys) are in `INTENTIONALLY_EMPTY` in `backend/seeds/coverage.ts`.
 
-## Cum adaugi un seeder
+## How to add a seeder
 
-1. Creează `backend/seeds/modules/<domeniu>.ts` care exportă un `SeedModule` (`name`, `run(ctx)`), cu cel mult 300–400 de linii.
-2. Folosește `ctx.client` (tranzacția comună), `ctx.rng` (determinism) și `ctx.today` (date relative); nu folosi `Math.random()` sau `new Date()`.
-3. Id-urile create le publici în `ctx.ids` (de ex. `ctx.ids.members`, `ctx.ids.users`, `ctx.ids.committees`) pentru modulele care urmează.
-4. Înregistrează modulul în `backend/seeds/index.ts`, în ordinea dependențelor.
-5. Rulează `NODE_ENV=development ALLOW_DB_RESET=local npm run db:reset` de două ori (aceleași numărători) și `npm run seed:coverage`.
-6. Un tabel lăsat gol intenționat intră în `INTENTIONALLY_EMPTY` din `backend/seeds/coverage.ts`, cu motivul.
+1. Create `backend/seeds/modules/<area>.ts` exporting a `SeedModule` (`name`, `run(ctx)`), with at most 300-400 lines.
+2. Use `ctx.client` (the shared transaction), `ctx.rng` (determinism) and `ctx.today` (relative dates); do not use `Math.random()` or `new Date()`.
+3. Publish the ids you create in `ctx.ids` (e.g. `ctx.ids.members`, `ctx.ids.users`, `ctx.ids.committees`) for the modules that follow.
+4. Register the module in `backend/seeds/index.ts`, in dependency order.
+5. Run `NODE_ENV=development ALLOW_DB_RESET=local npm run db:reset` twice (same counts) and `npm run seed:coverage`.
+6. A table left empty on purpose goes into `INTENTIONALLY_EMPTY` in `backend/seeds/coverage.ts`, with the reason.
 
-Doar date fictive: emailuri pe `@local.test`, nume din `backend/seeds/names.ts`, niciodată din exporturi reale.
+Fictitious data only: emails on `@local.test`, names from `backend/seeds/names.ts`, never from real exports.

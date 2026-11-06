@@ -1,42 +1,42 @@
-# Aplicația bisericii
+# The church app
 
-O aplicație web pentru o biserică din România, pe care o instalați pe propriul server. Nu este un serviciu închiriat: datele membrilor rămân la dumneavoastră.
+A web app for a church in Romania, which you install on your own server. It is not a rented service: the members' data stays with you.
 
-## Ce face
+## What it does
 
-- ține evidența membrilor, a familiilor și a cererilor de înscriere;
-- pregătește adeverințe și alte documente pentru membri;
-- ajută la programarea slujitorilor și a grupurilor de cântare;
-- trimite anunțuri și notificări;
-- are un raport pentru secretariat.
+- keeps records of members, families and membership requests;
+- prepares certificates and other documents for members;
+- helps schedule ministers and singing groups;
+- sends announcements and notifications;
+- has a report for the secretariat.
 
-Numele bisericii, adresa și sigla se stabilesc la prima pornire, într-un asistent din browser. Aplicația nu presupune o anumită confesiune.
+The church's name, address and logo are set at first start, in a wizard in the browser. The app does not assume any particular denomination.
 
-## Pentru cine este
+## Who it is for
 
-Pentru o biserică care vrea să-și țină singură datele. Instalarea o face o persoană care știe să lucreze cu un server Linux prin terminal; ghidurile explică fiecare pas. Veți avea nevoie de un server (sau de un serviciu Coolify) și de un nume de domeniu.
+For a church that wants to keep its own data. The installation is done by a person who knows how to work with a Linux server through a terminal; the guides explain every step. You will need a server (or a Coolify service) and a domain name.
 
-## Începeți de aici
+## Start here
 
-Ghidul complet, în limba română, este în [docs/guide/README.md](docs/guide/README.md). Acolo găsiți:
+The complete guide is in [docs/guide/README.md](docs/guide/README.md). There you will find:
 
-- instalarea pe un server nou sau pe unul existent;
-- copiile de siguranță și restaurarea;
-- actualizarea și revenirea la versiunea anterioară;
-- soluții pentru problemele frecvente.
+- installing on a new server or on an existing one;
+- backups and restore;
+- updating and rolling back to the previous version;
+- solutions for common problems.
 
-Instalarea din Coolify este descrisă în [deploy/COOLIFY.md](deploy/COOLIFY.md).
+Installing from Coolify is described in [deploy/COOLIFY.md](deploy/COOLIFY.md).
 
-Dacă lucrați cu un asistent AI, dați-i [docs/guide/ai/OPERATOR.md](docs/guide/ai/OPERATOR.md): este referința completă, în engleză.
+If you work with an AI assistant, give it [docs/guide/ai/OPERATOR.md](docs/guide/ai/OPERATOR.md): it is the complete reference.
 
-## Imagini și arhitectură
+## Images and architecture
 
-Versiunile se publică ca imagini Docker pentru servere linux/amd64. Un server arm64 se instalează din surse (opțiunea `--from-source` a instalării). Aplicația are un backend (Node.js, Express, TypeScript), un frontend (Next.js) și o bază de date PostgreSQL; Caddy se ocupă de adresa și de certificatul HTTPS.
+Versions are published as Docker images for linux/amd64 servers. An arm64 server is installed from source (the `--from-source` option of the installer). The app has a backend (Node.js, Express, TypeScript), a frontend (Next.js) and a PostgreSQL database; Caddy handles the address and the HTTPS certificate.
 
-## Dezvoltare locală
+## Local development
 
-Pentru a porni aplicația pe calculatorul dumneavoastră, cu date fictive, citiți [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md).
+To start the app on your own computer, with fictitious data, read [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md).
 
-## Pentru cine publică versiuni
+## For whoever publishes releases
 
-Pașii de publicare sunt în [docs/RELEASING.md](docs/RELEASING.md). Modificările fiecărei versiuni sunt în [CHANGELOG.md](CHANGELOG.md).
+The publishing steps are in [docs/RELEASING.md](docs/RELEASING.md). The changes of each version are in [CHANGELOG.md](CHANGELOG.md).

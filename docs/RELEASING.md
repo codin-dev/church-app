@@ -1,63 +1,63 @@
-# Publicarea unei versiuni
+# Publishing a release
 
-Ghid pentru cine publică versiuni noi ale aplicației (nu pentru cine o instalează; acelora li se adresează [ghidul](guide/README.md)). Singura cale de a publica este `scripts/release/release.sh`.
+A guide for whoever publishes new versions of the app (not for whoever installs it; the [guide](guide/README.md) is addressed to them). The only way to publish is `scripts/release/release.sh`.
 
-## Înainte de publicare
+## Before publishing
 
-1. Treceți în `CHANGELOG.md` o secțiune `## [X.Y.Z] - data`, cu cel puțin o linie de text sub titlu (nu doar titluri). Fără ea scriptul refuză versiunea.
-2. Comiteți totul. Arborele git trebuie să fie curat, fără fișiere noi necomise.
-3. Porniți o bază de date locală de test: testele backend rulează cu `REQUIRE_PG=1`.
-4. Conectați-vă la registry cu `docker login`. Scriptul nu se autentifică singur.
-5. Aveți pe calculator lista privată de termeni interziși, în `~/.config/chapp/forbidden-terms.txt`. Fără ea scriptul nu publică nimic. Lista nu intră niciodată în depozit.
+1. Add to `CHANGELOG.md` a section `## [X.Y.Z] - date`, with at least one line of text under the heading (not just headings). Without it the script refuses the version.
+2. Commit everything. The git tree must be clean, with no new uncommitted files.
+3. Start a local test database: the backend tests run with `REQUIRE_PG=1`.
+4. Log in to the registry with `docker login`. The script does not authenticate by itself.
+5. Have the private list of forbidden terms on your computer, in `~/.config/chapp/forbidden-terms.txt`. Without it the script publishes nothing. The list never goes into the repository.
 
-## Comanda
+## The command
 
 ```bash
 REGISTRY=ghcr.io/exemplu scripts/release/release.sh 1.2.3
 ```
 
-`REGISTRY` este obligatoriu, cu forma `<gazdă>/<organizație>`, cu litere mici (`ghcr.io/exemplu` este un exemplu; folosiți organizația dumneavoastră). Versiunea trebuie să fie semver `X.Y.Z`. Imaginile se numesc `<REGISTRY>/church-app-backend:X.Y.Z` și `<REGISTRY>/church-app-frontend:X.Y.Z`.
+`REGISTRY` is required, in the form `<host>/<organization>`, in lowercase (`ghcr.io/exemplu` is an example; use your own organization). The version must be semver `X.Y.Z`. The images are named `<REGISTRY>/church-app-backend:X.Y.Z` and `<REGISTRY>/church-app-frontend:X.Y.Z`.
 
-Opțiunea `--first-publish` se folosește doar la prima publicare a unui pachet. Atunci registry-ul răspunde „denied” sau „unauthorized” la verificarea că versiunea nu există încă, fiindcă pachetul nu există; opțiunea trece peste acel răspuns. Dacă pachetele există, nu o folosiți: un „denied” înseamnă atunci o autentificare greșită.
+The `--first-publish` option is only used the first time a package is published. In that case the registry answers "denied" or "unauthorized" when checking that the version does not exist yet, because the package does not exist; the option skips that answer. If the packages exist, do not use it: a "denied" then means wrong authentication.
 
-## Ce face scriptul, în ordine
+## What the script does, in order
 
-1. Verifică versiunea, numele registry-ului (și numele acesta trece prin scanare), arborele curat, că eticheta `vX.Y.Z` nu există nici local, nici pe `origin`, și secțiunea din `CHANGELOG.md`.
-2. Scanează arborele de fișiere după termenii interziși.
-3. Verifică în registry că versiunea nu este deja publicată. O versiune publicată nu se suprascrie niciodată.
-4. Rulează testele backend (`REQUIRE_PG=1`), apoi testele frontend și ale scripturilor.
-5. Construiește ambele imagini pentru linux/amd64, dintr-o arhivă a commit-ului curent, și verifică arhitectura.
-6. Scanează cele două imagini.
-7. Construiește commit-ul etichetei și îl scanează.
-8. Publică imaginile (întâi frontend, apoi backend) și creează eticheta `vX.Y.Z` local.
+1. Checks the version, the registry name (this name goes through the scan too), the clean tree, that the tag `vX.Y.Z` exists neither locally nor on `origin`, and the section in `CHANGELOG.md`.
+2. Scans the file tree for forbidden terms.
+3. Checks in the registry that the version is not already published. A published version is never overwritten.
+4. Runs the backend tests (`REQUIRE_PG=1`), then the frontend and script tests.
+5. Builds both images for linux/amd64, from an archive of the current commit, and checks the architecture.
+6. Scans the two images.
+7. Builds the tag's commit and scans it.
+8. Publishes the images (frontend first, then backend) and creates the tag `vX.Y.Z` locally.
 
-Nimic nu se publică înainte să treacă toate verificările și scanările. O scanare care nu poate porni oprește publicarea. Nicio variabilă de mediu nu poate sări peste un pas.
+Nothing is published before all the checks and scans pass. A scan that cannot start stops the publishing. No environment variable can skip a step.
 
-## Eticheta
+## The tag
 
-Pe ramură, `deploy/release.env` rămâne cu valori de umplutură (`REGISTRY=<registry>`, `APP_VERSION=<version>`). Numai commit-ul etichetei are valorile reale. Ramura nu se mută.
+On the branch, `deploy/release.env` keeps placeholder values (`REGISTRY=<registry>`, `APP_VERSION=<version>`). Only the tag's commit has the real values. The branch is not moved.
 
-Eticheta se creează doar local. **Publicați-o singuri**: `git push origin vX.Y.Z`. Clienții își iau fișierele de instalare din această etichetă, deci fără ea o actualizare ar folosi fișierele versiunii vechi.
+The tag is only created locally. **Push it yourself**: `git push origin vX.Y.Z`. Clients take their install files from this tag, so without it an update would use the old version's files.
 
-## Dacă publicarea se oprește la jumătate
+## If publishing stops halfway
 
-Dacă imaginea frontend s-a publicat, dar cea backend nu, mesajul scriptului spune ce să faceți: ștergeți versiunea din pachetul frontend (în pagina pachetului, la „Versions”), verificați că nici backend nu o are, apoi rulați din nou; sau publicați următoarea versiune patch. Dacă imaginile s-au publicat, dar eticheta nu s-a creat, scriptul vă dă comanda `git tag` potrivită.
+If the frontend image was published but the backend one was not, the script's message says what to do: delete the version from the frontend package (on the package page, under "Versions"), check that the backend does not have it either, then run again; or publish the next patch version. If the images were published but the tag was not created, the script gives you the right `git tag` command.
 
-## Reguli pentru cine pregătește o versiune
+## Rules for whoever prepares a release
 
-- **`deploy/Caddyfile`.** Caddy pornește cu `--resume`, deci păstrează configurația salvată la prima pornire. O schimbare în `Caddyfile` (rute, antete, filtrul de jurnal) nu ajunge pe serverele deja instalate, iar `update` nu o aplică. Regula: nicio schimbare în `Caddyfile` fără un pas care o aplică la actualizare. Până se rezolvă, această problemă rămâne deschisă.
-- **Fișierele clientului.** O actualizare din registry folosește fișierele Compose din folderul descărcat, nu pe cele ale versiunii noi. Spuneți clienților să descarce întâi eticheta noii versiuni, apoi să ruleze `update`. Dacă versiunea cerută diferă de cea din `deploy/release.env`, `update` afișează un avertisment și continuă.
-- **Arhitectură.** Imaginile sunt doar linux/amd64. Serverele arm64 folosesc instalarea din surse.
-- **Migrările lungi.** După o actualizare, aplicația are 180 de secunde ca să fie sănătoasă, altfel se revine automat. O migrare lungă poate depăși timpul; clientul poate mări `UPDATE_HEALTH_SECONDS`.
-- **Nume de biserică gol.** Vezi nota din `CHANGELOG.md`: o instalare veche cu numele bisericii gol nu mai emite documente.
+- **`deploy/Caddyfile`.** Caddy starts with `--resume`, so it keeps the configuration saved at first start. A change in `Caddyfile` (routes, headers, the log filter) does not reach servers that are already installed, and `update` does not apply it. The rule: no change in `Caddyfile` without a step that applies it on update. Until this is solved, the problem stays open.
+- **The client's files.** An update from the registry uses the Compose files from the downloaded folder, not those of the new version. Tell clients to download the new version's tag first, then run `update`. If the requested version differs from the one in `deploy/release.env`, `update` shows a warning and continues.
+- **Architecture.** The images are linux/amd64 only. arm64 servers use the install from source.
+- **Long migrations.** After an update, the app has 180 seconds to be healthy, otherwise it rolls back automatically. A long migration can exceed the time; the client can raise `UPDATE_HEALTH_SECONDS`.
+- **Empty church name.** See the note in `CHANGELOG.md`: an old installation with an empty church name no longer issues documents.
 
-## Chei de acces pentru clienți
+## Access keys for clients
 
-Imaginile stau într-un registry privat, deci fiecare client primește propria cheie de citire, nu una comună:
+The images live in a private registry, so each client gets their own read key, not a shared one:
 
-- un utilizator de registry pentru fiecare client, cu nume neutru (de exemplu `client-exemplu`, nu numele bisericii), cu drept doar de citire a celor două pachete;
-- cheia se dă clientului pe un canal separat de ghid și se scrie o singură dată, la instalare, de către client, în terminalul lui;
-- cheia unui client se revocă fără să afecteze ceilalți clienți;
-- evidența cheilor (cine are ce cheie, când a fost dată) se ține într-un loc privat, în afara depozitului. În depozit nu intră nicio cheie și niciun nume real de client.
+- one registry user per client, with a neutral name (for example `client-exemplu`, not the church's name), with read-only rights on the two packages;
+- the key is given to the client on a channel separate from the guide and is written only once, at installation, by the client, in their own terminal;
+- one client's key is revoked without affecting the other clients;
+- the record of keys (who has which key, when it was given) is kept in a private place, outside the repository. No key and no real client name goes into the repository.
 
-Instalarea folosește utilizatorul `church-client` dacă nu se dă altul prin `REGISTRY_USER`.
+The installation uses the user `church-client` if another one is not given through `REGISTRY_USER`.
