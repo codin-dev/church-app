@@ -28,10 +28,10 @@
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.138",
     "@ai-sdk/google": "^3.0.141",
-    "@ai-sdk/openai": "^3.0.136",
+    "@ai-sdk/openai": "^3.0.137",
     "@simplewebauthn/server": "^13.3.2",
     "@types/multer": "^2.0.0",
-    "ai": "^6.0.322",
+    "ai": "^6.0.323",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "csv-writer": "^1.6.0",
