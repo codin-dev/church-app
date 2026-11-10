@@ -39,6 +39,8 @@ RUN npm run build && rm -rf .next/cache
 # dependencies are not included in the final image.
 # ------------------------------------------------------------
 FROM node:24-alpine
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 LABEL org.opencontainers.image.description="Church management app: web frontend (Next.js)"
 
 # ------------------------------------------------------------

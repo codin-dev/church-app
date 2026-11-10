@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { pool } from '../config/database';
 import { INSTANCE_ID } from '../setup/instance';
 import { publicUrlConfig } from '../config/publicUrl';
+import { appVersion } from '../config/version';
 
 const router = Router();
 
@@ -12,6 +13,7 @@ const router = Router();
 router.get('/health', (_req: Request, res: Response) => {
   res.status(200).json({
     status: 'ok',
+    version: appVersion(),
     instanceId: INSTANCE_ID,
     // The address this process uses (the saved domain is read at start), so `manage.sh domain show` can tell a restart is due
     address: publicUrlConfig().frontendUrl,

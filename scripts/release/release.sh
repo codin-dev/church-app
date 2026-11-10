@@ -124,8 +124,8 @@ if [[ "$origin_url" =~ ^(https://|git@|ssh://git@)github\.com[:/]([A-Za-z0-9_.-]
   repo_name="${BASH_REMATCH[3]%.git}"
   labels+=(--label "org.opencontainers.image.source=https://github.com/${BASH_REMATCH[2]}/$repo_name")
 fi
-docker build --platform linux/amd64 "${labels[@]}" -t "$image_backend" "$work/src/backend" || die "Construirea imaginii backend a eșuat."
-docker build --platform linux/amd64 "${labels[@]}" -t "$image_frontend" "$work/src/frontend" || die "Construirea imaginii frontend a eșuat."
+docker build --platform linux/amd64 --build-arg "APP_VERSION=$version" "${labels[@]}" -t "$image_backend" "$work/src/backend" || die "Construirea imaginii backend a eșuat."
+docker build --platform linux/amd64 --build-arg "APP_VERSION=$version" "${labels[@]}" -t "$image_frontend" "$work/src/frontend" || die "Construirea imaginii frontend a eșuat."
 for image in "$image_backend" "$image_frontend"; do
   arch="$(docker image inspect --format '{{.Architecture}}' "$image")" || die "Nu pot inspecta imaginea $image."
   [ "$arch" = "amd64" ] || die "Imaginea $image nu este amd64 (este \"$arch\"). Serverele clienților sunt amd64. Nu public nimic."
