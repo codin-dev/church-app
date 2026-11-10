@@ -103,7 +103,7 @@ run_script() {
 start_db() { # name port
   docker rm -f "$1" >/dev/null 2>&1 || true
   docker run -d --name "$1" -e POSTGRES_USER="$DB_USER" -e POSTGRES_PASSWORD="$DB_PASSWORD" -e POSTGRES_DB="$DB_NAME" \
-    ${3:+-v "$3:/var/lib/postgresql/data"} -p "127.0.0.1:$2:5432" postgres:15-alpine >/dev/null
+    ${3:+-v "$3:/var/lib/postgresql/data"} -p "127.0.0.1:$2:5432" postgres:17-alpine >/dev/null
   for _ in $(seq 1 60); do docker exec "$1" pg_isready -U "$DB_USER" -d "$DB_NAME" >/dev/null 2>&1 && sleep 1 && return 0; sleep 1; done
   return 1
 }

@@ -12,7 +12,7 @@
 # repository, context set to the repository root of that folder) and keep everything else.
 services:
   postgres:
-    image: postgres:15-alpine
+    image: postgres:17-alpine
     environment:
       POSTGRES_USER: ${DB_USER:-church_user}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}

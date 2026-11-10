@@ -5,6 +5,10 @@ Every published version has a section titled `## [X.Y.Z] - date` with at least o
 
 Published images are linux/amd64 only. Servers with another architecture (arm64) install and update with `--from-source`.
 
+## [Unreleased]
+
+- Postgres 17. A test install on 15 is reinstalled or restored from a backup into a new install.
+
 ## [0.1.1] - 2026-11-06
 
 Installing or updating to it works exactly as for 0.1.0.

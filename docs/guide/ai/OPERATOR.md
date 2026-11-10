@@ -98,7 +98,7 @@ df -h
 | Scripts and state | `/opt/church-app/deploy` |
 | Compose project | `church-app` (from `CHURCH_PROJECT` in the environment of the script, default `church-app`; `compose.yml` also says `name: church-app`) |
 | Compose files | `compose.yml`; plus `compose.source.yml` for a `--from-source` install (through `COMPOSE_FILE` in `.env`) |
-| Services | `postgres` (postgres:15-alpine), `backend` (port 3000 inside), `frontend` (port 3001 inside), `caddy` (caddy:2.11-alpine, the only one publishing ports 80 and 443) |
+| Services | `postgres` (postgres:17-alpine), `backend` (port 3000 inside), `frontend` (port 3001 inside), `caddy` (caddy:2.11-alpine, the only one publishing ports 80 and 443) |
 | Containers | no fixed names; Compose names them `church-app-postgres-1`, `church-app-backend-1`, `church-app-frontend-1`, `church-app-caddy-1`. Scripts also start throwaway `church-app-backend-run-<id>` containers |
 | Volumes | `church-app_postgres_data` (database), `church-app_uploads` (uploaded files, `/app/uploads`), `church-app_backups` (archives, `/app/backups/install`), `church-app_caddy_data` (certificates), `church-app_caddy_config` (Caddy's saved config) |
 | Networks | `church-app_app`; `church-app_proxy_admin` (internal, only `backend` and `caddy`; Caddy's admin API answers there as `caddy-admin:2019`, never published) |

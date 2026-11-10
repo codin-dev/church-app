@@ -30,11 +30,11 @@ RUN npm run build
 # ------------------------------------------------------------
 # STAGE 2: matching PostgreSQL client tools
 # ------------------------------------------------------------
-# pg_dump and pg_restore must match the database's major version, the one named in docker-compose.prod.yml.
-# Alpine releases that ship postgresql15-client are older than the current node:24-alpine, so the two
+# pg_dump and pg_restore must match the database's major version, the one named in docker-compose.prod.yml (17).
+# Alpine releases that ship postgresql17-client are older than the current node:24-alpine, so the two
 # binaries and the libraries they link to (except musl itself) are taken from the database image.
 # ------------------------------------------------------------
-FROM postgres:15-alpine AS pgtools
+FROM postgres:17-alpine AS pgtools
 RUN mkdir -p /out/bin /out/lib \
     && for tool in pg_dump pg_restore; do \
          cp "/usr/local/bin/$tool" /out/bin/ \
