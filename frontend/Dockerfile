@@ -102,6 +102,9 @@ RUN addgroup -g 1001 -S appgroup \
     && adduser -u 1001 -S appuser -G appgroup -H -h /app \
     && chown -R appuser:appgroup /app
 
+# Starts the server with only the variables it needs (see the script for the list)
+COPY --chown=appuser:appgroup --chmod=755 docker-entrypoint.sh ./docker-entrypoint.sh
+
 # ------------------------------------------------------------
 # SECURITY: Switch to non-root user
 # ------------------------------------------------------------
@@ -123,7 +126,7 @@ EXPOSE 3001
 # dumb-init properly forwards signals and reaps zombie processes,
 # preventing resource leaks and ensuring graceful shutdowns.
 # ------------------------------------------------------------
-ENTRYPOINT ["/usr/bin/dumb-init", "--"]
+ENTRYPOINT ["/usr/bin/dumb-init", "--", "/app/docker-entrypoint.sh"]
 
 # Start the application
 CMD ["node", "node_modules/next/dist/bin/next", "start"]
