@@ -120,13 +120,14 @@ ENV PORT=3001
 EXPOSE 3001
 
 # ------------------------------------------------------------
-# SECURITY: Use dumb-init as PID 1
+# SECURITY: dumb-init is PID 1, started by the entrypoint script
+# inside a cleaned environment (the script execs it)
 # ------------------------------------------------------------
 # Node.js does not handle signals properly when running as PID 1.
 # dumb-init properly forwards signals and reaps zombie processes,
 # preventing resource leaks and ensuring graceful shutdowns.
 # ------------------------------------------------------------
-ENTRYPOINT ["/usr/bin/dumb-init", "--", "/app/docker-entrypoint.sh"]
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
 
 # Start the application
 CMD ["node", "node_modules/next/dist/bin/next", "start"]
