@@ -34,8 +34,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: docker/setup-buildx-action@v3
-
       - name: Write the private list of forbidden terms
         env:
           FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}

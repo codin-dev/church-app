@@ -166,5 +166,6 @@ test('the workflows are named for their architecture', () => {
   assert.match(arm, /runs-on: ubuntu-24\.04-arm/);
   assert.match(arm, /if: github\.ref == 'refs\/heads\/main'/);
   assert.match(arm, /group: release$/m);
-  assert.match(arm, /docker\/setup-buildx-action@v\d+/);
+  // setup-buildx-action would make a docker-container builder current and `docker build` would stop loading images
+  assert.doesNotMatch(arm, /setup-buildx-action/);
 });
