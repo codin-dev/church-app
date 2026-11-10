@@ -150,3 +150,89 @@ sudo tar -tzf /root/restore-download/<archive-name> | head -n 5
 ```
 
 The size must not be 0 and the listing must show `database.dump`. Remove `/root/rclone-s3.env` even when a step failed. If rclone's error lines appear, summarise them; do not repeat them word for word. Another way, without rclone: the human downloads the archive from the provider's web console to their computer and copies it with `scp`.
+
+## Coolify backups and restore
+
+People guides: [deploy/COOLIFY.md](../../../deploy/COOLIFY.md) section 10 and [coolify-restore-by-hand.md](../coolify-restore-by-hand.md). On Coolify `manage.sh backup` and `manage.sh restore` do not exist (no `deploy/.env`); Coolify makes the copies and sends them to S3. Its copies hold **no secrets**: those are in the recovery kit, which the human keeps off the server. Coolify's screens below are written as designed, not checked on a real Coolify yet.
+
+### Coolify: S3 storage
+
+Any S3-compatible provider. The guide's example is Backblaze B2: a **Private** bucket; its endpoint `s3.<region>.backblazeb2.com` (the region is the middle part, for example `eu-central-003`); Lifecycle Settings „Keep only the last version of the file” (otherwise deleted copies stay as hidden versions and are billed); an Application Key limited to that bucket, Read and Write (keyID = access key, applicationKey = secret key, shown once). In Coolify, S3 Storages, a new storage: endpoint with `https://`, bucket, region, access key, secret key; Coolify checks the connection when it is saved. The human types the keys; tell them to write the S3 details in the kit's last section („Date S3 (completați de mână)”).
+
+### Coolify: scheduled backups
+
+- **Database backup** of the `postgres` service of the resource (its Backups): daily, S3 enabled with that storage, a retention (for example 14). „Backup Now” once; success shows in the list and a new file in the bucket.
+- **Storage backup** of the volume Coolify lists as `Backend: uploads`: daily or weekly, same storage, run once.
+- The `backups` volume holds only the wizard's test copy (`chapp-backup-*`, with secrets); it is not part of Coolify's schedule and not needed for a restore.
+- Before an update: „Backup Now” on both ([update-rollback.md](update-rollback.md#coolify-update-and-rollback)).
+
+### Coolify: restore on the same server
+
+Data deleted or damaged, same server, same Coolify. Ask the human first: everything saved after the chosen copy is lost. The human restores the chosen copy of `postgres` from its Backups list, then the chosen copy of `Backend: uploads`, then presses Restart. Check: sign-in, a few records, a file. If this Coolify version offers no restore for one of them, use [putting a copy back by hand](#coolify-putting-a-copy-back-by-hand) with the file downloaded from the bucket.
+
+### Coolify: restore on a new server
+
+The old server is lost; the kit and the bucket remain.
+
+1. The human gets the release archive and runs the bootstrap ([install.md](install.md#coolify-install)); the DNS records move to the new IPv4.
+2. Paste the file, set both domains and „Keep prefixes”, Save. **Do not deploy yet.**
+3. The human replaces, in Environment Variables, the values with the kit's:
+
+   | Kit line | Coolify variable |
+   | --- | --- |
+   | `DB_PASSWORD` | `SERVICE_PASSWORD_64_DBPASSWORD` |
+   | `JWT_SECRET` | `SERVICE_HEX_64_JWTSECRET` |
+   | `JWT_REFRESH_SECRET` | `SERVICE_HEX_64_JWTREFRESH` |
+   | `EMAIL_SETTINGS_ENCRYPTION_KEY` | `SERVICE_HEX_64_EMAILKEY` |
+   | `PUBLIC_CERTIFICATE_VERIFICATION_SECRET` | `SERVICE_HEX_64_CERTSECRET` |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | the same names |
+   | `APP_VERSION` | `APP_VERSION` (the version the copy was made with, or newer) |
+   | `JWT_ACCESS_EXPIRY`, `JWT_REFRESH_EXPIRY` | the same names, only when they differ from `15m` and `7d` |
+
+   `DB_USER` is fixed in the file (`church_user`). `WEBAUTHN_RP_ID` is not in the kit: when the old install had it set (a migration), set it again. **Quotes:** a kit value with characters outside `A-Z a-z 0-9 _ @ % + = : , . / -` is written between single quotes, and a quote inside it as `\'`. The human pastes only what is between the outer quotes, with `\'` written as `'`. Values Coolify generated are plain letters, digits or hex and have no quotes.
+4. Deploy. The database is empty and the log shows a setup code: the human does not open `/setup`.
+5. Put the copies back by hand (next section), downloading them from the bucket.
+6. Add the S3 storage and both schedules again (a new Coolify does not know the old ones); the human downloads a new kit.
+
+### Coolify: putting a copy back by hand
+
+Used for a restore on a new server and for a migration ([migrate-existing.md](migrate-existing.md)). Ask the human before step 3 (it stops the app) and before step 4 (it replaces the database). Container and volume names, as designed (to be confirmed on a real Coolify: `<service>-<resource id>` and `<resource id>_<volume>`):
+
+```
+sudo docker ps --format '{{.Names}}' | grep -E '^(postgres|backend|frontend)-'
+sudo docker volume ls --format '{{.Name}}' | grep -E '_uploads$'
+```
+
+`PG`, `API`, `WEB` are the three containers with the same id, `VOLUME` the `<id>_uploads` volume. When more than one resource matches, ask the human which one is the new app.
+
+1. **Download from the bucket** (skip for a migration: the copies are already in `/root/restore-download`). The keys go in a mode 600 env file the human fills and that is deleted right after, as in [Archive from S3](#archive-from-s3), with `RCLONE_CONFIG_S3_REGION=<region>` too (B2 needs it). List with `lsf -R --files-only s3:<bucket>`, then:
+
+   ```
+   sudo install -d -m 700 /root/restore-download
+   sudo docker run --rm --env-file /root/rclone-s3.env -v /root/restore-download:/data rclone/rclone:1.68.2 copyto s3:<bucket>/<database-copy> /data/database.dump
+   sudo docker run --rm --env-file /root/rclone-s3.env -v /root/restore-download:/data rclone/rclone:1.68.2 copyto s3:<bucket>/<files-copy> /data/uploads.tar.gz
+   sudo rm -f /root/rclone-s3.env
+   sudo ls -l /root/restore-download
+   ```
+
+   The human picks the newest database copy and the newest copy of `Backend: uploads` from the list (Coolify's own file names; not checked yet).
+2. **Check the database copy**: `sudo docker exec -i PG pg_restore --list < /root/restore-download/database.dump > /dev/null && echo "copy ok"`. No `copy ok` (for example „input file appears to be a text format dump”): stop and ask; nothing was changed.
+3. **Stop** the app, the database keeps running: `sudo docker stop WEB API`.
+4. **Database**, rebuilt in one transaction (an error leaves the old data as it was):
+
+   ```
+   sudo docker exec -i -e PGOPTIONS="-c client_min_messages=warning" PG sh -c 'set -e
+   sql="$({ printf "%s\n" "DROP SCHEMA IF EXISTS public CASCADE;" "CREATE SCHEMA public AUTHORIZATION pg_database_owner;" "GRANT USAGE ON SCHEMA public TO PUBLIC;"; pg_restore --clean --if-exists --no-owner -f -; })"
+   printf "%s\n" "$sql" | psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -q -v ON_ERROR_STOP=1 --single-transaction > /dev/null' < /root/restore-download/database.dump
+   ```
+
+   Silent on success. Any output is an error: stop and ask.
+5. **Files**: `sudo tar -tzf /root/restore-download/uploads.tar.gz | head -n 5` must show the app's folders (`branding/`, `certificates/`, …, possibly after `./`). When every name starts with one more folder, add `--strip-components=1` after `tar -xzf /from/uploads.tar.gz` below. The current files move to `.before-restore-<epoch>`; nothing is deleted:
+
+   ```
+   sudo docker run --rm -v VOLUME:/uploads -v /root/restore-download:/from:ro alpine:3.22 sh -c 'set -e; d=/uploads/.before-restore-$(date +%s); mkdir "$d"
+   for e in /uploads/* /uploads/.[!.]*; do [ -e "$e" ] || continue; case "$e" in /uploads/.before-restore*) continue ;; esac; mv "$e" "$d"/; done
+   tar -xzf /from/uploads.tar.gz -C /uploads'
+   ```
+6. **Start**: the human presses Restart in Coolify. The backend's start-up gives `/app/uploads` to the app user (uid 1001) and runs the migrations: the log shows „✅ Migrations completed successfully”, and no „Cod de configurare” line (an administrator exists). „❌ Migration failed”: the copy is newer than `APP_VERSION`; set the newer version and Redeploy.
+7. **Check** with the human: sign-in with an existing account, records, a logo or a document, a test e-mail from Setări (the saved e-mail password decrypts only with the old `SERVICE_HEX_64_EMAILKEY`). Then, after the human's yes: `sudo rm -rf /root/restore-download` (it holds the church's data). The `.before-restore-*` folder is removed only on the human's decision.

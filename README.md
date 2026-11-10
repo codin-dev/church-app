@@ -25,7 +25,7 @@ The complete guide is in [docs/guide/README.md](docs/guide/README.md). There you
 - updating and rolling back to the previous version;
 - solutions for common problems.
 
-Installing from Coolify is described in [deploy/COOLIFY.md](deploy/COOLIFY.md).
+Installing on Coolify, the main way, is described in [deploy/COOLIFY.md](deploy/COOLIFY.md); moving an install of the previous layout in [docs/guide/migrate-existing.md](docs/guide/migrate-existing.md).
 
 If you work with an AI assistant, give it [docs/guide/ai/OPERATOR.md](docs/guide/ai/OPERATOR.md): it is the complete reference.
 

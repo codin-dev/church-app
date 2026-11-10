@@ -20,6 +20,7 @@ const ALLOWED_DOMAINS = [
   'api.ipify.org',
   'docker.com',
   'docs.docker.com',
+  'backblazeb2.com', // the S3 endpoints of the backup example, s3.<region>.backblazeb2.com
 ];
 // IPv4 addresses allowed in the guides: the documentation range 203.0.113.0/24 plus local placeholders.
 const ALLOWED_IPV4_PREFIXES = ['203.0.113.'];
@@ -29,6 +30,14 @@ const GUIDES = ['install-hetzner', 'install-any-server', 'update-rollback', 'bac
   .map((name) => join(guideDir, `${name}.md`));
 const aiDir = join(guideDir, 'ai');
 const OPERATOR = join(aiDir, 'OPERATOR.md');
+// The Coolify path: the people guide lives next to the compose file, its parts and the migration in docs/guide
+const COOLIFY_GUIDE = join(root, 'deploy', 'COOLIFY.md');
+const COOLIFY_GUIDES = [
+  COOLIFY_GUIDE,
+  join(guideDir, 'coolify-restore-by-hand.md'),
+  join(guideDir, 'migrate-existing.md'),
+  join(aiDir, 'migrate-existing.md'),
+];
 
 // Variables the AI reference must name even though .env.example does not list them
 const EXTRA_VARIABLES = [
@@ -58,7 +67,16 @@ function operatorText() {
 }
 
 function allGuideFiles() {
-  return [...new Set([...markdownFiles(guideDir), ...GUIDES, OPERATOR])];
+  return [...new Set([...markdownFiles(guideDir), ...GUIDES, OPERATOR, ...COOLIFY_GUIDES])];
+}
+
+// Every variable compose.coolify.yml reads (${NAME...}) plus the routing keys Coolify reads (SERVICE_URL_<NAME>_<PORT>)
+function coolifyVariables() {
+  const text = readFileSync(join(root, 'deploy', 'compose.coolify.yml'), 'utf8');
+  return [...new Set([
+    ...[...text.matchAll(/\$\{([A-Z_][A-Z0-9_]*)/g)].map((m) => m[1]),
+    ...[...text.matchAll(/^\s+(SERVICE_URL_[A-Z0-9_]+):/gm)].map((m) => m[1]),
+  ])];
 }
 
 // Reads the COMMANDS array of manage.sh: [{ name, words, flags }]
@@ -247,7 +265,7 @@ test('OPERATOR.md links every other file of the AI reference', () => {
 });
 
 test('every relative link in the guides resolves', () => {
-  const files = [...allGuideFiles().filter(existsSync), join(root, 'README.md'), join(root, 'deploy', 'COOLIFY.md')];
+  const files = [...allGuideFiles().filter(existsSync), join(root, 'README.md')];
   read(join(guideDir, 'README.md'));
   const broken = [];
   let checked = 0;
@@ -295,4 +313,65 @@ test('guides use only reserved example names', () => {
     }
   }
   assert.deepEqual(problems, []);
+});
+
+test('the Coolify guides exist and the guide index links them', () => {
+  for (const file of COOLIFY_GUIDES) read(file);
+  const index = relativeLinks(read(join(guideDir, 'README.md'))).map((t) => resolve(guideDir, t.split('#')[0]));
+  for (const file of COOLIFY_GUIDES.filter((f) => dirname(f) !== aiDir)) {
+    assert.ok(index.includes(file), `docs/guide/README.md does not link ${relative(root, file)}`);
+  }
+});
+
+test('every variable of compose.coolify.yml is in the AI reference', () => {
+  const operator = operatorText();
+  const names = coolifyVariables();
+  assert.ok(names.includes('SERVICE_HEX_64_EMAILKEY') && names.includes('SERVICE_URL_BACKEND_3000'), 'compose.coolify.yml variables not found');
+  for (const name of names) assert.ok(includesWord(operator, name), `the AI reference (docs/guide/ai/) does not mention ${name}`);
+});
+
+test('the people guides map every Coolify secret to its name in the kit', () => {
+  const secrets = coolifyVariables().filter((n) => /^SERVICE_(PASSWORD|HEX)_/.test(n));
+  assert.equal(secrets.length, 5);
+  for (const file of [COOLIFY_GUIDE, join(guideDir, 'migrate-existing.md')]) {
+    const text = read(file);
+    for (const name of [...secrets, 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY']) {
+      assert.ok(includesWord(text, name), `${relative(root, file)} does not name ${name}`);
+    }
+  }
+});
+
+test('no guide describes the removed Raw-mode Coolify path', () => {
+  for (const file of [...allGuideFiles().filter(existsSync), join(root, 'README.md')]) {
+    const text = readFileSync(file, 'utf8');
+    assert.doesNotMatch(text, /APP_DOMAIN must be|domain is (the )?`?APP_DOMAIN|\bROUTER_NAME\b|Raw mode|deploy file as-is/, `${relative(root, file)} still describes the Raw-mode path`);
+  }
+});
+
+// Messages the Coolify guides quote, and the file that prints each one: the quote must stay word for word
+const QUOTED_MESSAGES = [
+  ['Cod de configurare (valabil până la următoarea pornire)', 'backend/src/index.ts'],
+  ['Coolify a tăiat prefixul', 'backend/src/middleware/restorePrefix.ts'],
+  ['În Coolify, la Backend, alegeți „Path prefixes: Keep prefixes”.', 'backend/src/middleware/restorePrefix.ts'],
+  ['EMAIL_SETTINGS_ENCRYPTION_KEY trebuie să aibă exact 64 de caractere hexazecimale.', 'backend/src/config/startupChecks.ts'],
+  ['Coolify nu a dat adresa site-ului: serviciul Frontend nu are domeniu.', 'backend/src/config/publicUrl.ts'],
+  ['Adresa site-ului primită de la Coolify are port: ', 'backend/src/config/publicUrl.ts'],
+  ['Adresa site-ului primită de la Coolify nu este validă: ', 'backend/src/config/publicUrl.ts'],
+  ['Descarcă kitul de recuperare', 'frontend/src/components/settings/RecoveryKitCard.tsx'],
+  ['Descărcați kitul de recuperare și păstrați-l în afara serverului.', 'frontend/src/components/settings/RecoveryKitBanner.tsx'],
+  ['Contul de administrator Coolify există.', 'deploy/coolify-bootstrap.sh'],
+  ['Serverul are acces la imaginile aplicației (', 'deploy/coolify-bootstrap.sh'],
+  ['Pașii următori, în ordine:', 'deploy/coolify-bootstrap.sh'],
+  ['ATENȚIE: Coolify nu are încă un cont de administrator, ', 'deploy/coolify-bootstrap.sh'],
+  ['Nu găsesc un terminal pentru întrebări. Rulați comanda direct în fereastra conexiunii la server.', 'deploy/coolify-bootstrap.sh'],
+  ['Coolify este deja instalat pe acest server; nu îl instalez din nou și nu creez alt cont.', 'deploy/coolify-bootstrap.sh'],
+  ['✅ Migrations completed successfully', 'backend/docker-entrypoint.sh'],
+];
+
+test('the Coolify guides quote the messages word for word', () => {
+  const guides = COOLIFY_GUIDES.map(read).join('\n') + operatorText();
+  for (const [message, source] of QUOTED_MESSAGES) {
+    assert.ok(read(join(root, source)).includes(message), `${source} no longer prints: ${message}`);
+    assert.ok(guides.includes(message), `no Coolify guide quotes: ${message}`);
+  }
 });

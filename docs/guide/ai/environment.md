@@ -4,16 +4,30 @@ Part of the [operator reference](OPERATOR.md). Read its safety rules first.
 
 ## Coolify
 
-An install from Coolify uses `deploy/compose.coolify.yml` and the people guide [deploy/COOLIFY.md](../../../deploy/COOLIFY.md). **None of `install.sh`, `manage.sh`, `update.sh`, `restore.sh` is used there**: they start their own Caddy and work on `deploy/.env`. On a Coolify server `manage.sh domain show` answers „Acest server nu folosește serverul web inclus (Caddy), deci domeniul se gestionează în Coolify (sau în proxy-ul pe care îl folosiți), nu cu această comandă.”
+An install from Coolify uses `deploy/compose.coolify.yml`, pasted as a „Docker Compose Empty” resource (people guide [deploy/COOLIFY.md](../../../deploy/COOLIFY.md); steps in [install.md](install.md#coolify-install)). **None of `install.sh`, `manage.sh`, `update.sh`, `restore.sh` is used there**: they start their own Caddy and work on `deploy/.env`, which does not exist on Coolify. On such a server `manage.sh domain show` answers „Acest server nu folosește serverul web inclus (Caddy), deci domeniul se gestionează în Coolify (sau în proxy-ul pe care îl folosiți), nu cu această comandă.”
 
-What differs, as COOLIFY.md describes it:
+The file is not copied from the repository: `bash deploy/coolify-compose.sh` (or `coolify-bootstrap.sh --print-compose`) prints it with the registry and the release version from `release.env` filled in. Every variable of the resource reaches every container; the frontend image keeps only what it needs before Next.js starts, so it never sees the secrets. Postgres is `postgres:17-alpine`, with user `church_user` and database `church_db` fixed in the file.
 
-- Deployed as a Coolify Application from a Git repository, Docker Compose build pack, Raw mode („deploy file as-is”); the proxy is Traefik; the services' „Domains” field stays empty (routing comes from the labels).
-- Every `${NAME:?}` variable is added by hand in Coolify: `REGISTRY`, `APP_VERSION`, `APP_DOMAIN`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `EMAIL_SETTINGS_ENCRYPTION_KEY`, `PUBLIC_CERTIFICATE_VERIFICATION_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`. Optional: `ROUTER_NAME` (default `church`; unique per Coolify, no dots), `DB_USER`, `DB_NAME`, `DB_HOST` (default `<ROUTER_NAME>-db`), `BACKUP_KEEP`, `NOTIFICATION_PROVIDER`, the rate limits. The human generates and pastes the secrets; you never see them.
-- The address is `https://` + `APP_DOMAIN` (a bare host name: no scheme, path or port); the wizard has no „Adresa” step. A port (for example `app.exemplu.ro:8443`) stops the backend at start with „APP_DOMAIN must be a bare host name, without a port: …” followed by a Romanian explanation, because Traefik's `Host()` rule never matches a port. The refusal applies only with `DEPLOY_PLATFORM=coolify`, which `compose.coolify.yml` sets itself (never add or remove it); an install with its own Caddy keeps `:<HTTP_PORT>` in `PUBLIC_URL`, and a proxy managed by hand may use a port. A new setup code appears in the backend log at every start until the administrator exists (a restart replaces the old one); the human types it in the page instead of opening a `?code=` link.
-- Backups: `su-exec appuser node dist/scripts/backup-run.js` in the backend container (`--pre-update` before an update). No S3 upload, no `manage.sh backup`. Update: change `APP_VERSION` and redeploy. Rollback and restore are manual (COOLIFY.md sections 7 and 8); ask the human before each step.
+### Coolify variables
 
-All of this is not proven yet on a real Coolify. Follow COOLIFY.md step by step with the human and do not improvise.
+Coolify's magic variables are generated on the first deploy, kept across redeploys and shown (and editable) in the resource's Environment Variables. The human reads and edits them there; you never ask for their values.
+
+| In Coolify | Reaches the backend as | Change after the first deploy |
+| --- | --- | --- |
+| `SERVICE_PASSWORD_64_DBPASSWORD` (64 letters and digits) | `DB_PASSWORD`, and Postgres's `POSTGRES_PASSWORD` | Never: the database volume was created with it and would not open |
+| `SERVICE_HEX_64_JWTSECRET`, `SERVICE_HEX_64_JWTREFRESH` | `JWT_SECRET`, `JWT_REFRESH_SECRET` | Signs everyone out. Ask |
+| `SERVICE_HEX_64_EMAILKEY` (exactly 64 hex characters) | `EMAIL_SETTINGS_ENCRYPTION_KEY` | Never: saved e-mail passwords and the stored push key pair become unreadable. A value that is not 64 hex characters stops the backend at start („EMAIL_SETTINGS_ENCRYPTION_KEY trebuie să aibă exact 64 de caractere hexazecimale.”) |
+| `SERVICE_HEX_64_CERTSECRET` | `PUBLIC_CERTIFICATE_VERIFICATION_SECRET` | Never: issued documents stop verifying |
+| `SERVICE_URL_FRONTEND` (from the Frontend's domain) | `PUBLIC_URL` | Through the Frontend's domain only. On Coolify (`DEPLOY_PLATFORM: coolify`, set in the file; never add or remove it) a missing domain, a port or a path stops the backend with „Coolify nu a dat adresa site-ului: …”, „Adresa site-ului primită de la Coolify are port: …” or „Adresa site-ului primită de la Coolify nu este validă: …”, each followed by „În Coolify, la serviciul Frontend, scrieți domeniul ca https://<domeniu>, fără port și fără cale (de exemplu https://biserica.exemplu.ro), iar la serviciul Backend https://<domeniu>/api/v1. Apoi apăsați Redeploy.” |
+| `SERVICE_URL_BACKEND_3000`, `SERVICE_URL_FRONTEND_3001` | routing only (`/api/v1` to port 3000, the rest to 3001) | Do not edit; the domains are set in each service's „Domains” |
+| `APP_VERSION` (default: the release the file was printed for) | `APP_VERSION`, and the image tag of both services | Yes: this is the update and the rollback ([update-rollback.md](update-rollback.md#coolify-update-and-rollback)) |
+| `WEBAUTHN_RP_ID` (default empty: the host of the address) | `WEBAUTHN_RP_ID` | Only for a migration, before the first deploy ([migrate-existing.md](migrate-existing.md)); otherwise passkeys stop matching |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (default empty) | the same | Empty: the backend makes a pair on its first start and keeps it in the database, encrypted with the e-mail key. Both set: they win (a migration or a restore keeps the old pair). Only one set: both are ignored with a warning |
+| `BACKUP_KEEP`, `JWT_ACCESS_EXPIRY`, `JWT_REFRESH_EXPIRY`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX_REQUESTS`, `PUBLIC_CERTIFICATE_OTP_RATE_LIMIT_PER_HOUR`, `NOTIFICATION_PROVIDER` | the same | Yes (defaults `7`, `15m`, `7d`, `900000`, `1000`, `200`, `console`), then Redeploy |
+
+Fixed in the file (do not add them as variables): `NODE_ENV`, `DEPLOY_PLATFORM`, `PORT`, `API_PREFIX`, `DB_HOST` (`postgres`, the service on the resource's own network), `DB_PORT`, `DB_USER`, `DB_NAME`, `BACKUP_DIR`, `INTERNAL_API_URL` (frontend). There is no `APP_DOMAIN`, `REGISTRY` or `CADDY_ADMIN_URL` on Coolify.
+
+The recovery kit uses the backend's names (`DB_PASSWORD`, `JWT_SECRET`, …); [backup-restore.md](backup-restore.md#coolify-restore-on-a-new-server) maps them to the names above.
 
 ## Environment variables
 

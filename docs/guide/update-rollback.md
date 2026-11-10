@@ -1,6 +1,6 @@
 # Update and rollback
 
-A guide for the developer who administers the server. It assumes an installation done following [Install on a Hetzner server](install-hetzner.md) or [Install on any other server](install-any-server.md): the code in `/opt/church-app`, the `manage.sh` commands run from `/opt/church-app/deploy`. The quoted messages are the ones the scripts print (in Romanian, with an English explanation next to them).
+A guide for the developer who administers the server. It assumes an installation done following [Install on a Hetzner server](install-hetzner.md) or [Install on any other server](install-any-server.md): the code in `/opt/church-app`, the `manage.sh` commands run from `/opt/church-app/deploy`. The quoted messages are the ones the scripts print (in Romanian, with an English explanation next to them). On Coolify none of this applies: see [deploy/COOLIFY.md](../../deploy/COOLIFY.md), section 11.
 
 The guide assumes **a single installation per server**, the supported setup. The Compose project name is `church-app` (the `CHURCH_PROJECT` variable can change it, but do not use it to keep two installations on the same server). The commands below use `-p church-app`; only Docker volumes and networks carry the project name (for example `church-app_backups`), images do not.
 
