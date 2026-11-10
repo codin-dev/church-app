@@ -60,6 +60,7 @@ import { createSetupRouter } from './setup/setup.routes';
 import { loadVapidKeys } from './services/vapidKeys';
 import { loadSavedDomain } from './setup/DomainService';
 import { recoverPendingProxy } from './setup/proxyRecovery';
+import { createRecoveryKitRouter } from './routes/recoveryKit.routes';
 import { warnIfUploadsOverEmptyDatabase } from './setup/uploadsOverEmptyDatabase';
 
 const logger = new Logger('Server');
@@ -140,6 +141,7 @@ app.use(`${config.server.apiPrefix}/auth`, authLimiter, authRoutes);
 // authLimiter, not only apiLimiter: that one skips requests with an Authorization header
 app.use(`${config.server.apiPrefix}/setup`, createSetupRouter(setupService, authLimiter));
 app.use(`${config.server.apiPrefix}/account-claim`, authLimiter, accountClaimRoutes);
+app.use(`${config.server.apiPrefix}/recovery-kit`, createRecoveryKitRouter(authLimiter));
 
 // Modules a church switched off answer 403 on every route, public ones included
 mountModuleGates(app);

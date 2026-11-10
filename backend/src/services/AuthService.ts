@@ -375,6 +375,12 @@ export class AuthService {
     );
   }
 
+  /** Whether `password` is the account's current password (re-entered before a sensitive action) */
+  async passwordMatches(userId: number, password: string): Promise<boolean> {
+    const user = await this.userRepository.findById(userId);
+    return Boolean(user && await bcrypt.compare(password, user.password));
+  }
+
   async changePassword(
     userId: number,
     oldPassword: string,

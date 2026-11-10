@@ -71,6 +71,9 @@ export function trimSecrets<T extends Record<string, string | undefined>>(settin
 /** Internal: never sent to a browser and never written through PUT /settings */
 export const PENDING_PROXY_KEY = 'proxy_restore_pending';
 
+/** Internal: a hash of the secrets in the last recovery kit downloaded; never sent to a browser */
+export const RECOVERY_KIT_FINGERPRINT_KEY = 'recovery_kit_fingerprint';
+
 /** Written only by the server: the dedicated endpoints for signatories and the logo. */
 export const SERVER_MANAGED_SETTING_KEYS = [
   'senior_pastor_member_id',
@@ -78,6 +81,7 @@ export const SERVER_MANAGED_SETTING_KEYS = [
   'church_logo_version',
   PENDING_PROXY_KEY, // the proxy config to put back if a restart interrupts the domain step
   'public_domain', // written by the setup wizard's domain step only
+  RECOVERY_KIT_FINGERPRINT_KEY, // written when an admin downloads the recovery kit
 ] as const;
 
 const MAX_VALUE_LENGTH = 2000;

@@ -52,7 +52,8 @@ export interface UserListItemDto {
 export type AuditAction =
   | 'role_assigned' | 'role_revoked' | 'role_created' | 'role_updated' | 'role_deleted'
   | 'role_permissions_changed' | 'user_invited' | 'user_deactivated' | 'user_reactivated'
-  | 'user_sessions_revoked' | 'password_reset_sent' | 'user_member_linked' | 'account_created' | 'user_email_changed';
+  | 'user_sessions_revoked' | 'password_reset_sent' | 'user_member_linked' | 'account_created' | 'user_email_changed'
+  | 'recovery_kit_downloaded';
 
 export interface UserDetailDto extends UserListItemDto {
   hasPasskey: boolean;
