@@ -79,6 +79,8 @@ function sandbox() {
     BOOTSTRAP_IP_LOOKUP_URL: 'https://ip.example.test',
     COOLIFY_INSTALL_URL: join(root, 'installer.sh'),
     COOLIFY_ENV_FILE: join(root, 'coolify', '.env'),
+    COOLIFY_ACCOUNT_WAIT_SECONDS: '1',
+    WAIT_STEP_SECONDS: '1',
   };
   const run = ({ answers = [NAME, EMAIL, PASSWORD, PASSWORD, KEY], args = [], env = {} } = {}) => {
     writeFileSync(join(root, 'answers'), answers.map(line => `${line}\n`).join(''));
@@ -104,8 +106,9 @@ function withSandbox(body) {
   try { body(box); } finally { box.cleanup(); }
 }
 
+// Asking whether Coolify runs changes nothing; any other docker call does
 const nothingRan = box => {
-  assert.deepEqual(box.lines('docker.log'), []);
+  assert.deepEqual(box.lines('docker.log').filter(line => line !== 'inspect -f {{.State.Running}} coolify'), []);
   assert.deepEqual(box.lines('installer.log'), []);
   assert.deepEqual(box.lines('ufw.log'), []);
 };
@@ -159,14 +162,14 @@ test('a fresh server: Coolify gets the account in its environment only, the key 
   assert.ok(box.lines('curl.log').includes(`-fsSL ${join(box.root, 'installer.sh')}`), 'the installer is fetched with curl -fsSL');
 }));
 
-test('questions come before the installer, the key after it; the firewall opens 22, 80, 443 and 8000', () => withSandbox(box => {
+test('questions come before the installer, the key after it; the firewall opens 22, 80, 443, 8000, 6001 and 6002', () => withSandbox(box => {
   const r = box.run();
   assert.equal(r.status, 0, r.out);
   const order = ['Numele dumneavoastră', 'Parola', 'Instalez Coolify', 'Cheia de acces', 'Am deschis în firewall'].map(text => r.seen.indexOf(text));
   assert.ok(order.every(i => i >= 0), r.seen);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'steps out of order');
-  assert.deepEqual(box.lines('ufw.log'), ['status', 'allow 22/tcp', 'allow 80/tcp', 'allow 443/tcp', 'allow 8000/tcp']);
-  assert.match(r.out, /porturile 22, 80, 443, 8000/);
+  assert.deepEqual(box.lines('ufw.log'), ['status', 'allow 22/tcp', 'allow 80/tcp', 'allow 443/tcp', 'allow 8000/tcp', 'allow 6001/tcp', 'allow 6002/tcp']);
+  assert.match(r.out, /porturile 22, 80, 443, 8000, 6001, 6002/);
 }));
 
 test('prints the filled compose file and the next steps with the Coolify address', () => withSandbox(box => {
@@ -207,10 +210,10 @@ test('three wrong passwords stop before installing anything', () => withSandbox(
   nothingRan(box);
 }));
 
-test('Coolify already installed: no account questions, no installer, still login, firewall, compose and steps', () => withSandbox(box => {
+test('Coolify already running: no account questions, no installer, still login, firewall, compose and steps', () => withSandbox(box => {
   mkdirSync(join(box.root, 'coolify'));
   writeFileSync(join(box.root, 'coolify', '.env'), 'APP_ID=x\n');
-  const r = box.run({ answers: [KEY] });
+  const r = box.run({ answers: [KEY], env: { FAKE_COOLIFY_RUNNING: '1' } });
   assert.equal(r.status, 0, r.out);
   assert.match(r.out, /Coolify este deja instalat/);
   assert.doesNotMatch(r.out, /Numele dumneavoastră|Parola/);
@@ -244,7 +247,7 @@ test('ufw not active: no rule is added and the ports to open elsewhere are named
   const r = box.run({ env: { FAKE_UFW_ACTIVE: '' } });
   assert.equal(r.status, 0, r.out);
   assert.deepEqual(box.lines('ufw.log'), ['status']);
-  assert.match(r.out, /ufw\) nu este pornit[\s\S]*22, 80, 443, 8000/);
+  assert.match(r.out, /ufw\) nu este pornit[\s\S]*22, 80, 443, 8000, 6001, 6002/);
 }));
 
 test('a refused key and a failed installer stop with a Romanian message', () => withSandbox(box => {
@@ -262,4 +265,49 @@ test('without a public address the steps keep a placeholder in place of the IP',
   const r = box.run({ env: { FAKE_IP: '' } });
   assert.equal(r.status, 0, r.out);
   assert.match(r.stdout, /http:\/\/<adresa-IP-a-serverului>:8000/);
+}));
+
+test('a name with diacritics or under 3 characters is refused with a hint, then a plain one is accepted', () => withSandbox(box => {
+  const r = box.run({ answers: ['Ștefan Țurcanu', 'Al', 'Stefan Turcanu', EMAIL, PASSWORD, PASSWORD, KEY] });
+  assert.equal(r.status, 0, r.out);
+  assert.equal(r.out.match(/doar litere fără diacritice/g).length, 2);
+  assert.match(box.read('installer-env'), /^ROOT_USERNAME=Stefan Turcanu$/m);
+}));
+
+test('no Coolify account after the install: says so in Romanian, opens the firewall, stops before the compose', () => withSandbox(box => {
+  const r = box.run({ env: { FAKE_COOLIFY_USERS: '0' } });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.stderr, /Coolify nu are încă un cont de administrator/);
+  assert.match(r.stderr, /listele de parole furate/);
+  assert.match(r.stderr, /domeniul adresei de e-mail nu există/);
+  assert.match(r.stderr, /Deschideți ACUM în browser http:\/\/203\.0\.113\.9:8000 și creați contul/);
+  assert.match(r.stderr, /rulați din nou: sudo bash .*coolify-bootstrap\.sh/);
+  assert.equal(r.out.includes(PASSWORD), false);
+  assert.ok(box.lines('ufw.log').includes('allow 8000/tcp'), 'the person must be able to reach the page now');
+  assert.doesNotMatch(r.stdout, /church-app-backend/);
+  assert.doesNotMatch(r.out, /contul Coolify creat acum/);
+  assert.deepEqual(box.lines('docker.log').filter(line => line.startsWith('login')), [], 'no key is asked after a missing account');
+}));
+
+test('the account check asks Coolify\'s database for its users', () => withSandbox(box => {
+  const r = box.run();
+  assert.equal(r.status, 0, r.out);
+  assert.ok(box.lines('docker.log').includes('exec coolify-db psql -U coolify -d coolify -tAc select count(*) from users'), box.read('docker.log'));
+  assert.match(r.out, /Contul de administrator Coolify există/);
+}));
+
+test('Coolify .env present but Coolify not running: the installer runs again with the account', () => withSandbox(box => {
+  mkdirSync(join(box.root, 'coolify'));
+  writeFileSync(join(box.root, 'coolify', '.env'), 'APP_ID=x\n');
+  const r = box.run();
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /O instalare Coolify anterioară nu s-a terminat/);
+  assert.deepEqual(box.lines('installer.log'), ['args:']);
+  assert.match(box.read('installer-env'), /^ROOT_USER_EMAIL=admin@example\.test$/m);
+}));
+
+test('the next steps name every port to open in the provider\'s own firewall', () => withSandbox(box => {
+  const r = box.run();
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.stdout, /furnizorul serverului are un firewall[\s\S]*22 80 443 8000 6001 6002/);
 }));

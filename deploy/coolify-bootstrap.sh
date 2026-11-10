@@ -8,7 +8,8 @@
 # installer, the key only to the stdin of docker login.
 #
 # Test hooks (environment only): BOOTSTRAP_UID, BOOTSTRAP_OS_RELEASE, BOOTSTRAP_MEM_KB, BOOTSTRAP_DISK_KB,
-# BOOTSTRAP_ARCH, BOOTSTRAP_TTY, BOOTSTRAP_IP_LOOKUP_URL, COOLIFY_INSTALL_URL, COOLIFY_ENV_FILE, REGISTRY_USER,
+# BOOTSTRAP_ARCH, BOOTSTRAP_TTY, BOOTSTRAP_IP_LOOKUP_URL, COOLIFY_INSTALL_URL, COOLIFY_ENV_FILE, COOLIFY_CONTAINER,
+# COOLIFY_DB_CONTAINER, COOLIFY_ACCOUNT_WAIT_SECONDS, WAIT_STEP_SECONDS, REGISTRY_USER,
 # RELEASE_ENV_FILE (read by coolify-compose.sh).
 set -euo pipefail
 
@@ -20,7 +21,11 @@ SELF="$DEPLOY_DIR/coolify-bootstrap.sh"
 TTY_DEVICE="${BOOTSTRAP_TTY:-/dev/tty}"
 COOLIFY_INSTALL_URL="${COOLIFY_INSTALL_URL:-https://cdn.coollabs.io/coolify/install.sh}"
 COOLIFY_ENV_FILE="${COOLIFY_ENV_FILE:-/data/coolify/source/.env}"
-FIREWALL_PORTS=(22 80 443 8000)
+# Container names from Coolify's own docker-compose.yml
+COOLIFY_CONTAINER="${COOLIFY_CONTAINER:-coolify}"
+COOLIFY_DB_CONTAINER="${COOLIFY_DB_CONTAINER:-coolify-db}"
+# SSH, the site (80, 443), the Coolify dashboard (8000), its live updates (6001) and its web terminal (6002)
+FIREWALL_PORTS=(22 80 443 8000 6001 6002)
 SUPPORTED="Sunt acceptate Ubuntu 22.04+ și Debian 12+."
 
 # ---- system checks (nothing is changed here) ----
@@ -92,7 +97,14 @@ ask() {
   printf -v "$1" '%s' "$reply"
 }
 
-# Coolify refuses a weaker password and would then leave its sign-up page open to anyone
+# The rules of Coolify's RootUserSeeder that can be checked here (it also refuses passwords found in public leaks
+# and e-mail domains that do not exist; account_created catches those). A refused account leaves Coolify's
+# sign-up page open to anyone, so the name and password are checked before the installer runs.
+name_accepted() {
+  local LC_ALL=C
+  [[ "$1" =~ ^[A-Za-z0-9_\ -]{3,255}$ ]]
+}
+
 password_strong() {
   local p="$1"
   [ "${#p}" -ge 8 ] && [[ "$p" =~ [a-z] ]] && [[ "$p" =~ [A-Z] ]] && [[ "$p" =~ [0-9] ]] && [[ "$p" =~ [^A-Za-z0-9] ]]
@@ -100,12 +112,16 @@ password_strong() {
 
 ask_coolify_account() {
   say "Creez contul de administrator Coolify (cu el intrați prima dată în Coolify)."
-  ask COOLIFY_NAME "Numele dumneavoastră: "
-  while [ -z "$COOLIFY_NAME" ]; do ask COOLIFY_NAME "Numele nu poate fi gol. Numele dumneavoastră: "; done
+  ask COOLIFY_NAME "Numele dumneavoastră (fără diacritice, de exemplu Stefan Popescu): "
+  until name_accepted "$COOLIFY_NAME"; do
+    warn "Coolify acceptă doar litere fără diacritice (ș, ț, ă, î, â), cifre, spații și cratimă, cel puțin 3 caractere."
+    ask COOLIFY_NAME "Numele dumneavoastră (fără diacritice): "
+  done
   ask COOLIFY_EMAIL "Adresa de e-mail: "
   until [[ "$COOLIFY_EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]]; do
     ask COOLIFY_EMAIL "Adresa nu pare corectă (de exemplu nume@example.test). Adresa de e-mail: "
   done
+  say "Coolify refuză parolele foarte folosite (cele din listele de parole furate). Alegeți una pe care nu o folosiți altundeva."
   local confirm _
   for _ in 1 2 3; do
     ask COOLIFY_PASSWORD "Parola (nu se vede când scrieți): " silent
@@ -126,6 +142,42 @@ ask_registry_key() {
 }
 
 # ---- changes on the server ----
+
+coolify_running() {
+  command -v docker >/dev/null 2>&1 &&
+    [ "$(docker inspect -f '{{.State.Running}}' "$COOLIFY_CONTAINER" 2>/dev/null || true)" = "true" ]
+}
+
+coolify_env_value() { sed -n "s/^$1=//p" "$COOLIFY_ENV_FILE" 2>/dev/null | tail -n 1; }
+
+# True once Coolify's database holds a user. The seeder runs while Coolify starts, so this waits for it.
+account_created() {
+  local seconds="${COOLIFY_ACCOUNT_WAIT_SECONDS:-180}" step="${WAIT_STEP_SECONDS:-5}" waited=0 count
+  local user database
+  user="$(coolify_env_value DB_USERNAME)"; database="$(coolify_env_value DB_DATABASE)"
+  while :; do
+    count="$(docker exec "$COOLIFY_DB_CONTAINER" psql -U "${user:-coolify}" -d "${database:-coolify}" -tAc \
+      'select count(*) from users' 2>/dev/null | tr -d '[:space:]' || true)"
+    [[ "$count" =~ ^[0-9]+$ ]] && [ "$count" -gt 0 ] && return 0
+    [ "$waited" -lt "$seconds" ] || return 1
+    sleep "$step"
+    waited=$((waited + step))
+  done
+}
+
+# No account means the sign-up page on :8000 is open to whoever comes first: the person must take it now
+require_account() {
+  say "Verific contul de administrator Coolify..."
+  account_created && { say "Contul de administrator Coolify există."; return 0; }
+  open_firewall
+  warn ""
+  warn "ATENȚIE: Coolify nu are încă un cont de administrator, deci pagina lui de înscriere este deschisă oricui."
+  warn "De obicei Coolify a refuzat contul pentru că parola apare în listele de parole furate de pe internet,"
+  warn "sau pentru că domeniul adresei de e-mail nu există."
+  warn "Deschideți ACUM în browser http://$(public_ip):8000 și creați contul pe pagina care apare, cu altă parolă."
+  warn "Apoi rulați din nou: sudo bash $SELF"
+  exit 1
+}
 
 install_coolify() {
   say "Instalez Coolify (și Docker). Durează câteva minute..."
@@ -159,7 +211,7 @@ open_firewall() {
     for port in "${FIREWALL_PORTS[@]}"; do
       ufw allow "$port/tcp" >/dev/null || die "Nu am putut deschide portul $port în firewall (ufw)."
     done
-    say "Am deschis în firewall (ufw) porturile ${list// /, }: SSH, site-ul (80, 443) și Coolify (8000)."
+    say "Am deschis în firewall (ufw) porturile ${list// /, }: SSH (22), site-ul (80, 443) și Coolify (8000, 6001, 6002)."
   else
     say "Firewall-ul serverului (ufw) nu este pornit; nu am schimbat nimic. Dacă furnizorul serverului are un firewall în pagina lui, deschideți acolo porturile ${list// /, }."
   fi
@@ -189,6 +241,8 @@ Pașii următori, în ordine:
    domeniul înainte: un calculator care l-a căutat prea devreme ține minte "nu există" până la o oră.
 2. Deschideți în browser http://$ip:8000 și intrați cu contul Coolify creat acum (e-mailul și parola de mai sus).
    În Settings, la Instance's Domain, puneți adresa Coolify, de exemplu https://coolify.<domeniu>.
+   Dacă pagina nu se deschide și furnizorul serverului are un firewall în pagina lui de administrare, deschideți
+   acolo porturile ${FIREWALL_PORTS[*]}.
 3. În Coolify: Projects, apoi New Resource, apoi Docker Compose Empty. Lipiți fișierul afișat mai sus.
 4. La serviciul Backend, la Domains, scrieți https://<domeniu>/api/v1 și bifați Keep prefixes.
 5. La serviciul Frontend, la Domains, scrieți https://<domeniu>.
@@ -220,12 +274,15 @@ main() {
   # Checked by coolify-compose.sh above; the registry host is the part before the first /
   REGISTRY="$(sed -n 's/^REGISTRY=//p' "${RELEASE_ENV_FILE:-$DEPLOY_DIR/release.env}" | tail -n 1)"
   open_terminal
-  if [ -f "$COOLIFY_ENV_FILE" ]; then
+  # The installer writes its .env before it starts Coolify: only a running Coolify counts as installed
+  if coolify_running; then
     say "Coolify este deja instalat pe acest server; nu îl instalez din nou și nu creez alt cont."
   else
+    [ ! -f "$COOLIFY_ENV_FILE" ] || say "O instalare Coolify anterioară nu s-a terminat; o reiau."
     ask_coolify_account
     install_coolify
   fi
+  require_account
   ask_registry_key
   registry_login
   open_firewall
