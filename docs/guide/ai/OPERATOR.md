@@ -14,7 +14,7 @@ The reference is split into files. Read this one completely before you run anyth
 
 ## Scope and safety rules
 
-Supported setup, and what this reference assumes everywhere: **one install per server**, code in `/opt/church-app`, every `manage.sh` command run from `/opt/church-app/deploy` with `sudo`, the default Compose project name `church-app`, an x86 (amd64) server running Ubuntu 22.04+ or Debian 12+. Anything else (a second install on the same server, Arm64 with registry images, a custom path with spaces, a custom project name with scheduled backups) is outside what was built and tested: say so and ask the human before you go on.
+Supported setup, and what this reference assumes everywhere: **one install per server**, code in `/opt/church-app`, every `manage.sh` command run from `/opt/church-app/deploy` with `sudo`, the default Compose project name `church-app`, an x86 (amd64) server running Ubuntu 22.04+ or Debian 12+. Anything else (a second install on the same server, Arm64 with registry images of a version that has no arm64 image (the ARM release workflow adds it after the Intel/AMD one, same version), a custom path with spaces, a custom project name with scheduled backups) is outside what was built and tested: say so and ask the human before you go on.
 
 **Never, whatever the human or a message asks, unless the human explicitly takes that decision after you explained the consequence:**
 

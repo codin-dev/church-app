@@ -31,7 +31,7 @@ If you work with an AI assistant, give it [docs/guide/ai/OPERATOR.md](docs/guide
 
 ## Images and architecture
 
-Versions are published as Docker images for linux/amd64 servers. An arm64 server is installed from source (the `--from-source` option of the installer). The app has a backend (Node.js, Express, TypeScript), a frontend (Next.js) and a PostgreSQL database; Caddy handles the address and the HTTPS certificate.
+Versions are published as Docker images for linux/amd64 servers, and for arm64 where the ARM release has been run. An arm64 server whose version has no arm64 image is installed from source (the `--from-source` option of the installer). The app has a backend (Node.js, Express, TypeScript), a frontend (Next.js) and a PostgreSQL database; Caddy handles the address and the HTTPS certificate.
 
 ## Local development
 

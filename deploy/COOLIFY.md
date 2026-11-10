@@ -6,7 +6,7 @@ How to read this text: what it says about the Compose file and the app was tried
 
 **Required: Raw mode** (the "deploy file as-is" option of a Docker Compose application, see step 1) **[unverified: the option name]**. In the usual mode Coolify rewrites the file: it doubles the `$` sign in labels (no rule matches, the site gives 404) and adds an `env_file` with all the variables to all the services (the frontend would receive the secret keys). In Raw mode it does neither, and Compose fills in `${...}` from the variables you set. The Coolify proxy must be Traefik (not Caddy).
 
-Only amd64 (x86-64) processors are supported for the published images.
+The published images run on amd64 (Intel/AMD) and, for versions where the ARM release was run, arm64 (Arm servers). Publishing a version: run the Intel/AMD release workflow, then the ARM one with the same version (see `docs/RELEASING.md`).
 
 ## 1. The resource
 

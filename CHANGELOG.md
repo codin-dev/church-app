@@ -3,10 +3,11 @@
 Every published version has a section titled `## [X.Y.Z] - date` with at least one line.
 `scripts/release/release.sh` refuses a version without one.
 
-Published images are linux/amd64 only. Servers with another architecture (arm64) install and update with `--from-source`.
+Published images are linux/amd64, and linux/arm64 where the separate Arm release has been run for that version. A server whose version has no arm64 image installs and updates with `--from-source`.
 
 ## [Unreleased]
 
+- arm64 images: a second workflow, Release (ARM arm64), adds arm64 to an already published version, so `X.Y.Z` is one multi-arch image. The existing release workflow is now named Release (Intel/AMD amd64).
 - Postgres 17. A test install on 15 is reinstalled or restored from a backup into a new install.
 
 ## [0.1.1] - 2026-11-06

@@ -6,9 +6,10 @@ A guide for whoever publishes new versions of the app (not for whoever installs 
 
 1. On `dev`, add the `## [X.Y.Z] - date` section to `CHANGELOG.md` (through a feature branch and a PR, like any change).
 2. Open a PR from `dev` to `main` and merge it with a **merge commit**.
-3. In GitHub: **Actions → Release → Run workflow**, branch `main`, type the version (`X.Y.Z`), **Run workflow**.
+3. In GitHub: **Actions → Release (Intel/AMD amd64) → Run workflow**, branch `main`, type the version (`X.Y.Z`), **Run workflow**.
+4. When it has finished, run **Actions → Release (ARM arm64) → Run workflow**, branch `main`, with the same version. It adds arm64 to the published images, so `<image>:X.Y.Z` becomes one multi-arch image (the Compose files do not change). It refuses if the Intel/AMD release of that version does not exist, and it can be run again safely: an image that already has arm64 is left alone.
 
-The workflow (`.github/workflows/release.yml`) writes the `FORBIDDEN_TERMS` secret to `~/.config/chapp/forbidden-terms.txt` on the runner, logs in to GHCR with the workflow's own token, runs `release.sh`, pushes the tag and runs `github-release.sh`. The client archive's address is at the end of the "Create the GitHub Release" step's log, and on the release page.
+The Intel/AMD workflow (`.github/workflows/release-amd64.yml`) writes the `FORBIDDEN_TERMS` secret to `~/.config/chapp/forbidden-terms.txt` on the runner, logs in to GHCR with the workflow's own token, runs `release.sh`, pushes the tag and runs `github-release.sh`. The client archive's address is at the end of the "Create the GitHub Release" step's log, and on the release page. The ARM workflow (`.github/workflows/release-arm64.yml`) runs `scripts/release/release-arm64.sh` on a native Arm runner (`ubuntu-24.04-arm`): it builds the arm64 images from the tag, scans them, pushes `X.Y.Z-arm64` and merges it with `X.Y.Z`. From a laptop: `REGISTRY=<registry>/<owner> scripts/release/release-arm64.sh X.Y.Z` (on an Arm machine, or slowly under emulation).
 
 Retention: after the GitHub Release, the workflow runs `scripts/release/prune-images.sh`, which keeps the newest 10 versions tagged `X.Y.Z` of each image in GHCR and deletes the older ones. Untagged versions are left alone (they can be parts of a tagged image). Git tags and GitHub Releases stay; a deleted image can be rebuilt from its tag with `release.sh`. A failure there is only a warning: the release is already out. By hand: `scripts/release/prune-images.sh <owner> [keep]`, with a gh token that may delete packages (`delete:packages`).
 
@@ -84,7 +85,7 @@ If the frontend image was published but the backend one was not, the script's me
 
 - **`deploy/Caddyfile`.** Caddy starts with `--resume`, so it keeps the configuration saved at first start. A change in `Caddyfile` (routes, headers, the log filter) does not reach servers that are already installed, and `update` does not apply it. The rule: no change in `Caddyfile` without a step that applies it on update. Until this is solved, the problem stays open.
 - **The client's files.** An update from the registry uses the Compose files from the downloaded folder, not those of the new version. Tell clients to download the new version's release archive first, then run `update`. If the requested version differs from the one in `deploy/release.env`, `update` shows a warning and continues.
-- **Architecture.** The images are linux/amd64 only. arm64 servers use the install from source.
+- **Architecture.** `release.sh` publishes linux/amd64. arm64 is added afterwards by `release-arm64.sh` (the ARM workflow), which turns `X.Y.Z` into a multi-arch image. Until it has run, arm64 servers use the install from source.
 - **Long migrations.** After an update, the app has 180 seconds to be healthy, otherwise it rolls back automatically. A long migration can exceed the time; the client can raise `UPDATE_HEALTH_SECONDS`.
 - **Empty church name.** See the note in `CHANGELOG.md`: an old installation with an empty church name no longer issues documents.
 

@@ -1,0 +1,64 @@
+# Adds arm64 to a version that release-amd64.yml already published (Actions → Release (ARM arm64) → Run workflow, then type X.Y.Z).
+# It runs scripts/release/release-arm64.sh on a native Arm runner: builds both images for arm64 from the tag,
+# scans them, pushes <image>:X.Y.Z-arm64 and merges it with <image>:X.Y.Z into one multi-arch image, so the
+# Compose files do not change. Run it after the Intel/AMD workflow, with the same version.
+# Same GHCR access as the Intel/AMD workflow (Manage Actions access with Write or Admin on the two packages).
+# If the account cannot use the native Arm runner (ubuntu-24.04-arm), switch runs-on to ubuntu-latest, add a step
+# `docker/setup-qemu-action` before the buildx one and raise timeout-minutes to 120; the build then runs under emulation.
+name: Release (ARM arm64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to add arm64 to (X.Y.Z, already published by the Intel/AMD workflow)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-arm64:
+    name: Release ${{ inputs.version }} (arm64)
+    runs-on: ubuntu-24.04-arm
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Write the private list of forbidden terms
+        env:
+          FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+        run: |
+          if [ -z "$FORBIDDEN_TERMS" ]; then
+            echo "::error::The FORBIDDEN_TERMS secret is missing; nothing is published."
+            exit 1
+          fi
+          install -d -m 700 "$HOME/.config/chapp"
+          printf '%s\n' "$FORBIDDEN_TERMS" > "$HOME/.config/chapp/forbidden-terms.txt"
+          chmod 600 "$HOME/.config/chapp/forbidden-terms.txt"
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Publish the arm64 images and merge them into the version
+        env:
+          VERSION: ${{ inputs.version }}
+          OWNER: ${{ github.repository_owner }}
+        run: REGISTRY="ghcr.io/${OWNER,,}" scripts/release/release-arm64.sh "$VERSION"
+
+      - name: Remove the private list
+        if: always()
+        run: rm -f "$HOME/.config/chapp/forbidden-terms.txt"

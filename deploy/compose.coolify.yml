@@ -5,6 +5,7 @@
 # Domains, set in Coolify on the two services, with the same host:
 #   Frontend: https://<domain>          Backend: https://<domain>/api/v1, with "Path prefixes" set to "Keep prefixes"
 # (if the prefix is stripped anyway the backend still answers and warns once per start in its log).
+# The images are multi-arch (amd64, and arm64 once the ARM release of that version has run), so this file is the same on Intel/AMD and Arm.
 # Nothing here publishes a port: Coolify's proxy does HTTPS and the routing.
 #
 # Secrets: Coolify magic variables (${SERVICE_<GENERATOR>_<IDENTIFIER>}). Coolify generates each one on the first
