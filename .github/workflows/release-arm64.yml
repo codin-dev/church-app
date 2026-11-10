@@ -4,7 +4,7 @@
 # Compose files do not change. Run it after the Intel/AMD workflow, with the same version.
 # Same GHCR access as the Intel/AMD workflow (Manage Actions access with Write or Admin on the two packages).
 # If the account cannot use the native Arm runner (ubuntu-24.04-arm), switch runs-on to ubuntu-latest, add a step
-# `docker/setup-qemu-action` before the buildx one and raise timeout-minutes to 120; the build then runs under emulation.
+# `docker/setup-qemu-action` before the build and raise timeout-minutes to 120; the build then runs under emulation.
 name: Release (ARM arm64)
 
 on:
