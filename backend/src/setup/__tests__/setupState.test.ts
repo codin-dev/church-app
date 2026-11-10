@@ -85,8 +85,35 @@ describe.skipIf(!binDir)('migration 082_setup_state', () => {
     const { rows } = await db.query('SELECT code_hash FROM setup_state');
     expect(rows[0].code_hash).toBe(hashSetupCode(code!));
     expect(JSON.stringify(rows)).not.toContain(code!);
-    // a second start finds a code already stored and prints nothing
+  });
+
+  it('a restart issues a new code and replaces the stored hash', async () => {
+    const db = await freshDb();
+    await db.query(MIGRATION_082);
+    const first = (await new SetupService().ensureCode())!;
+    const second = (await new SetupService().ensureCode())!;
+    expect(second).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+    expect(second).not.toBe(first);
+    const { rows } = await db.query('SELECT code_hash FROM setup_state');
+    expect(rows[0].code_hash).toBe(hashSetupCode(second));
+  });
+
+  it('no code once an admin exists', async () => {
+    const db = await freshDb();
+    await db.query(MIGRATION_082);
+    const first = (await new SetupService().ensureCode())!;
+    await addUser(db, 'boss@example.test', 'admin');
     expect(await new SetupService().ensureCode()).toBeNull();
+    expect((await db.query('SELECT code_hash FROM setup_state')).rows[0].code_hash).toBe(hashSetupCode(first));
+  });
+
+  it('no code once setup is complete', async () => {
+    const db = await freshDb();
+    await db.query(MIGRATION_082);
+    const first = (await new SetupService().ensureCode())!;
+    await db.query('UPDATE setup_state SET completed_at = NOW()');
+    expect(await new SetupService().ensureCode()).toBeNull();
+    expect((await db.query('SELECT code_hash FROM setup_state')).rows[0].code_hash).toBe(hashSetupCode(first));
   });
 
   it('a new code replaces the old one', async () => {

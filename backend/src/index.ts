@@ -195,7 +195,7 @@ const startServer = async () => {
 
     // The setup code goes to this one console line only: not to the logger, the audit log or an error
     const setupCode = await setupService.ensureCode();
-    if (setupCode) console.log(`Cod de configurare (o singură afișare): ${setupCode}`);
+    if (setupCode) console.log(`Cod de configurare (valabil până la următoarea pornire): ${setupCode}`);
     await warnIfUploadsOverEmptyDatabase(setupService, path.resolve(config.upload.directory), logger);
 
     app.listen(config.server.port, () => {

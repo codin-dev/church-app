@@ -120,7 +120,7 @@ Deschideți: http://203.0.113.10/setup?code=COD
 
 (The first line means "The installation has finished."; the second means "Open:" followed by the address.)
 
-The setup code appears **only once**. If you lost it, see step 7.
+The setup code is shown once by the script. A restart of the app before the administrator exists replaces it with a new one (the old one stops working). If you lost it, see step 7.
 
 **If it did not work**, the script's messages say what to do. The most common ones:
 

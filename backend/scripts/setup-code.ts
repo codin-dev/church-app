@@ -1,7 +1,7 @@
 import { pool } from '../src/config/database';
 import { SetupService } from '../src/setup/SetupService';
 
-/** Prints a new one-time setup code, replacing the old one. Refuses once the install is complete or has an admin. */
+/** Prints a new setup code, replacing the old one (the backend also issues one at every start until the admin exists). Refuses once the install is complete or has an admin. */
 async function main(): Promise<void> {
   const code = await new SetupService().issueCode();
   if (!code) {

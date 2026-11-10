@@ -35,15 +35,6 @@ export class SetupStateRepository {
     return (result.rowCount ?? 0) > 0;
   }
 
-  /** Stores the hash only while there is none, so two instances starting together agree on one code */
-  async setCodeHashIfMissing(hash: string): Promise<boolean> {
-    const result = await pool.query(
-      'UPDATE setup_state SET code_hash = $1 WHERE id = 1 AND completed_at IS NULL AND code_hash IS NULL',
-      [hash]
-    );
-    return (result.rowCount ?? 0) > 0;
-  }
-
   async setStep(step: string, state: 'done' | 'skipped'): Promise<void> {
     await pool.query(
       `UPDATE setup_state SET steps = steps || jsonb_build_object($1::text, $2::text) WHERE id = 1 AND completed_at IS NULL`,

@@ -66,7 +66,7 @@ Instalarea s-a încheiat.
 Deschideți: http://203.0.113.10/setup?code=COD
 ```
 
-The code is shown once (it is the one valid code; the line „Cod de configurare (o singură afișare): …” that the backend logs at its first start is replaced by it). Give the link to the human only; do not repeat the code anywhere else. Re-runs report one of:
+The code is shown once (it is the one valid code; the line „Cod de configurare (valabil până la următoarea pornire): …” that the backend logs at every start is replaced by it; a later backend restart issues yet another code, until the admin exists). Give the link to the human only; do not repeat the code anywhere else. Re-runs report one of:
 
 - „Codul a fost deja afișat. Pentru un cod nou: sudo ./deploy/install.sh --new-code” and „Deschideți: …/setup”
 - „Instalarea este pornită, contul de administrator există deja.” and „Continuați configurarea: …/setup” (also after `--new-code` once the admin exists)
