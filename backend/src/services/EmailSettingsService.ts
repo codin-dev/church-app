@@ -20,9 +20,12 @@ export interface PublicEmailSettings extends Omit<EmailSettings, 'appPassword'> 
   appPasswordConfigured: boolean;
 }
 
+/** The format of the email encryption key: 64 hexadecimal characters (32 bytes). */
+export const EMAIL_KEY_FORMAT = /^[a-f\d]{64}$/i;
+
 function getEncryptionKey(): Buffer {
   const configuredKey = process.env.EMAIL_SETTINGS_ENCRYPTION_KEY || '';
-  if (!/^[a-f\d]{64}$/i.test(configuredKey)) {
+  if (!EMAIL_KEY_FORMAT.test(configuredKey)) {
     throw new Error('EMAIL_SETTINGS_ENCRYPTION_KEY must be a 64-character hexadecimal key');
   }
   return Buffer.from(configuredKey, 'hex');

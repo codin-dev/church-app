@@ -5,6 +5,8 @@ import rateLimit from 'express-rate-limit';
 import path from 'path';
 import { config } from './config/env';
 import { assertPublicUrlConfigured } from './config/publicUrl';
+import { checkStartupKeys } from './config/startupChecks';
+import { restorePrefix } from './middleware/restorePrefix';
 import { waitForDatabase } from './config/database';
 import { mountModuleGates } from './middleware/requireModule';
 import { requireSetupComplete } from './middleware/requireSetupComplete';
@@ -125,6 +127,9 @@ app.use(apiLimiter); // Apply lenient rate limiting globally
 // Health check endpoints (no rate limiting, no auth required)
 app.use('/', healthRoutes);
 
+// Coolify without "Keep prefixes" strips the API prefix; put it back before the setup gate sees the request
+app.use(restorePrefix(config.server.apiPrefix));
+
 // Until the first-run setup is complete only the setup routes and sign-in answer; all else is 503
 const setupService = new SetupService();
 app.use(config.server.apiPrefix, requireSetupComplete(setupService));
@@ -183,6 +188,13 @@ app.use(errorHandler);
 
 const startServer = async () => {
   try {
+    if (config.server.nodeEnv === 'production') {
+      const problems = checkStartupKeys(process.env);
+      if (problems.length > 0) {
+        problems.forEach(problem => logger.error(problem));
+        process.exit(1);
+      }
+    }
     assertPublicUrlConfigured();
     const dbConnected = await waitForDatabase();
     if (!dbConnected) {
