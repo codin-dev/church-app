@@ -366,6 +366,7 @@ const QUOTED_MESSAGES = [
   ['Nu găsesc un terminal pentru întrebări. Rulați comanda direct în fereastra conexiunii la server.', 'deploy/coolify-bootstrap.sh'],
   ['Coolify este deja instalat pe acest server; nu îl instalez din nou și nu creez alt cont.', 'deploy/coolify-bootstrap.sh'],
   ['✅ Migrations completed successfully', 'backend/docker-entrypoint.sh'],
+  ['# În Coolify: ', 'backend/src/setup/recoveryKit.ts'],
 ];
 
 test('the Coolify guides quote the messages word for word', () => {

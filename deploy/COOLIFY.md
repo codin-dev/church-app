@@ -144,7 +144,7 @@ On the same server, when data was deleted or damaged by mistake:
 On a **new server** (the old one is lost), start from the kit:
 
 1. Steps 1 to 6 on the new server (the same domain; change the DNS records to the new address).
-2. **Before you press Deploy**, open **Environment Variables** and replace the values with the ones from the kit:
+2. **Before you press Deploy**, open **Environment Variables** and replace the values with the ones from the kit. In the kit, a line `# În Coolify: …` above a value names the Coolify variable it goes into; a value without such a line keeps its own name:
 
    | Name in the kit | Name in Coolify |
    | --- | --- |

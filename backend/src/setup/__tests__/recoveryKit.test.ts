@@ -1,4 +1,5 @@
 import { spawnSync } from 'child_process';
+import { readFileSync } from 'fs';
 import { AddressInfo } from 'net';
 import { join } from 'path';
 import bcrypt from 'bcrypt';
@@ -22,7 +23,7 @@ vi.mock('../../access/accessCache', () => ({
 }));
 
 import { ThrowawayPostgres, binDir, mustRun } from '../../test/throwawayPostgres';
-import { buildRecoveryKit } from '../recoveryKit';
+import { buildRecoveryKit, COOLIFY_VARIABLES } from '../recoveryKit';
 import { createRecoveryKitRouter } from '../../routes/recoveryKit.routes';
 import { config } from '../../config/env';
 
@@ -80,6 +81,31 @@ describe('buildRecoveryKit', () => {
   it('writes a value that restore-secrets.sh reads back unchanged', () => {
     const line = lines.find(l => l.startsWith('DB_PASSWORD='))!;
     expect(parsedByRestore(line)).toBe("a'b $c d");
+  });
+
+  it('names the Coolify variable of each secret the compose file maps, in a comment line above it', () => {
+    // The mapping as deploy/compose.coolify.yml writes it: NAME: ${SERVICE_<GENERATOR>_<IDENTIFIER>}
+    const compose = readFileSync(join(__dirname, '../../../../deploy/compose.coolify.yml'), 'utf8');
+    const fromCompose = Object.fromEntries([...compose.matchAll(/^\s+([A-Z_]+): \$\{(SERVICE_(?:PASSWORD|HEX)_[A-Z0-9_]+)\}\s*$/gm)]
+      .filter(([, name]) => !name.startsWith('POSTGRES_')).map(([, name, coolify]) => [name, coolify]));
+    expect(Object.keys(fromCompose)).toHaveLength(5);
+    expect(COOLIFY_VARIABLES).toEqual(fromCompose);
+    for (const [name, coolify] of Object.entries(fromCompose)) {
+      const at = lines.findIndex(line => line.startsWith(`${name}=`));
+      expect(lines[at - 1]).toBe(`# În Coolify: ${coolify}`);
+    }
+    // The other lines keep their own name on Coolify: no comment above them
+    for (const name of ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'APP_VERSION']) {
+      expect(lines[lines.findIndex(line => line.startsWith(`${name}=`)) - 1]).not.toMatch(/În Coolify/);
+    }
+    expect(kit.content).toContain('fără ghilimele');
+    expect(kit.content).not.toContain('cu aceleași nume');
+  });
+
+  it('stays a file of NAME=value lines and comments that restore-secrets.sh reads', () => {
+    for (const line of lines) expect(line === '' || line.startsWith('#') || /^[A-Z_][A-Z0-9_]*=/.test(line)).toBe(true);
+    for (const line of lines.filter(l => /^[A-Z_][A-Z0-9_]*='/.test(l))) expect(() => parsedByRestore(line)).not.toThrow();
+    expect(parsedByRestore(lines.find(l => l.startsWith('JWT_SECRET='))!)).toBe('jwt-secret-value');
   });
 
   it('has a fingerprint that follows the secrets only', () => {

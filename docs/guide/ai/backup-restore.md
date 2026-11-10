@@ -176,7 +176,7 @@ The old server is lost; the kit and the bucket remain.
 
 1. The human gets the release archive and runs the bootstrap ([install.md](install.md#coolify-install)); the DNS records move to the new IPv4.
 2. Paste the file, set both domains and „Keep prefixes”, Save. **Do not deploy yet.**
-3. The human replaces, in Environment Variables, the values with the kit's:
+3. The human replaces, in Environment Variables, the values with the kit's. The kit itself writes `# În Coolify: <variable>` on the line above each of the five mapped secrets (from `COOLIFY_VARIABLES` in `backend/src/setup/recoveryKit.ts`, kept equal to `compose.coolify.yml` by its test); every other line keeps its own name:
 
    | Kit line | Coolify variable |
    | --- | --- |

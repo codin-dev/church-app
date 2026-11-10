@@ -24,6 +24,26 @@ function secretLines(env: NodeJS.ProcessEnv, vapid: VapidKeys | null): string[] 
   return [...values.keys()].sort().map(name => `${name}=${formatSecretValue(values.get(name)!)}`);
 }
 
+/**
+ * The Coolify magic variable that holds each secret (deploy/compose.coolify.yml, checked by recoveryKit.test.ts).
+ * Every other line of the kit keeps its own name on Coolify.
+ */
+export const COOLIFY_VARIABLES: Readonly<Record<string, string>> = {
+  DB_PASSWORD: 'SERVICE_PASSWORD_64_DBPASSWORD',
+  JWT_SECRET: 'SERVICE_HEX_64_JWTSECRET',
+  JWT_REFRESH_SECRET: 'SERVICE_HEX_64_JWTREFRESH',
+  EMAIL_SETTINGS_ENCRYPTION_KEY: 'SERVICE_HEX_64_EMAILKEY',
+  PUBLIC_CERTIFICATE_VERIFICATION_SECRET: 'SERVICE_HEX_64_CERTSECRET',
+};
+
+/** A comment line above each mapped secret: the NAME=value lines stay exactly as restore-secrets.sh reads them */
+function withCoolifyNames(lines: string[]): string[] {
+  return lines.flatMap(line => {
+    const coolify = COOLIFY_VARIABLES[line.slice(0, line.indexOf('='))];
+    return coolify ? [`# În Coolify: ${coolify}`, line] : [line];
+  });
+}
+
 const fingerprintOf = (lines: string[]): string => createHash('sha256').update(lines.join('\n')).digest('hex');
 
 export function recoveryKitFingerprint(env: NodeJS.ProcessEnv, vapid: VapidKeys | null): string {
@@ -48,12 +68,16 @@ export function buildRecoveryKit(env: NodeJS.ProcessEnv, vapid: VapidKeys | null
     '#',
     '# Cum îl folosiți dacă serverul se pierde:',
     '#   1. Pregătiți un server nou și instalați aplicația ca prima dată.',
-    '#   2. Înainte de primul Deploy, puneți valorile de mai jos în variabilele aplicației',
-    '#      (în Coolify: Environment Variables), cu aceleași nume.',
+    '#   2. Înainte de primul Deploy, puneți valorile de mai jos în variabilele aplicației.',
+    '#      În Coolify, la Environment Variables: fiecare valoare care are deasupra',
+    '#      „În Coolify: …” merge în variabila scrisă acolo. Celelalte (de exemplu',
+    '#      VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY și APP_VERSION) au în Coolify același nume.',
+    '#      Dacă o valoare este între ghilimele simple (\'...\'), copiați doar ce este',
+    '#      între ele, fără ghilimele.',
     '#   3. Porniți aplicația, apoi restaurați baza de date și fișierele din copia S3.',
     '#',
     '# --- Chei secrete ---',
-    ...lines,
+    ...withCoolifyNames(lines),
     '',
     '# --- Versiunea aplicației ---',
     `APP_VERSION=${formatSecretValue(appVersion(env))}`,

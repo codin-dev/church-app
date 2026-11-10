@@ -305,8 +305,9 @@ check "a public_domain saved by an older install is ignored with a warning" save
 refusal_of() { # expected message, then VAR=value pairs: the new image started with them must stop with the message
   local expected="$1" out pair args=(); shift
   for pair in "$@"; do args+=(-e "$pair"); done
+  # Every variable env.ts requires at load in production, so the start reaches the check under test
   out="$(docker run --rm -e NODE_ENV=production -e JWT_SECRET="$JWT_SECRET" -e JWT_REFRESH_SECRET="$JWT_REFRESH_SECRET" \
-    "${args[@]}" --entrypoint node "$IMAGE" dist/src/index.js 2>&1)" && { echo "started with $*"; return 1; }
+    -e PUBLIC_CERTIFICATE_VERIFICATION_SECRET="$CERT_SECRET" "${args[@]}" --entrypoint node "$IMAGE" dist/src/index.js 2>&1)" && { echo "started with $*"; return 1; }
   printf '%s' "$out" | grep -qF "$expected" || { echo "no clear refusal for $*: $(printf '%s' "$out" | tail -2)"; return 1; }
 }
 start_up_refusals() {
