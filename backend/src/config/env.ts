@@ -66,10 +66,9 @@ export const config = {
   notification: {
     provider: (process.env.NOTIFICATION_PROVIDER || 'console') as 'console' | 'twilio' | 'email' | 'whatsapp',
   },
-  // Web push: generate once with `npx web-push generate-vapid-keys`. Without keys push stays off.
+  // Web push keys are made and kept by the backend (services/vapidKeys.ts); VAPID_PUBLIC_KEY and
+  // VAPID_PRIVATE_KEY, when both set, override them. Only the subject is configured here.
   webPush: {
-    publicKey: process.env.VAPID_PUBLIC_KEY || '',
-    privateKey: process.env.VAPID_PRIVATE_KEY || '',
     get subject() {
       return publicUrlConfig().vapidSubject;
     },

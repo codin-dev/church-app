@@ -57,6 +57,7 @@ import registryRoutes from './routes/registry.routes';
 import letterTypeRoutes from './routes/letterType.routes';
 import letterRoutes from './routes/letter.routes';
 import { createSetupRouter } from './setup/setup.routes';
+import { loadVapidKeys } from './services/vapidKeys';
 import { loadSavedDomain } from './setup/DomainService';
 import { recoverPendingProxy } from './setup/proxyRecovery';
 import { warnIfUploadsOverEmptyDatabase } from './setup/uploadsOverEmptyDatabase';
@@ -209,6 +210,14 @@ const startServer = async () => {
     const setupCode = await setupService.ensureCode();
     if (setupCode) console.log(`Cod de configurare (valabil până la următoarea pornire): ${setupCode}`);
     await warnIfUploadsOverEmptyDatabase(setupService, path.resolve(config.upload.directory), logger);
+
+    try {
+      const { source } = await loadVapidKeys();
+      logger.info(`Web push keys ready (source: ${source})`);
+    } catch (error) {
+      // Never stops the server; push stays off (e.g. the email encryption key changed since the keys were stored)
+      logger.warn(`Web push is off: the VAPID keys could not be loaded (${(error as Error).message})`);
+    }
 
     app.listen(config.server.port, () => {
       logger.info(`Server running on port ${config.server.port}`);
