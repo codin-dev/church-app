@@ -6,7 +6,7 @@ import { formatSecretValue, secretNames } from './backupSecrets';
 export interface RecoveryKit {
   fileName: string;
   content: string;
-  /** sha256 of the sorted NAME=value secret lines: changes when any secret changes, not with the version or date */
+  /** sha256 of the sorted NAME=value secret lines and WEBAUTHN_RP_ID when set: changes with them, not with the version or date */
   fingerprint: string;
 }
 
@@ -44,16 +44,28 @@ function withCoolifyNames(lines: string[]): string[] {
   });
 }
 
-const fingerprintOf = (lines: string[]): string => createHash('sha256').update(lines.join('\n')).digest('hex');
+/**
+ * Settings that are not secret but are lost with the server: WEBAUTHN_RP_ID (the passkey name, set by hand after a
+ * migration) when it is set. It keeps its name on Coolify; the comment says so, like the mapped secrets.
+ */
+function settingLines(env: NodeJS.ProcessEnv): string[] {
+  const rpId = env.WEBAUTHN_RP_ID?.trim();
+  return rpId ? ['# În Coolify: WEBAUTHN_RP_ID', `WEBAUTHN_RP_ID=${formatSecretValue(rpId)}`] : [];
+}
+
+/** Over the secret lines and the setting lines: unchanged for an install without WEBAUTHN_RP_ID */
+const fingerprintOf = (lines: string[], settings: string[]): string =>
+  createHash('sha256').update([...lines, ...settings].join('\n')).digest('hex');
 
 export function recoveryKitFingerprint(env: NodeJS.ProcessEnv, vapid: VapidKeys | null): string {
-  return fingerprintOf(secretLines(env, vapid));
+  return fingerprintOf(secretLines(env, vapid), settingLines(env));
 }
 
 /** The recovery kit: every secret the app needs to read its own data on a new server, with plain Romanian instructions. */
 export function buildRecoveryKit(env: NodeJS.ProcessEnv, vapid: VapidKeys | null, now: Date): RecoveryKit {
   const day = now.toISOString().slice(0, 10);
   const lines = secretLines(env, vapid);
+  const settings = settingLines(env);
   const content = [
     '# KIT DE RECUPERARE',
     `# Data: ${day}`,
@@ -82,6 +94,7 @@ export function buildRecoveryKit(env: NodeJS.ProcessEnv, vapid: VapidKeys | null
     '# --- Versiunea aplicației ---',
     `APP_VERSION=${formatSecretValue(appVersion(env))}`,
     '',
+    ...(settings.length ? ['# --- Numele cheilor de acces (passkey) ---', ...settings, ''] : []),
     '# --- Date S3 (completați de mână) ---',
     '# Furnizor:',
     '# Adresă (endpoint):',
@@ -94,6 +107,6 @@ export function buildRecoveryKit(env: NodeJS.ProcessEnv, vapid: VapidKeys | null
   return {
     fileName: `kit-recuperare-${day}.txt`,
     content,
-    fingerprint: fingerprintOf(lines),
+    fingerprint: fingerprintOf(lines, settings),
   };
 }

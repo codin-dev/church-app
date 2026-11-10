@@ -15,7 +15,7 @@ const PASSWORD = 'Parola-Secreta-91x';
 const KEY = 'registry-key-7f3c9a';
 
 const TOOLS = ['bash', 'sh', 'env', 'sed', 'awk', 'tr', 'head', 'tail', 'cat', 'sort', 'df', 'mktemp', 'rm', 'id', 'dirname',
-  'grep', 'mkdir', 'uname', 'printf', 'touch'];
+  'grep', 'mkdir', 'uname', 'printf', 'touch', 'cp', 'mv'];
 const which = name => spawnSync('bash', ['-c', `command -v ${name}`], { encoding: 'utf8' }).stdout.trim();
 
 // Coolify's installer stand-in: records what it got in its environment and its arguments, then marks Coolify installed
@@ -23,6 +23,11 @@ const FAKE_INSTALLER = `
 printf 'ROOT_USERNAME=%s\\nROOT_USER_EMAIL=%s\\nROOT_USER_PASSWORD=%s\\n' "$ROOT_USERNAME" "$ROOT_USER_EMAIL" "$ROOT_USER_PASSWORD" > "$FAKE_STATE/installer-env"
 printf 'args:%s\\n' "$*" >> "$FAKE_STATE/installer.log"
 [ -z "\${FAKE_INSTALL_FAIL:-}" ] || exit 1
+# FAKE_WRITE_COOLIFY_ENV: writes the account into Coolify's .env the way its installer does (single-quoted values)
+if [ -n "\${FAKE_WRITE_COOLIFY_ENV:-}" ]; then
+  mkdir -p "$(dirname "$COOLIFY_ENV_FILE")"
+  printf "APP_ID=x\\nROOT_USERNAME='%s'\\nROOT_USER_EMAIL='%s'\\nROOT_USER_PASSWORD='%s'\\nDB_USERNAME=coolify\\n" "$ROOT_USERNAME" "$ROOT_USER_EMAIL" "$ROOT_USER_PASSWORD" > "$COOLIFY_ENV_FILE"
+fi
 echo "Coolify installed"
 `;
 // curl: logs its arguments; a URL that is a path serves that file (the installer), any other URL is the IP lookup
@@ -310,4 +315,36 @@ test('the next steps name every port to open in the provider\'s own firewall', (
   const r = box.run();
   assert.equal(r.status, 0, r.out);
   assert.match(r.stdout, /furnizorul serverului are un firewall[\s\S]*22 80 443 8000 6001 6002/);
+}));
+
+// ---- final review: password symbols and the password left in Coolify's .env ----
+
+test('a password with a symbol outside the allowed set is asked again, and the set is named', () => withSandbox(box => {
+  for (const bad of ['Parola&Secreta91', 'Parola|Secreta91', 'Parola$Secreta91', "Parola'Secreta91", 'Parola Secreta-91']) {
+    const r = box.run({ answers: [NAME, EMAIL, bad, PASSWORD, PASSWORD, KEY] });
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.out.match(/Parola \(nu se vede/g).length, 2, bad);
+    assert.match(r.out, /un semn dintre: ! @ % \+ = , \. _ -/);
+    assert.equal(box.read('installer-env').includes(`ROOT_USER_PASSWORD=${PASSWORD}\n`), true);
+    assert.equal(r.out.includes(bad), false);
+  }
+}));
+
+test('after the account is confirmed the password is blanked in Coolify\'s .env, the key and the rest stay', () => withSandbox(box => {
+  const r = box.run({ env: { FAKE_WRITE_COOLIFY_ENV: '1' } });
+  assert.equal(r.status, 0, r.out);
+  const env = readFileSync(join(box.root, 'coolify', '.env'), 'utf8');
+  assert.equal(env.includes(PASSWORD), false, env);
+  assert.match(env, /^ROOT_USER_PASSWORD=$/m);
+  assert.match(env, /^ROOT_USER_EMAIL='admin@example\.test'$/m);
+  assert.match(env, /^DB_USERNAME=coolify$/m);
+  assert.match(r.stdout, /Am șters parola contului Coolify din .*\.env/);
+  assert.equal(r.out.includes(PASSWORD), false);
+}));
+
+test('without an account the password stays in Coolify\'s .env (Coolify still needs it)', () => withSandbox(box => {
+  const r = box.run({ env: { FAKE_WRITE_COOLIFY_ENV: '1', FAKE_COOLIFY_USERS: '0' } });
+  assert.notEqual(r.status, 0);
+  assert.match(readFileSync(join(box.root, 'coolify', '.env'), 'utf8'), /^ROOT_USER_PASSWORD='.+'$/m);
+  assert.doesNotMatch(r.out, /Am șters parola/);
 }));

@@ -153,6 +153,8 @@ case "$sub" in
     if [ "$service" = "postgres" ]; then
       case "$1" in
         pg_isready) exit 0 ;;
+        # FAKE_PG_VERSION: the major version written in the data folder (PG_VERSION); unset, it cannot be read
+        cat) [ -n "${FAKE_PG_VERSION:-}" ] || exit 1; echo "$FAKE_PG_VERSION"; exit 0 ;;
         pg_restore) [ -z "${FAKE_SLOW:-}" ] || sleep 3; [ -z "${FAKE_RESTORE_LIST_FAIL:-}" ] || { cat > /dev/null; echo "unsupported version" >&2; exit 1; }; cat > /dev/null; exit 0 ;;
         sh) [ -z "${FAKE_RESTORE_FAIL:-}" ] || { cat > /dev/null; echo "restore failed" >&2; exit 1; }; cat > "$state/restored.dump"; exit 0 ;;
         psql) printf '%s\n' "${FAKE_DOMAIN:-}"; exit 0 ;;

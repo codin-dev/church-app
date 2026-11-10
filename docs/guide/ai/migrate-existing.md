@@ -86,7 +86,7 @@ Exactly as copied, no surrounding quotes or spaces. Why before the first deploy:
 - A passkey sign-in on a phone, when people used passkeys.
 - A logo or a document opens (uploads).
 - Setări, Email, a test message: the saved e-mail password decrypts with the old key.
-- Setări shows „Versiunea X.Y.Z”. The human downloads the recovery kit from the new app and replaces the hand-made one.
+- Setări shows „Versiunea X.Y.Z”. The human downloads the recovery kit from the new app and replaces the hand-made one. When `WEBAUTHN_RP_ID` was set, the human first checks that the new kit has the `WEBAUTHN_RP_ID=` line with the same value.
 - Coolify backups set up ([backup-restore.md](backup-restore.md#coolify-scheduled-backups)).
 
 After the human's yes: `sudo rm -rf /root/restore-download`.

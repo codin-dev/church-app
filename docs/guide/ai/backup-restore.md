@@ -189,7 +189,7 @@ The old server is lost; the kit and the bucket remain.
    | `APP_VERSION` | `APP_VERSION` (the version the copy was made with, or newer) |
    | `JWT_ACCESS_EXPIRY`, `JWT_REFRESH_EXPIRY` | the same names, only when they differ from `15m` and `7d` |
 
-   `DB_USER` is fixed in the file (`church_user`). `WEBAUTHN_RP_ID` is not in the kit: when the old install had it set (a migration), set it again. **Quotes:** a kit value with characters outside `A-Z a-z 0-9 _ @ % + = : , . / -` is written between single quotes, and a quote inside it as `\'`. The human pastes only what is between the outer quotes, with `\'` written as `'`. Values Coolify generated are plain letters, digits or hex and have no quotes.
+   `DB_USER` is fixed in the file (`church_user`). `WEBAUTHN_RP_ID` is in the kit only when it was set (a migration), under the same name with „# În Coolify: WEBAUTHN_RP_ID” above it: then set it too. **Quotes:** a kit value with characters outside `A-Z a-z 0-9 _ @ % + = : , . / -` is written between single quotes, and a quote inside it as `\'`. The human pastes only what is between the outer quotes, with `\'` written as `'`. Values Coolify generated are plain letters, digits or hex and have no quotes.
 4. Deploy. The database is empty and the log shows a setup code: the human does not open `/setup`.
 5. Put the copies back by hand (next section), downloading them from the bucket.
 6. Add the S3 storage and both schedules again (a new Coolify does not know the old ones); the human downloads a new kit.

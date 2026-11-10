@@ -108,6 +108,21 @@ describe('buildRecoveryKit', () => {
     expect(parsedByRestore(lines.find(l => l.startsWith('JWT_SECRET='))!)).toBe('jwt-secret-value');
   });
 
+  it('holds WEBAUTHN_RP_ID when it is set, under its own name with its Coolify line, and nothing when it is not', () => {
+    expect(kit.content).not.toContain('WEBAUTHN_RP_ID');
+    const withRpId = buildRecoveryKit({ ...ENV(), WEBAUTHN_RP_ID: 'example.test' }, VAPID, NOW);
+    const rpLines = withRpId.content.split('\n');
+    const at = rpLines.indexOf('WEBAUTHN_RP_ID=example.test');
+    expect(at).toBeGreaterThan(0);
+    expect(rpLines[at - 1]).toBe('# În Coolify: WEBAUTHN_RP_ID');
+    expect(parsedByRestore(rpLines[at])).toBe('example.test');
+    for (const line of rpLines) expect(line === '' || line.startsWith('#') || /^[A-Z_][A-Z0-9_]*=/.test(line)).toBe(true);
+    // An old kit without the line is no longer up to date once it is set; an empty value counts as not set
+    expect(withRpId.fingerprint).not.toBe(kit.fingerprint);
+    expect(buildRecoveryKit({ ...ENV(), WEBAUTHN_RP_ID: '' }, VAPID, NOW).fingerprint).toBe(kit.fingerprint);
+    expect(buildRecoveryKit({ ...ENV(), WEBAUTHN_RP_ID: '' }, VAPID, NOW).content).not.toContain('WEBAUTHN_RP_ID');
+  });
+
   it('has a fingerprint that follows the secrets only', () => {
     expect(kit.fingerprint).toMatch(/^[0-9a-f]{64}$/);
     expect(buildRecoveryKit({ ...ENV(), APP_VERSION: '9.9.9' }, VAPID, new Date('2027-01-01')).fingerprint).toBe(kit.fingerprint);

@@ -105,9 +105,14 @@ name_accepted() {
   [[ "$1" =~ ^[A-Za-z0-9_\ -]{3,255}$ ]]
 }
 
+# Only symbols that reach /data/coolify/source/.env unchanged however Coolify's installer writes them (today it quotes
+# the value and writes it with awk; the set also survives an unquoted line or a sed with | as separator and & in the
+# replacement) and that its .env readers (Docker Compose, phpdotenv) take literally: no quotes, \, $, `, #, &, |, spaces.
+PASSWORD_SYMBOLS='! @ % + = , . _ -'
 password_strong() {
-  local p="$1"
-  [ "${#p}" -ge 8 ] && [[ "$p" =~ [a-z] ]] && [[ "$p" =~ [A-Z] ]] && [[ "$p" =~ [0-9] ]] && [[ "$p" =~ [^A-Za-z0-9] ]]
+  local p="$1" LC_ALL=C
+  [ "${#p}" -ge 8 ] && [[ "$p" =~ [a-z] ]] && [[ "$p" =~ [A-Z] ]] && [[ "$p" =~ [0-9] ]] &&
+    [[ "$p" =~ [!@%+=,._-] ]] && [[ "$p" =~ ^[A-Za-z0-9!@%+=,._-]+$ ]]
 }
 
 ask_coolify_account() {
@@ -122,11 +127,12 @@ ask_coolify_account() {
     ask COOLIFY_EMAIL "Adresa nu pare corectă (de exemplu nume@example.test). Adresa de e-mail: "
   done
   say "Coolify refuză parolele foarte folosite (cele din listele de parole furate). Alegeți una pe care nu o folosiți altundeva."
+  say "Parola: cel puțin 8 caractere, cu literă mare, literă mică, cifră și un semn dintre: $PASSWORD_SYMBOLS"
   local confirm _
   for _ in 1 2 3; do
     ask COOLIFY_PASSWORD "Parola (nu se vede când scrieți): " silent
     if ! password_strong "$COOLIFY_PASSWORD"; then
-      warn "Parola trebuie să aibă cel puțin 8 caractere, cu literă mare, literă mică, cifră și un semn (de exemplu !)."
+      warn "Parola trebuie să aibă cel puțin 8 caractere, cu literă mare, literă mică, cifră și cel puțin un semn dintre: $PASSWORD_SYMBOLS (alte semne și spațiile nu sunt primite)."
       continue
     fi
     ask confirm "Scrieți parola încă o dată: " silent
@@ -168,7 +174,7 @@ account_created() {
 # No account means the sign-up page on :8000 is open to whoever comes first: the person must take it now
 require_account() {
   say "Verific contul de administrator Coolify..."
-  account_created && { say "Contul de administrator Coolify există."; return 0; }
+  account_created && { say "Contul de administrator Coolify există."; forget_coolify_password; return 0; }
   open_firewall
   warn ""
   warn "ATENȚIE: Coolify nu are încă un cont de administrator, deci pagina lui de înscriere este deschisă oricui."
@@ -177,6 +183,21 @@ require_account() {
   warn "Deschideți ACUM în browser http://$(public_ip):8000 și creați contul pe pagina care apare, cu altă parolă."
   warn "Apoi rulați din nou: sudo bash $SELF"
   exit 1
+}
+
+# Coolify reads ROOT_USER_PASSWORD only to create the first account; once that exists the value is blanked (the key
+# stays, empty, as in Coolify's own .env template). The file keeps its owner and mode.
+forget_coolify_password() {
+  local tmp
+  [ -f "$COOLIFY_ENV_FILE" ] && grep -q '^ROOT_USER_PASSWORD=.' "$COOLIFY_ENV_FILE" || return 0
+  if tmp="$(mktemp "$COOLIFY_ENV_FILE.XXXXXX")" && cp -p "$COOLIFY_ENV_FILE" "$tmp" &&
+    awk '/^ROOT_USER_PASSWORD=/ { print "ROOT_USER_PASSWORD="; next } { print }' "$COOLIFY_ENV_FILE" > "$tmp" &&
+    mv "$tmp" "$COOLIFY_ENV_FILE"; then
+    say "Am șters parola contului Coolify din $COOLIFY_ENV_FILE: contul există, iar Coolify nu mai are nevoie de ea acolo."
+  else
+    rm -f "${tmp:-}"
+    warn "Atenție: nu am putut șterge parola contului Coolify din $COOLIFY_ENV_FILE. Ștergeți de mână valoarea de după ROOT_USER_PASSWORD=."
+  fi
 }
 
 install_coolify() {

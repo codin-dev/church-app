@@ -157,7 +157,7 @@ On a **new server** (the old one is lost), start from the kit:
    | `VAPID_PRIVATE_KEY` | `VAPID_PRIVATE_KEY` |
    | `APP_VERSION` | `APP_VERSION` |
 
-   Copy each value exactly. If a value in the kit is between single quotes (`'like this'`), paste only what is **between** the quotes, without them. The values Coolify makes itself are letters and digits only and have no quotes. If you set `WEBAUTHN_RP_ID` when you moved an old install, set it again too (it is not in the kit).
+   Copy each value exactly. If a value in the kit is between single quotes (`'like this'`), paste only what is **between** the quotes, without them. The values Coolify makes itself are letters and digits only and have no quotes. If the kit has a line `WEBAUTHN_RP_ID=` (it is there only when you set it when you moved an old install), add the variable `WEBAUTHN_RP_ID` with that value too.
 3. Press **Deploy**. The database is still empty, so the Backend log shows a setup code: do not use it. Then put the database and the files from S3 back as described in [Putting a copy back by hand](../docs/guide/coolify-restore-by-hand.md) (a new Coolify does not list the old server's copies).
 4. Add the S3 storage and the two scheduled backups again (10b to 10d), and download a new kit.
 
@@ -196,4 +196,5 @@ These steps are written as the app was designed. Before this guide is given to c
 - the exact names of Coolify's buttons and screens (Keep prefixes, S3 Storages, Backups, the `Backend: uploads` storage backup and its restore);
 - that Coolify writes the Frontend's domain as `https://<domain>` with no port into the app's address;
 - that the bootstrap finds Coolify's own database (`coolify-db`) to check the account;
+- that a password with the allowed symbols (`! @ % + = , . _ -`) signs in to Coolify, and that Coolify still starts after the bootstrap blanks `ROOT_USER_PASSWORD=` in `/data/coolify/source/.env`;
 - that the Arm (arm64) images of a version are published and run.
