@@ -70,6 +70,10 @@ function hasPortOnRealHost(value: string): boolean {
   }
 }
 
+/** On Coolify the address is the domain of the Frontend service (Coolify writes it into PUBLIC_URL): where to fix it */
+const COOLIFY_DOMAINS = 'În Coolify, la serviciul Frontend, scrieți domeniul ca https://<domeniu>, fără port și fără cale ' +
+  '(de exemplu https://biserica.exemplu.ro), iar la serviciul Backend https://<domeniu>/api/v1. Apoi apăsați Redeploy.';
+
 /**
  * In production the install must know its own address: without it, links in emails, passkeys and push messages
  * would silently point at localhost. Called at startup, never while the config is read, so tests and dev stay free.
@@ -77,17 +81,19 @@ function hasPortOnRealHost(value: string): boolean {
 export function assertPublicUrlConfigured(env: Env = process.env): void {
   if (env.NODE_ENV !== 'production') return;
   const given = (env.PUBLIC_URL || '').trim();
-  if (given && !isUsablePublicUrl(given)) {
-    throw new Error(`PUBLIC_URL nu este o adresă validă: „${given}". Scrieți adresa întreagă, o singură dată, de exemplu https://biserica.exemplu.ro (în Coolify, APP_DOMAIN este doar numele, fără https:// și fără cale).`);
-  }
   // Only on Coolify, marked by DEPLOY_PLATFORM in compose.coolify.yml: the bundled Caddy answers on HTTP_PORT (which
   // install.sh writes into PUBLIC_URL), and a proxy managed by hand (the legacy compose behind nginx) may serve a port
   const onCoolify = (env.DEPLOY_PLATFORM || '').trim().toLowerCase() === 'coolify';
-  if (given && onCoolify && hasPortOnRealHost(given)) {
-    throw new Error(`APP_DOMAIN must be a bare host name, without a port: „${given}". Adresa nu poate avea port, pentru că regula Host() a proxy-ului nu s-ar potrivi cu ea. Scrieți doar numele, de exemplu biserica.exemplu.ro (în Coolify, APP_DOMAIN fără :port).`);
+  if (given && !isUsablePublicUrl(given)) {
+    throw new Error(onCoolify
+      ? `Adresa site-ului primită de la Coolify nu este validă: „${given}". ${COOLIFY_DOMAINS}`
+      : `PUBLIC_URL nu este o adresă validă: „${given}". Scrieți adresa întreagă, o singură dată, de exemplu https://biserica.exemplu.ro.`);
   }
-  if ((env.PUBLIC_URL || '').trim() || (env.FRONTEND_URL || '').trim()) return;
-  throw new Error(
-    'PUBLIC_URL is not set. In production, set PUBLIC_URL (or at least FRONTEND_URL) to the address people use to open the site, for example https://church.example.org'
-  );
+  if (given && onCoolify && hasPortOnRealHost(given)) {
+    throw new Error(`Adresa site-ului primită de la Coolify are port: „${given}". Adresa nu poate avea port, pentru că proxy-ul Coolify nu ar mai găsi site-ul. ${COOLIFY_DOMAINS}`);
+  }
+  if (given || (env.FRONTEND_URL || '').trim()) return;
+  throw new Error(onCoolify
+    ? `Coolify nu a dat adresa site-ului: serviciul Frontend nu are domeniu. ${COOLIFY_DOMAINS}`
+    : 'PUBLIC_URL nu este setat. În producție, scrieți în PUBLIC_URL (sau cel puțin în FRONTEND_URL) adresa la care oamenii deschid site-ul, de exemplu https://biserica.exemplu.ro.');
 }
