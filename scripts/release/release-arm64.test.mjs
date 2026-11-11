@@ -158,11 +158,13 @@ test('when only one image already has arm64, only the other is built and merged'
   assert.equal(lines(log, 'buildx imagetools create').length, 1);
 }));
 
-test('the workflows are named for their architecture', () => {
+test('the workflows are named for their architecture and numbered in run order', () => {
+  const prepare = readFileSync(join(repoRoot, '.github', 'workflows', 'release-prepare.yml'), 'utf8');
+  assert.match(prepare, /^name: "Release 1: prepare \(dev\)"$/m);
   const arm = readFileSync(join(repoRoot, '.github', 'workflows', 'release-arm64.yml'), 'utf8');
   const amd = readFileSync(join(repoRoot, '.github', 'workflows', 'release-amd64.yml'), 'utf8');
-  assert.match(arm, /^name: Release \(ARM arm64\)$/m);
-  assert.match(amd, /^name: Release \(Intel\/AMD amd64\)$/m);
+  assert.match(arm, /^name: "Release 3: ARM \(arm64\)"$/m);
+  assert.match(amd, /^name: "Release 2: Intel\/AMD \(amd64\)"$/m);
   assert.match(arm, /runs-on: ubuntu-24\.04-arm/);
   assert.match(arm, /if: github\.ref == 'refs\/heads\/main'/);
   assert.match(arm, /group: release$/m);
