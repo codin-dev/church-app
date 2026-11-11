@@ -27,7 +27,7 @@ const git = (cwd, ...args) => {
   return r.stdout.trim();
 };
 
-function fixture({ releaseEnv = 'REGISTRY=ghcr.io/exemplu\nAPP_VERSION=1.2.3\n', pushTag = true, extra } = {}) {
+function fixture({ releaseEnv = 'REGISTRY=ghcr.io/exemplu\nAPP_VERSION=1.2.3\n', pushTag = true, extra, omit } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ghrel-'));
   const repo = join(dir, 'repo');
   const origin = join(dir, 'origin.git');
@@ -36,6 +36,11 @@ function fixture({ releaseEnv = 'REGISTRY=ghcr.io/exemplu\nAPP_VERSION=1.2.3\n',
   mkdirSync(join(repo, 'deploy', 'tests'), { recursive: true });
   writeFileSync(join(repo, 'deploy', 'install.sh'), '#!/usr/bin/env bash\necho install\n');
   chmodSync(join(repo, 'deploy', 'install.sh'), 0o755);
+  // The Coolify path of the archive: the compose file and the script that fills it from release.env
+  writeFileSync(join(repo, 'deploy', 'compose.coolify.yml'), 'services: {}\n');
+  writeFileSync(join(repo, 'deploy', 'coolify-compose.sh'), '#!/usr/bin/env bash\necho compose\n');
+  chmodSync(join(repo, 'deploy', 'coolify-compose.sh'), 0o755);
+  if (omit) rmSync(join(repo, 'deploy', omit));
   writeFileSync(join(repo, 'deploy', 'tests', 'x.test.mjs'), '// test\n');
   writeFileSync(join(repo, 'deploy', 'release.env'), 'REGISTRY=<registry>\n');
   writeFileSync(join(repo, 'CHANGELOG.md'), '# Changelog\n\n## [1.2.3] - 2026-11-06\n\nFirst version.\n');
@@ -90,6 +95,8 @@ test('creates the release with the deploy folder of the tag and prints the asset
     assert.equal(spawnSync('tar', ['-xzf', join(fx.dir, 'asset.tar.gz'), '-C', out]).status, 0);
     assert.equal(readFileSync(join(out, 'deploy', 'release.env'), 'utf8'), 'REGISTRY=ghcr.io/exemplu\nAPP_VERSION=1.2.3\n');
     assert.ok(existsSync(join(out, 'deploy', 'install.sh')));
+    assert.ok(existsSync(join(out, 'deploy', 'compose.coolify.yml')));
+    assert.ok(existsSync(join(out, 'deploy', 'coolify-compose.sh')));
     assert.ok(!existsSync(join(out, 'deploy', 'tests')), 'the tests stay out of the archive');
     assert.ok(!existsSync(join(out, 'CHANGELOG.md')), 'only deploy/ is in the archive');
   } finally { rmSync(fx.dir, { recursive: true, force: true }); }
@@ -113,6 +120,18 @@ test('refuses a tag whose release.env still holds placeholders', () => {
     assert.match(r.stderr, /valori de completat/);
     assert.doesNotMatch(r.log, /release create/);
   } finally { rmSync(fx.dir, { recursive: true, force: true }); }
+});
+
+test('refuses an archive without the Coolify compose file or the script that fills it', () => {
+  for (const omit of ['compose.coolify.yml', 'coolify-compose.sh']) {
+    const fx = fixture({ omit });
+    try {
+      const r = run(fx);
+      assert.equal(r.status, 1, omit);
+      assert.match(r.stderr, new RegExp(`Arhiva nu conține deploy/${omit.replace('.', '\\.')}`));
+      assert.doesNotMatch(r.log, /release create/);
+    } finally { rmSync(fx.dir, { recursive: true, force: true }); }
+  }
 });
 
 test('never overwrites an existing release', () => {

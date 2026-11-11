@@ -30,11 +30,11 @@ RUN npm run build
 # ------------------------------------------------------------
 # STAGE 2: matching PostgreSQL client tools
 # ------------------------------------------------------------
-# pg_dump and pg_restore must match the database's major version, the one named in docker-compose.prod.yml.
-# Alpine releases that ship postgresql15-client are older than the current node:24-alpine, so the two
+# pg_dump and pg_restore must match the database's major version, the one named in docker-compose.prod.yml (17).
+# Alpine releases that ship postgresql17-client are older than the current node:24-alpine, so the two
 # binaries and the libraries they link to (except musl itself) are taken from the database image.
 # ------------------------------------------------------------
-FROM postgres:15-alpine AS pgtools
+FROM postgres:17-alpine AS pgtools
 RUN mkdir -p /out/bin /out/lib \
     && for tool in pg_dump pg_restore; do \
          cp "/usr/local/bin/$tool" /out/bin/ \
@@ -49,6 +49,8 @@ RUN mkdir -p /out/bin /out/lib \
 # dependencies are not included in the final image.
 # ------------------------------------------------------------
 FROM node:24-alpine
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 LABEL org.opencontainers.image.description="Church management app: backend API (Express, PostgreSQL)"
 
 # ------------------------------------------------------------
@@ -111,7 +113,7 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/src/templates ./src/templates
 COPY --from=builder /app/migrations ./migrations
-# pg_dump/pg_restore 15 with their own libraries. LD_LIBRARY_PATH is set only by backup-install.sh, for pg_dump alone,
+# pg_dump/pg_restore 17 with their own libraries. LD_LIBRARY_PATH is set only by backup-install.sh, for pg_dump alone,
 # never globally: Node and Chromium must keep loading the system libraries
 COPY --from=pgtools /out /opt/pgtools
 # The build fails here if a library the tools need is missing

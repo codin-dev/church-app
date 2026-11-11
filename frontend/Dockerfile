@@ -39,6 +39,8 @@ RUN npm run build && rm -rf .next/cache
 # dependencies are not included in the final image.
 # ------------------------------------------------------------
 FROM node:24-alpine
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 LABEL org.opencontainers.image.description="Church management app: web frontend (Next.js)"
 
 # ------------------------------------------------------------
@@ -100,6 +102,9 @@ RUN addgroup -g 1001 -S appgroup \
     && adduser -u 1001 -S appuser -G appgroup -H -h /app \
     && chown -R appuser:appgroup /app
 
+# Starts the server with only the variables it needs (see the script for the list)
+COPY --chown=appuser:appgroup --chmod=755 docker-entrypoint.sh ./docker-entrypoint.sh
+
 # ------------------------------------------------------------
 # SECURITY: Switch to non-root user
 # ------------------------------------------------------------
@@ -115,13 +120,14 @@ ENV PORT=3001
 EXPOSE 3001
 
 # ------------------------------------------------------------
-# SECURITY: Use dumb-init as PID 1
+# SECURITY: dumb-init is PID 1, started by the entrypoint script
+# inside a cleaned environment (the script execs it)
 # ------------------------------------------------------------
 # Node.js does not handle signals properly when running as PID 1.
 # dumb-init properly forwards signals and reaps zombie processes,
 # preventing resource leaks and ensuring graceful shutdowns.
 # ------------------------------------------------------------
-ENTRYPOINT ["/usr/bin/dumb-init", "--"]
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
 
 # Start the application
 CMD ["node", "node_modules/next/dist/bin/next", "start"]

@@ -1,6 +1,6 @@
 # Backups and restore
 
-A guide for the developer who administers the server. The `manage.sh` commands are run from `/opt/church-app/deploy`, with `sudo`, as in [Install on a Hetzner server](install-hetzner.md). The commands use `-p church-app`, the default Compose project name. The guide assumes a single installation per server.
+A guide for the developer who administers the server. The `manage.sh` commands are run from `/opt/church-app/deploy`, with `sudo`, as in [Install on a Hetzner server](install-hetzner.md). The commands use `-p church-app`, the default Compose project name. The guide assumes a single installation per server. On Coolify none of this applies: see [deploy/COOLIFY.md](../../deploy/COOLIFY.md), section 10.
 
 ## What a backup contains
 

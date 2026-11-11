@@ -5,6 +5,8 @@ import rateLimit from 'express-rate-limit';
 import path from 'path';
 import { config } from './config/env';
 import { assertPublicUrlConfigured } from './config/publicUrl';
+import { checkStartupKeys } from './config/startupChecks';
+import { restorePrefix } from './middleware/restorePrefix';
 import { waitForDatabase } from './config/database';
 import { mountModuleGates } from './middleware/requireModule';
 import { requireSetupComplete } from './middleware/requireSetupComplete';
@@ -12,6 +14,7 @@ import { SetupService } from './setup/SetupService';
 import { errorHandler } from './middleware/errorHandler';
 import { Logger } from './utils/logger';
 import healthRoutes from './routes/health.routes';
+import systemRoutes from './routes/system.routes';
 import authRoutes from './routes/auth.routes';
 import memberRoutes from './routes/member.routes';
 import familyRoutes from './routes/family.routes';
@@ -54,8 +57,10 @@ import registryRoutes from './routes/registry.routes';
 import letterTypeRoutes from './routes/letterType.routes';
 import letterRoutes from './routes/letter.routes';
 import { createSetupRouter } from './setup/setup.routes';
+import { loadVapidKeys } from './services/vapidKeys';
 import { loadSavedDomain } from './setup/DomainService';
 import { recoverPendingProxy } from './setup/proxyRecovery';
+import { createRecoveryKitRouter } from './routes/recoveryKit.routes';
 import { warnIfUploadsOverEmptyDatabase } from './setup/uploadsOverEmptyDatabase';
 
 const logger = new Logger('Server');
@@ -124,6 +129,9 @@ app.use(apiLimiter); // Apply lenient rate limiting globally
 // Health check endpoints (no rate limiting, no auth required)
 app.use('/', healthRoutes);
 
+// Coolify without "Keep prefixes" strips the API prefix; put it back before the setup gate sees the request
+app.use(restorePrefix(config.server.apiPrefix));
+
 // Until the first-run setup is complete only the setup routes and sign-in answer; all else is 503
 const setupService = new SetupService();
 app.use(config.server.apiPrefix, requireSetupComplete(setupService));
@@ -133,6 +141,7 @@ app.use(`${config.server.apiPrefix}/auth`, authLimiter, authRoutes);
 // authLimiter, not only apiLimiter: that one skips requests with an Authorization header
 app.use(`${config.server.apiPrefix}/setup`, createSetupRouter(setupService, authLimiter));
 app.use(`${config.server.apiPrefix}/account-claim`, authLimiter, accountClaimRoutes);
+app.use(`${config.server.apiPrefix}/recovery-kit`, createRecoveryKitRouter(authLimiter));
 
 // Modules a church switched off answer 403 on every route, public ones included
 mountModuleGates(app);
@@ -146,6 +155,7 @@ app.use(`${config.server.apiPrefix}/certificates`, certificateRoutes);
 app.use(`${config.server.apiPrefix}/reports`, reportRoutes);
 app.use(`${config.server.apiPrefix}/import`, importRoutes);
 app.use(`${config.server.apiPrefix}/settings`, settingsRoutes);
+app.use(`${config.server.apiPrefix}/system`, systemRoutes);
 app.use(`${config.server.apiPrefix}/communications`, communicationRoutes);
 app.use(`${config.server.apiPrefix}/push`, pushRoutes);
 app.use(`${config.server.apiPrefix}/sms-settings`, smsSettingsRoutes);
@@ -181,6 +191,13 @@ app.use(errorHandler);
 
 const startServer = async () => {
   try {
+    if (config.server.nodeEnv === 'production') {
+      const problems = checkStartupKeys(process.env);
+      if (problems.length > 0) {
+        problems.forEach(problem => logger.error(problem));
+        process.exit(1);
+      }
+    }
     assertPublicUrlConfigured();
     const dbConnected = await waitForDatabase();
     if (!dbConnected) {
@@ -193,8 +210,16 @@ const startServer = async () => {
 
     // The setup code goes to this one console line only: not to the logger, the audit log or an error
     const setupCode = await setupService.ensureCode();
-    if (setupCode) console.log(`Cod de configurare (o singură afișare): ${setupCode}`);
+    if (setupCode) console.log(`Cod de configurare (valabil până la următoarea pornire): ${setupCode}`);
     await warnIfUploadsOverEmptyDatabase(setupService, path.resolve(config.upload.directory), logger);
+
+    try {
+      const { source } = await loadVapidKeys();
+      logger.info(`Web push keys ready (source: ${source})`);
+    } catch (error) {
+      // Never stops the server; push stays off (e.g. the email encryption key changed since the keys were stored)
+      logger.warn(`Web push is off: the VAPID keys could not be loaded (${(error as Error).message})`);
+    }
 
     app.listen(config.server.port, () => {
       logger.info(`Server running on port ${config.server.port}`);

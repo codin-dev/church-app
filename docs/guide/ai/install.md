@@ -1,6 +1,82 @@
 # Install, setup wizard, domain
 
-Part of the [operator reference](OPERATOR.md). Read its safety rules first. People guides: [install-hetzner.md](../install-hetzner.md), [install-any-server.md](../install-any-server.md).
+Part of the [operator reference](OPERATOR.md). Read its safety rules first. People guides: [deploy/COOLIFY.md](../../../deploy/COOLIFY.md) (Coolify, the main path), [install-hetzner.md](../install-hetzner.md), [install-any-server.md](../install-any-server.md).
+
+## Coolify install
+
+The main install path. People guide: [deploy/COOLIFY.md](../../../deploy/COOLIFY.md). On Coolify **none of `install.sh`, `manage.sh`, `update.sh`, `restore.sh`, `backup.sh` is used**: they start their own Caddy and work on `deploy/.env`. The app is one Coolify resource of type „Docker Compose Empty” made from the pasted `deploy/compose.coolify.yml`; its variables are in [environment.md](environment.md#coolify-variables). Moving an install of the previous layout: [migrate-existing.md](migrate-existing.md).
+
+Everything in this section that happens in Coolify's own screens is written as designed and **not checked on a real Coolify yet** (see [Not proven yet](OPERATOR.md#not-proven-yet)). Follow it with the human, step by step; when a screen does not match, describe what the human sees and ask.
+
+### Coolify: preconditions
+
+An empty server: Ubuntu 22.04+ or Debian 12+, `x86_64`/`amd64` or `aarch64`/`arm64`, at least 1900000 KB of memory (below 3800000 KB a warning only), at least 20 GB free on `/`, `curl` present, nothing else on 80 and 443. On Arm the version's images must have an arm64 variant (the ARM release workflow ran for that version); ask the vendor when unsure. The human needs: the access key, the archive address, a domain whose DNS they can edit.
+
+Getting the release archive is the same command as for `install.sh` ([Install](#install), "Getting the release"): the human types the key. Check: `ls /opt/church-app/deploy/coolify-bootstrap.sh /opt/church-app/deploy/compose.coolify.yml /opt/church-app/deploy/coolify-compose.sh`.
+
+### Coolify: the bootstrap command
+
+```
+sudo bash /opt/church-app/deploy/coolify-bootstrap.sh
+bash /opt/church-app/deploy/coolify-bootstrap.sh --print-compose
+```
+
+- Plain run: needs root and a terminal. It reads every answer from `/dev/tty`; an assistant's shell has none and gets „Nu găsesc un terminal pentru întrebări. Rulați comanda direct în fereastra conexiunii la server.” **The human runs it** in the server's console (SSH or the provider's web console); never type their password or key yourself.
+- `--print-compose`: prints the filled compose file again (runs `deploy/coolify-compose.sh`), no root needed. `-h`/`--help`: usage. Anything else: „Opțiune necunoscută: …”, exit 1.
+
+What it does, in order: checks root, OS, architecture, memory, disk, `curl`; renders the compose file from `release.env` (a broken release folder stops here, before anything is changed); opens the terminal; when the container `coolify` is running says „Coolify este deja instalat pe acest server; nu îl instalez din nou și nu creez alt cont.” and skips to the account check; otherwise (with „O instalare Coolify anterioară nu s-a terminat; o reiau.” when `/data/coolify/source/.env` exists but Coolify does not run) asks the Coolify account: a name of 3 to 255 characters from `A-Z a-z 0-9 _ - space` (no diacritics), an e-mail, a password of at least 8 characters with a lower case and an upper case letter, a digit and a symbol from `! @ % + = , . _ -` (other symbols and spaces are refused, so the value reaches Coolify's `.env` unchanged), typed twice (three attempts), and runs Coolify's own installer with `ROOT_USERNAME`, `ROOT_USER_EMAIL`, `ROOT_USER_PASSWORD` in its environment only. Then it waits up to 180 s for a row in `users` of Coolify's database (container `coolify-db`); once the account exists it blanks the value of `ROOT_USER_PASSWORD=` in `/data/coolify/source/.env` (the key stays) and says „Am șters parola contului Coolify din …”; asks the registry key (hidden) and runs `docker login <registry host> -u church-client --password-stdin` (`REGISTRY_USER` overrides the user); opens 22, 80, 443, 8000, 6001, 6002 in `ufw` when `ufw` is active; prints the compose file between two lines `-----` and the Romanian next steps („Pașii următori, în ordine:”).
+
+#### Exit codes of coolify-bootstrap.sh
+
+- `0`: done (next steps printed), or `--print-compose`/`--help`.
+- `1`: refused or failed, with one of the messages below. Coolify stays installed when it got that far; running the command again is safe.
+
+#### Messages of coolify-bootstrap.sh and next step
+
+| Message (start) | Next step |
+| --- | --- |
+| „Pregătirea serverului cere drepturi de administrator. Rulați: sudo bash …” | Run with `sudo` |
+| „Sistem neacceptat: …” / „Versiune prea veche: …” / „Sistem necunoscut: …” / „Tip de procesor neacceptat: …” | Unsupported server. Tell the human |
+| „Memorie insuficientă: … MB. Sunt necesari cel puțin 2 GB.” / „Spațiu liber insuficient: … GB. Sunt necesari cel puțin 20 GB.” | A bigger server |
+| „Lipsește comanda curl. …” | `sudo apt-get install -y curl ca-certificates`, then again |
+| „Eroare: … are valori de completat …” / „Eroare: REGISTRY din … lipsește …” / „Eroare: APP_VERSION din … lipsește …” | Not a release archive (a source checkout). The human downloads the release archive |
+| „Instalarea Coolify a eșuat. …” | Network; run again |
+| „ATENȚIE: Coolify nu are încă un cont de administrator, …” | Coolify refused the account (password in a breach list, or an e-mail domain that does not exist). Coolify's sign-up page on `:8000` is open to anyone: the human opens `http://<ip>:8000` **at once**, creates the account with another password, then runs the command again |
+| „Cheia de acces a fost refuzată. …” | Wrong or revoked key; the human checks with the vendor and runs again |
+| „Nu pot contacta registrul de imagini …” | Network or DNS of the server |
+| „Nu am putut deschide portul … în firewall (ufw).” | Look at `sudo ufw status`; ask the human |
+| „Nu am primit o parolă potrivită. …” / „Nu am primit niciun răspuns.” / „Cheia de acces este goală.” | The human runs it again and answers |
+
+„Firewall-ul serverului (ufw) nu este pornit; nu am schimbat nimic. …” is information: when the provider has its own firewall, the human opens the same six ports there.
+
+### Coolify: in the panel
+
+The next steps the script prints, with the exact names:
+
+1. DNS: two A records to the server's IPv4, `<domain>` and `coolify.<domain>`, **before** anyone opens the domain (a resolver that saw "no such name" keeps it up to an hour). Check with `dig +short <domain>` and `dig +short coolify.<domain>`.
+2. `http://<ip>:8000`, sign in with the account from the bootstrap. Settings, „Instance's Domain”: `https://coolify.<domain>`.
+3. Projects, New Resource, „Docker Compose Empty”; paste the file printed by the bootstrap (or by `--print-compose`). Save. Coolify fills the magic variables (`SERVICE_PASSWORD_64_DBPASSWORD`, `SERVICE_HEX_64_*`); nobody types a secret on a new install.
+4. Backend, „Domains”: `https://<domain>/api/v1`, and „Path prefixes”: „Keep prefixes”. Frontend, „Domains”: `https://<domain>`. Same host on both; no port, no other path.
+5. Deploy. The three services `postgres`, `backend`, `frontend` must run; `backend` has a health check on `/health` inside the container.
+
+After the deploy, from outside: `curl -s https://<domain>/api/v1/setup/status` answers JSON with `"required":true` and `"adminExists":false` on a new install. `/health` is not routed from outside on Coolify (only `/api/v1` goes to the backend). The backend log of a good start has „Database connected successfully”, „Web push keys ready (source: database)” (the backend made and stored its own pair; `source: env` when `VAPID_*` are set) and „Server running on port 3000”.
+
+### Coolify: setup code and wizard
+
+The backend log (Coolify, Backend, Logs) shows „Cod de configurare (valabil până la următoarea pornire): <code>”. Every start (Restart, Redeploy) issues a new code and the old one stops working, until an administrator exists; then no code is printed. Lost code: the human presses Restart and reads the log again. The human opens `https://<domain>/setup` and **types** the code; never build a `?code=` link, never repeat the code in the chat. The wizard has no „Adresa” step on Coolify (no bundled proxy): „Contul tău”, „Biserica”, „Aspect”, „Slujitori”, „Email”, „Copii de siguranță”, „Documente”. „Copii de siguranță” makes a test copy in the `backups` volume, on the same server; the real copies are Coolify's ([backup-restore.md](backup-restore.md#coolify-backups-and-restore)).
+
+The last page offers „Descarcă kitul de recuperare” (it asks the password again). The same button is in Setări, card „Kit de recuperare”, for administrators; Setări also shows „Versiunea X.Y.Z”. Until a kit was downloaded, and again after a secret changed, administrators see „Descărcați kitul de recuperare și păstrați-l în afara serverului.” The kit (`kit-recuperare-<date>.txt`) holds every secret; you never see it. Tell the human to keep it in a password manager and on paper, never on the server.
+
+### Coolify: failure signs at the first deploy
+
+| Sign | Cause and next step |
+| --- | --- |
+| Deploy log: `unauthorized`, `denied`, `pull access denied` | The server's `docker login` is missing or the key was replaced: [update-rollback.md](update-rollback.md#coolify-update-and-rollback), "Key replaced" |
+| Backend stops: „Coolify nu a dat adresa site-ului: serviciul Frontend nu are domeniu. …” | Frontend has no domain. Set it, Redeploy |
+| Backend stops: „Adresa site-ului primită de la Coolify are port: …” / „… nu este validă: …” | Frontend domain with a port or a path. Fix to `https://<domain>`, Redeploy |
+| Backend stops: „EMAIL_SETTINGS_ENCRYPTION_KEY trebuie să aibă exact 64 de caractere hexazecimale.” | `SERVICE_HEX_64_EMAILKEY` was edited (spaces, quotes, wrong value). Put the right 64-hex value back, Restart |
+| Backend log: „Coolify a tăiat prefixul /api/v1. În Coolify, la Backend, alegeți „Path prefixes: Keep prefixes”.” | The app still answers; set „Keep prefixes” and Redeploy when convenient |
+| Certificate warning or no answer on the domain | DNS missing or wrong, or opened too early. Fix DNS, wait; do not redeploy in a loop (certificate authorities limit attempts) |
 
 ## Install
 
@@ -66,7 +142,7 @@ Instalarea s-a încheiat.
 Deschideți: http://203.0.113.10/setup?code=COD
 ```
 
-The code is shown once (it is the one valid code; the line „Cod de configurare (o singură afișare): …” that the backend logs at its first start is replaced by it). Give the link to the human only; do not repeat the code anywhere else. Re-runs report one of:
+The code is shown once (it is the one valid code; the line „Cod de configurare (valabil până la următoarea pornire): …” that the backend logs at every start is replaced by it; a later backend restart issues yet another code, until the admin exists). Give the link to the human only; do not repeat the code anywhere else. Re-runs report one of:
 
 - „Codul a fost deja afișat. Pentru un cod nou: sudo ./deploy/install.sh --new-code” and „Deschideți: …/setup”
 - „Instalarea este pornită, contul de administrator există deja.” and „Continuați configurarea: …/setup” (also after `--new-code` once the admin exists)
@@ -136,7 +212,7 @@ Expected: „Admin user created with ID: …” and „Admin role assigned”. I
 
 ## Domain and HTTPS
 
-`manage.sh domain` changes the domain of a finished install; the backend tool `dist/scripts/domain.js` does the same name, DNS and address checks as the wizard step. `manage.sh` is not used on Coolify ([COOLIFY.md](../../../deploy/COOLIFY.md)): there the domain is `APP_DOMAIN`, set in Coolify. Without `deploy/.env` every subcommand stops first with „Lipsește fișierul .env. Rulați mai întâi install.sh.” On a stack without the bundled Caddy that does have a `.env`, the backend tool behind `domain set`, `domain clear` and `domain show` answers „Acest server nu folosește serverul web inclus (Caddy), deci domeniul se gestionează în Coolify (sau în proxy-ul pe care îl folosiți), nu cu această comandă.”; `domain restart` does not call it.
+`manage.sh domain` changes the domain of a finished install; the backend tool `dist/scripts/domain.js` does the same name, DNS and address checks as the wizard step. `manage.sh` is not used on Coolify ([COOLIFY.md](../../../deploy/COOLIFY.md)): there the domain is the Frontend's domain, set in Coolify. Without `deploy/.env` every subcommand stops first with „Lipsește fișierul .env. Rulați mai întâi install.sh.” On a stack without the bundled Caddy that does have a `.env`, the backend tool behind `domain set`, `domain clear` and `domain show` answers „Acest server nu folosește serverul web inclus (Caddy), deci domeniul se gestionează în Coolify (sau în proxy-ul pe care îl folosiți), nu cu această comandă.”; `domain restart` does not call it.
 
 ### Preconditions for set
 

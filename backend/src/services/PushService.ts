@@ -1,5 +1,6 @@
 import webpush, { WebPushError } from 'web-push';
 import { config } from '../config/env';
+import { currentVapidKeys } from './vapidKeys';
 import { PushSubscriptionRepository } from '../repositories/PushSubscriptionRepository';
 import { ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
@@ -36,17 +37,20 @@ const PUSH_SERVICE_HOSTS = [
 
 const logger = new Logger('PushService');
 let vapidSubject: string | null = null;
+let vapidPublicKey: string | null = null;
 
 export function isPushConfigured(): boolean {
-  return Boolean(config.webPush.publicKey && config.webPush.privateKey);
+  return currentVapidKeys() !== null;
 }
 
 function ensureVapid(): boolean {
-  if (!isPushConfigured()) return false;
+  const keys = currentVapidKeys();
+  if (!keys) return false;
   const subject = config.webPush.subject; // follows the saved domain, so set again when it changes
-  if (vapidSubject !== subject) {
-    webpush.setVapidDetails(subject, config.webPush.publicKey, config.webPush.privateKey);
+  if (vapidSubject !== subject || vapidPublicKey !== keys.publicKey) {
+    webpush.setVapidDetails(subject, keys.publicKey, keys.privateKey);
     vapidSubject = subject;
+    vapidPublicKey = keys.publicKey;
   }
   return true;
 }
@@ -65,7 +69,7 @@ export class PushService {
   private repository = new PushSubscriptionRepository();
 
   getPublicKey(): string | null {
-    return isPushConfigured() ? config.webPush.publicKey : null;
+    return currentVapidKeys()?.publicKey ?? null;
   }
 
   async subscribe(userId: number, input: PushSubscriptionInput, userAgent: string | undefined): Promise<void> {

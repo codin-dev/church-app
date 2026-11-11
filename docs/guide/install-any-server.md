@@ -75,7 +75,7 @@ The build takes a few minutes and needs internet; building the interface on a 2 
 
 ## Coolify
 
-If the server already has [Coolify](https://coolify.io) and you want to install from it, do not use `install.sh`: read [deploy/COOLIFY.md](../../deploy/COOLIFY.md). There the domain, HTTPS and backups are handled differently, and `manage.sh` is not used at all: the domain is the `APP_DOMAIN` variable in Coolify.
+If the server already has [Coolify](https://coolify.io) and you want to install from it, do not use `install.sh`: read [deploy/COOLIFY.md](../../deploy/COOLIFY.md). There the domain, HTTPS and backups are handled differently, and `manage.sh` is not used at all: the domain is the one you give the Frontend in Coolify, and Coolify sends the backups to S3. On an empty server the Coolify path is the simpler one: one pasted command installs Coolify too.
 
 ## The domain and passkeys
 

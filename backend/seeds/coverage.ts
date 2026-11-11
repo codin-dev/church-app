@@ -21,6 +21,7 @@ export const INTENTIONALLY_EMPTY: Record<string, string> = {
   confidential_letter_reads: 'se scrie când cineva deschide o scrisoare confidențială',
   confidential_letter_readers: 'lista o completează pastorul din pagina Scrisori',
   letters: 'scrisorile se creează din interfață; cele emise necesită PDF-uri generate pe disc (tipul inițial vine din migrația 072)',
+  app_keys: 'generated at start',
   push_subscriptions: 'abonamente la notificări, create din browser când utilizatorul le permite',
 };
 

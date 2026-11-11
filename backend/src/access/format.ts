@@ -54,5 +54,6 @@ export function describeAuditEntry(
     case 'user_member_linked': return `${actor} a legat contul de fișa de membru`;
     case 'account_created': return `${actor} a creat contul din fișa de membru`;
     case 'user_email_changed': return `${actor} a schimbat emailul contului în ${String(details.to ?? '')}`;
+    case 'recovery_kit_downloaded': return `${actor} a descărcat kitul de recuperare`;
   }
 }
