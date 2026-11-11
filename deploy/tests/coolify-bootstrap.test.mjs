@@ -191,7 +191,7 @@ test('prints the filled compose file and the next steps with the Coolify address
   assert.match(r.stdout, /apoi Docker Compose\. Lipiți/);
   assert.match(r.stdout, /Backend: https, același domeniu, portul lăsat așa, calea \/api\/v1\./);
   assert.match(r.stdout, /la Path prefixes, alegeți Keep prefixes/);
-  assert.match(r.stdout, /Frontend, la Domains, scrieți https:\/\/<domeniu>\./);
+  assert.match(r.stdout, /Frontend: https, domeniul <domeniu>, portul lăsat așa, fără cale\./);
   assert.match(r.stdout, /Deploy/);
   assert.match(r.stdout, /codul de configurare[\s\S]*Restart/);
   assert.match(r.stdout, /bash .*coolify-bootstrap\.sh --print-compose/);
