@@ -106,7 +106,7 @@ People who installed the app on their phone may have to close it and open it aga
 
 Do **not** delete the old Backend, Frontend, database or uploads folder: leave them stopped for some weeks, until you are sure nothing is missing. Then delete them in Coolify.
 
-**The old API address (optional).** Phones that still run the old saved app call the old API address for a while. For one or two weeks you can point it at the new Backend: in the Backend's **Domains** write both addresses separated by a comma, `https://biserica.example.test/api/v1,https://api.biserica.example.test/api/v1`, keep **Keep prefixes**, and press **Redeploy**. Afterwards remove the second address and redeploy again.
+**The old API address (optional).** Phones that still run the old saved app call the old API address for a while. For one or two weeks you can point it at the new Backend: in the Backend's **Domains** write both addresses separated by a comma, `https://biserica.example.test/api/v1,https://api.biserica.example.test/api/v1`, keep **Keep prefixes**, and press **Restart**. Afterwards remove the second address and redeploy again.
 
 ## Going back
 

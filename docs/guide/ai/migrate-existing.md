@@ -94,7 +94,7 @@ After the human's yes: `sudo rm -rf /root/restore-download`.
 ### 8. Afterwards
 
 - The old Backend, Frontend, database and uploads folder stay **stopped, not deleted**, for some weeks. Deleting them is the human's decision.
-- Optional, for one or two weeks: the old API subdomain on the new Backend, so phones still running the old cached app keep working. Backend „Domains”: `https://<domain>/api/v1,https://api.<domain>/api/v1`, „Keep prefixes”, Redeploy. Its DNS already points at this server. Remove it afterwards and Redeploy.
+- Optional, for one or two weeks: the old API subdomain on the new Backend, so phones still running the old cached app keep working. Backend „Domains”: `https://<domain>/api/v1,https://api.<domain>/api/v1`, „Keep prefixes”, Restart. Its DNS already points at this server. Remove it afterwards and Restart.
 
 ## Going back
 
