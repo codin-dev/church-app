@@ -64,6 +64,8 @@ Before you open your domain in a browser, at the company where you bought the do
 
 Wait a few minutes. Do not open the domain before the records exist: a computer that looked for it too early remembers "it does not exist" for up to an hour.
 
+If you ever wrote this domain in a computer's `hosts` file (`/etc/hosts` on Mac and Linux), remove that line: it wins over DNS, and that computer keeps going to the old address.
+
 ## 4. Open Coolify
 
 1. Open `http://203.0.113.10:8000` and sign in with the Coolify account from step 2.
@@ -71,7 +73,7 @@ Wait a few minutes. Do not open the domain before the records exist: a computer 
 
 ## 5. Paste the file
 
-1. In Coolify: **Projects**, a project (or a new one), **New Resource**, then **Docker Compose Empty**.
+1. In Coolify: **Projects**, a project (or a new one), **New Resource**, then, among the applications based on Docker, **Docker Compose** (older Coolify versions call it **Docker Compose Empty**).
 2. Paste the whole file the script printed (everything between the two `-----` lines, without them). Save.
 
 Coolify reads the file and makes every secret key the app needs by itself (you will see them under **Environment Variables**). Do not type or change any of them on a new install.
@@ -80,9 +82,13 @@ Coolify reads the file and makes every secret key the app needs by itself (you w
 
 The resource has three parts: `postgres`, `backend` and `frontend`.
 
-1. At **Frontend**, in **Domains**, write `https://biserica.example.test`.
-2. At **Backend**, in **Domains**, write `https://biserica.example.test/api/v1` (the same domain, followed by `/api/v1`), and set **Path prefixes** to **Keep prefixes**.
-3. Save.
+Coolify has already given both parts an address of its own, ending in `sslip.io`. Replace them:
+
+1. Open **Manage Domains**; on each line the **…** menu has **Edit**. The editor has separate fields: **Protocol**, **Domain**, **Port** and **Path**.
+2. **Frontend:** Protocol `https`, Domain `biserica.example.test`, Port as filled in (`3001`), Path empty.
+3. **Backend:** Protocol `https`, the same Domain, Port as filled in (`3000`), Path `/api/v1` (already filled in).
+4. Open the Backend's settings and set **Path prefixes** to **Keep prefixes**.
+5. Save.
 
 If you forget "Keep prefixes", the app still works, but the Backend log shows „Coolify a tăiat prefixul /api/v1. În Coolify, la Backend, alegeți „Path prefixes: Keep prefixes”.” Set it when you see that line.
 
@@ -105,7 +111,7 @@ Press **Deploy** and wait until it ends (a few minutes the first time). All thre
 
 ## 9. The recovery kit
 
-The last page of the wizard offers **Descarcă kitul de recuperare**. You can also download it at any time from **Setări** (Settings), after typing your password again. Settings also shows the app's version at the bottom („Versiunea …”).
+The last page of the wizard offers **Descarcă kitul de recuperare**. You can also download it at any time from **Setări** (Settings), after typing your password again. Settings also shows the app's version, in the card „Despre aplicație” („Versiunea instalată: …”).
 
 The kit is a small text file with the app's secret keys. **Without it, your backups cannot be used on a new server.** Keep it in a password manager and printed on paper, never on the server, never by e-mail or chat. Download it again whenever the app reminds you („Descărcați kitul de recuperare și păstrați-l în afara serverului.”). Write your S3 details (step 10) in its last section, by hand.
 
@@ -126,18 +132,21 @@ In Coolify open **S3 Storages**, add a new one, and fill in: the endpoint with `
 
 ### 10c. Database backup
 
-1. In the resource, open `postgres`, then **Backups**, and add a scheduled backup: **daily**, with S3 turned on and your storage chosen. Keep for example 14 copies.
-2. Press **Backup Now** once. **When it worked:** the backup shows as successful and a new file appears in the bucket on the Backblaze page.
+1. In the resource, open **Backups**, then **Add Backup**, then **Database backup**. Database `postgres`, Frequency `daily`, then **Add Schedule**.
+2. In the window that opens: **Enable S3** (your storage is chosen in **S3 storages**). Under **Retention**, at **S3 backups**, set **Backups to keep**, for example 14 (`0` keeps every copy).
+3. Press **Back Up Now** once. **When it worked:** under **Executions** the copy shows **Success** with its size, and in the bucket a new file appears in a folder named after the resource (it ends in `-postgres-<id>`). Each resource has its own folder, so one bucket can hold the copies of several installs.
 
 ### 10d. Storage backup of the uploaded files
 
-The photos, logos and documents people upload live in the volume Coolify lists as `Backend: uploads`. Add a scheduled backup for it too, daily or weekly, to the same S3 storage, and run it once.
+The photos, logos and documents people upload live in the volume Coolify lists as `Backend: uploads`. In **Backups**, **Add Backup**, then **Storage backup**: Backup target `Backend: uploads` (not `Backend: backups`), Frequency `daily`, then **Create Schedule**. In the window that opens, **Enable S3** and press **Back Up Now** once, as for the database.
+
+Coolify warns „File-level consistency”: keep **Keep containers running**. Files are only added, rarely changed, so the app does not need to stop for the copy.
 
 ### 10e. Restoring from Coolify
 
 On the same server, when data was deleted or damaged by mistake:
 
-1. Open `postgres`, then **Backups**, choose the copy from before the problem and restore it. Everything saved after that copy is lost.
+1. In the resource's **Backups**, choose the database copy from before the problem and restore it. Everything saved after that copy is lost.
 2. For the files, restore the chosen copy of `Backend: uploads` the same way.
 3. Press **Restart** and check that you can sign in and that your records and files are there.
 
@@ -167,7 +176,7 @@ Try a restore once, on a spare server, before you need it: a backup you never tr
 
 **Update:**
 
-1. Press **Backup Now** on the database backup (and on `Backend: uploads`), and note the version Settings shows.
+1. Press **Back Up Now** on the database backup (and on `Backend: uploads`), and note the version Settings shows („Despre aplicație”).
 2. In **Environment Variables** change `APP_VERSION` to the new version (for example `1.4.0`). Save.
 3. Press **Redeploy**. The Backend brings the database up to the new version by itself.
 4. Sign in and check that Settings shows the new version.
@@ -189,12 +198,13 @@ unset KEY
 
 `<registry-host>` is the part of `REGISTRY` before the first `/` (for example `ghcr.io`). **When it worked:** `Login Succeeded`. Running `sudo bash /opt/church-app/deploy/coolify-bootstrap.sh` again does the same: it sees that Coolify is installed, asks only the key and logs in.
 
-## Not checked yet on a real Coolify
+## Checked on a real Coolify
 
-These steps are written as the app was designed. Before this guide is given to churches, the author checks on a real Coolify:
+Checked on a real Coolify 4 server (Intel/AMD) with version 0.2.0: steps 5 to 9, 10c and 10d. The names in this guide are the ones Coolify shows. The images of a version are published for Intel/AMD and Arm.
 
-- the exact names of Coolify's buttons and screens (Keep prefixes, S3 Storages, Backups, the `Backend: uploads` storage backup and its restore);
-- that Coolify writes the Frontend's domain as `https://<domain>` with no port into the app's address;
-- that the bootstrap finds Coolify's own database (`coolify-db`) to check the account;
-- that a password with the allowed symbols (`! @ % + = , . _ -`) signs in to Coolify, and that Coolify still starts after the bootstrap blanks `ROOT_USER_PASSWORD=` in `/data/coolify/source/.env`;
-- that the Arm (arm64) images of a version are published and run.
+Not checked yet:
+
+- steps 1 to 4 on an empty server (installing Coolify, the account, a password with the allowed symbols `! @ % + = , . _ -`, Coolify starting again after the bootstrap blanks `ROOT_USER_PASSWORD=`);
+- adding a new S3 storage (10b) and both restores (10e);
+- an update and a rollback with `APP_VERSION` (11);
+- the app on an Arm server.

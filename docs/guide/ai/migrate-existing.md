@@ -2,7 +2,7 @@
 
 Part of the [operator reference](OPERATOR.md). Read its safety rules first. People guide: [migrate-existing.md](../migrate-existing.md).
 
-The source is the previous code base's Coolify layout: a Backend and a Frontend application built by Coolify from Git, a Coolify-managed PostgreSQL (a separate resource), uploads in a host directory bind-mounted at `/app/uploads`, and often the API on its own subdomain (for example `api.app.exemplu.ro`). The target is one „Docker Compose Empty” resource made from `deploy/compose.coolify.yml` ([install.md](install.md#coolify-install)), on the same Coolify. The old database and folder are only read, so going back stays possible until the old resources are deleted.
+The source is the previous code base's Coolify layout: a Backend and a Frontend application built by Coolify from Git, a Coolify-managed PostgreSQL (a separate resource), uploads in a host directory bind-mounted at `/app/uploads`, and often the API on its own subdomain (for example `api.app.exemplu.ro`). The target is one „Docker Compose” resource made from `deploy/compose.coolify.yml` ([install.md](install.md#coolify-install)), on the same Coolify. The old database and folder are only read, so going back stays possible until the old resources are deleted.
 
 The rehearsal `deploy/tests/migrate-existing.sh` replays these steps on made-up data (old code with its seed, then the new instance from the output of `deploy/coolify-compose.sh`, Postgres 17, the old secrets in the magic variables, the copy commands of step 3 and the by-hand restore commands of [backup-restore.md](backup-restore.md#coolify-putting-a-copy-back-by-hand)). Coolify's screens and the container and volume names are as designed, not checked on a real Coolify yet.
 
@@ -56,7 +56,7 @@ sudo docker exec -i OLD_PG pg_restore --list < /root/restore-download/database.d
 
 ### 4. The new resource, not deployed
 
-The human pastes the compose file (New Resource, „Docker Compose Empty”), sets Frontend „Domains” `https://<domain>` (the address people already use), Backend „Domains” `https://<domain>/api/v1` with „Keep prefixes”, and saves. If Coolify warns that the domain belongs to the old Frontend, the human removes it from the stopped old Frontend first and notes that (to put it back when going back).
+The human pastes the compose file (New Resource, „Docker Compose”), replaces the pre-filled `sslip.io` domains as in [install.md](install.md#coolify-in-the-panel): Frontend `https://<domain>` (the address people already use), Backend the same domain with Path `/api/v1` and „Keep prefixes”, and saves. If Coolify warns that the domain belongs to the old Frontend, the human removes it from the stopped old Frontend first and notes that (to put it back when going back).
 
 ### 5. Old secrets into the new variables, before the first deploy
 
