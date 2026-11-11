@@ -1,4 +1,4 @@
-# Publishes a version from main, with one button (Actions → Release (Intel/AMD amd64) → Run workflow, then type X.Y.Z).
+# Publishes a version from main, with one button (Actions → Release 2: Intel/AMD (amd64) → Run workflow, then type X.Y.Z).
 # It publishes the amd64 images (Intel/AMD servers). arm64 follows with the other workflow, release-arm64.yml:
 # run it afterwards with the same version.
 # It runs the same scripts as a release from a laptop, on a native x86 runner:
@@ -8,7 +8,7 @@
 #   scripts/release/prune-images.sh   keeps the newest 10 image versions in GHCR
 # Before the first run, the two GHCR packages must grant this repository access
 # (package page → Package settings → Manage Actions access → add the repository with the Admin role: Write is enough to push, Admin is needed to remove old versions).
-name: Release (Intel/AMD amd64)
+name: "Release 2: Intel/AMD (amd64)"
 
 on:
   workflow_dispatch:
