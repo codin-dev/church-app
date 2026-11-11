@@ -1,9 +1,21 @@
 # Changelog
 
-Every published version has a section titled `## [X.Y.Z] - date` with at least one line.
+Every PR to `dev` that changes the app adds its line under `## [Unreleased]` (a check on the PR asks for it; the `no-changelog` label skips it).
+Actions → Release (prepare) turns that section into `## [X.Y.Z] - date`. Every published version has such a section with at least one line:
 `scripts/release/release.sh` refuses a version without one.
 
 Published images are linux/amd64, and linux/arm64 where the separate Arm release has been run for that version. A server whose version has no arm64 image installs and updates with `--from-source`.
+
+## [Unreleased]
+
+## [0.2.1] - 2026-11-11
+
+Installing or updating to it works exactly as for 0.2.0.
+
+- The setup wizard asks no gender questions. Its servant type cards no longer show the men-only checkbox (the template's choice is kept), and the leader step does not ask the gender when the leading position is men-only.
+- In Settings, that checkbox is now named "Doar pentru frați", with a hint about roles that can be left open to everyone.
+- Settings shows the app's version in its own card, "Despre aplicație".
+- The Coolify guide was checked on a real server and now follows Coolify's actual buttons and fields.
 
 ## [0.2.0] - 2026-11-11
 

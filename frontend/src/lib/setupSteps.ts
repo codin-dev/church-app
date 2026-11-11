@@ -165,12 +165,16 @@ export function todayIso(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/** The leader's gender as sent: a men-only position implies it, so the form does not ask */
+export function leaderGender(fields: LeaderFields, requiresMale: boolean): LeaderFields['gender'] {
+  return requiresMale ? 'M' : fields.gender;
+}
+
 /** The first thing wrong with the form, or an empty text. The backend checks everything again. */
 export function leaderProblem(fields: LeaderFields, today: string, requiresMale: boolean): string {
   if (!fields.firstName.trim()) return 'Scrie prenumele.';
   if (!fields.lastName.trim()) return 'Scrie numele.';
-  if (!fields.gender) return 'Alege dacă este bărbat sau femeie.';
-  if (requiresMale && fields.gender !== 'M') return 'Poziția aceasta este rezervată bărbaților.';
+  if (!leaderGender(fields, requiresMale)) return 'Alege dacă este bărbat sau femeie.';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.birthDate)) return 'Alege data nașterii.';
   if (fields.birthDate > today) return 'Data nașterii nu poate fi în viitor.';
   return '';

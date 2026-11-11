@@ -264,9 +264,11 @@ Pașii următori, în ordine:
    În Settings, la Instance's Domain, puneți adresa Coolify, de exemplu https://coolify.<domeniu>.
    Dacă pagina nu se deschide și furnizorul serverului are un firewall în pagina lui de administrare, deschideți
    acolo porturile ${FIREWALL_PORTS[*]}.
-3. În Coolify: Projects, apoi New Resource, apoi Docker Compose Empty. Lipiți fișierul afișat mai sus.
-4. La serviciul Backend, la Domains, scrieți https://<domeniu>/api/v1 și bifați Keep prefixes.
-5. La serviciul Frontend, la Domains, scrieți https://<domeniu>.
+3. În Coolify: Projects, apoi New Resource, apoi Docker Compose. Lipiți fișierul afișat mai sus.
+4. Coolify a pus deja adrese care se termină în sslip.io. În Manage Domains, la fiecare rând, alegeți Edit:
+   Frontend: https, domeniul <domeniu>, portul lăsat așa, fără cale.
+   Backend: https, același domeniu, portul lăsat așa, calea /api/v1.
+5. În setările serviciului Backend, la Path prefixes, alegeți Keep prefixes.
 6. Apăsați Deploy și așteptați să se termine.
 7. Deschideți jurnalul (Logs) serviciului Backend și citiți codul de configurare. Apoi deschideți
    https://<domeniu>/setup și scrieți codul. Ați pierdut codul? Apăsați Restart: în jurnal apare unul nou.

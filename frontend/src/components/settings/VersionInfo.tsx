@@ -1,9 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Info } from 'lucide-react';
 import { getVersion } from '@/lib/api/system';
 
-/** Shows the installed app version in small muted text; renders nothing when it cannot be read. */
+/**
+ * Settings card for admins: the installed app version, checked before and after an update and quoted when
+ * asking for help. Renders nothing when the version cannot be read.
+ */
 export default function VersionInfo() {
   const [version, setVersion] = useState<string | null>(null);
 
@@ -12,5 +16,14 @@ export default function VersionInfo() {
   }, []);
 
   if (!version) return null;
-  return <p className="text-xs text-gray-500 text-center pt-2">Versiunea {version}</p>;
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
+      <h2 className="flex items-center gap-2 text-xl font-semibold text-slate-900 mb-2">
+        <Info className="h-5 w-5 text-brand-ink" aria-hidden="true" />Despre aplicație
+      </h2>
+      <p className="text-lg text-slate-700">
+        Versiunea instalată: <span className="font-semibold text-slate-900">{version}</span>
+      </p>
+    </div>
+  );
 }

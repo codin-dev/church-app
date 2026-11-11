@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints compose.coolify.yml ready to paste into Coolify (New Resource -> Docker Compose Empty): the image
+# Prints compose.coolify.yml ready to paste into Coolify (New Resource -> Docker Compose): the image
 # registry and the release version come from release.env next to this script (RELEASE_ENV_FILE overrides the
 # path, for tests). Only the file goes to stdout; a refusal goes to stderr with nothing on stdout.
 #   bash deploy/coolify-compose.sh

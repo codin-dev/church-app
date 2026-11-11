@@ -4,7 +4,7 @@ Part of the [operator reference](OPERATOR.md). Read its safety rules first. Peop
 
 ## Coolify install
 
-The main install path. People guide: [deploy/COOLIFY.md](../../../deploy/COOLIFY.md). On Coolify **none of `install.sh`, `manage.sh`, `update.sh`, `restore.sh`, `backup.sh` is used**: they start their own Caddy and work on `deploy/.env`. The app is one Coolify resource of type „Docker Compose Empty” made from the pasted `deploy/compose.coolify.yml`; its variables are in [environment.md](environment.md#coolify-variables). Moving an install of the previous layout: [migrate-existing.md](migrate-existing.md).
+The main install path. People guide: [deploy/COOLIFY.md](../../../deploy/COOLIFY.md). On Coolify **none of `install.sh`, `manage.sh`, `update.sh`, `restore.sh`, `backup.sh` is used**: they start their own Caddy and work on `deploy/.env`. The app is one Coolify resource of type „Docker Compose” („Docker Compose Empty” in older Coolify versions) made from the pasted `deploy/compose.coolify.yml`; its variables are in [environment.md](environment.md#coolify-variables). Moving an install of the previous layout: [migrate-existing.md](migrate-existing.md).
 
 Everything in this section that happens in Coolify's own screens is written as designed and **not checked on a real Coolify yet** (see [Not proven yet](OPERATOR.md#not-proven-yet)). Follow it with the human, step by step; when a screen does not match, describe what the human sees and ask.
 
@@ -55,8 +55,8 @@ The next steps the script prints, with the exact names:
 
 1. DNS: two A records to the server's IPv4, `<domain>` and `coolify.<domain>`, **before** anyone opens the domain (a resolver that saw "no such name" keeps it up to an hour). Check with `dig +short <domain>` and `dig +short coolify.<domain>`.
 2. `http://<ip>:8000`, sign in with the account from the bootstrap. Settings, „Instance's Domain”: `https://coolify.<domain>`.
-3. Projects, New Resource, „Docker Compose Empty”; paste the file printed by the bootstrap (or by `--print-compose`). Save. Coolify fills the magic variables (`SERVICE_PASSWORD_64_DBPASSWORD`, `SERVICE_HEX_64_*`); nobody types a secret on a new install.
-4. Backend, „Domains”: `https://<domain>/api/v1`, and „Path prefixes”: „Keep prefixes”. Frontend, „Domains”: `https://<domain>`. Same host on both; no port, no other path.
+3. Projects, New Resource, „Docker Compose” (among the Docker-based applications); paste the file printed by the bootstrap (or by `--print-compose`). Save. Coolify fills the magic variables (`SERVICE_PASSWORD_64_DBPASSWORD`, `SERVICE_HEX_64_*`); nobody types a secret on a new install.
+4. Coolify pre-fills an `sslip.io` address on both services; replace them. „Manage Domains”, each line's „…” menu, „Edit”: separate fields Protocol, Domain, Port, Path. Frontend: `https`, `<domain>`, Port as pre-filled (`3001`), no Path. Backend: `https`, the same `<domain>`, Port as pre-filled (`3000`), Path `/api/v1` (pre-filled). Then the Backend's settings, „Path prefixes”: „Keep prefixes”. Same host on both; no other path.
 5. Deploy. The three services `postgres`, `backend`, `frontend` must run; `backend` has a health check on `/health` inside the container.
 
 After the deploy, from outside: `curl -s https://<domain>/api/v1/setup/status` answers JSON with `"required":true` and `"adminExists":false` on a new install. `/health` is not routed from outside on Coolify (only `/api/v1` goes to the backend). The backend log of a good start has „Database connected successfully”, „Web push keys ready (source: database)” (the backend made and stored its own pair; `source: env` when `VAPID_*` are set) and „Server running on port 3000”.
@@ -65,7 +65,7 @@ After the deploy, from outside: `curl -s https://<domain>/api/v1/setup/status` a
 
 The backend log (Coolify, Backend, Logs) shows „Cod de configurare (valabil până la următoarea pornire): <code>”. Every start (Restart, Redeploy) issues a new code and the old one stops working, until an administrator exists; then no code is printed. Lost code: the human presses Restart and reads the log again. The human opens `https://<domain>/setup` and **types** the code; never build a `?code=` link, never repeat the code in the chat. The wizard has no „Adresa” step on Coolify (no bundled proxy): „Contul tău”, „Biserica”, „Aspect”, „Slujitori”, „Email”, „Copii de siguranță”, „Documente”. „Copii de siguranță” makes a test copy in the `backups` volume, on the same server; the real copies are Coolify's ([backup-restore.md](backup-restore.md#coolify-backups-and-restore)).
 
-The last page offers „Descarcă kitul de recuperare” (it asks the password again). The same button is in Setări, card „Kit de recuperare”, for administrators; Setări also shows „Versiunea X.Y.Z”. Until a kit was downloaded, and again after a secret changed, administrators see „Descărcați kitul de recuperare și păstrați-l în afara serverului.” The kit (`kit-recuperare-<date>.txt`) holds every secret; you never see it. Tell the human to keep it in a password manager and on paper, never on the server.
+The last page offers „Descarcă kitul de recuperare” (it asks the password again). The same button is in Setări, card „Kit de recuperare”, for administrators; Setări also shows the card „Despre aplicație” with „Versiunea instalată: X.Y.Z”. Until a kit was downloaded, and again after a secret changed, administrators see „Descărcați kitul de recuperare și păstrați-l în afara serverului.” The kit (`kit-recuperare-<date>.txt`) holds every secret; you never see it. Tell the human to keep it in a password manager and on paper, never on the server.
 
 ### Coolify: failure signs at the first deploy
 

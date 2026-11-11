@@ -97,7 +97,7 @@ Copy each value exactly, without spaces and without quotes around it. Save. Thes
 2. On a phone, sign in with a passkey (if people used them).
 3. Open a document or look at the church's logo: the files are there.
 4. In **Setări**, at Email, send a test message: the saved e-mail password still works.
-5. **Setări** shows „Versiunea …” at the bottom. Download the **recovery kit** now and keep it as in [COOLIFY.md](../../deploy/COOLIFY.md) section 9. If you set `WEBAUTHN_RP_ID` in step 6, check that the new kit has a line `WEBAUTHN_RP_ID=` with the same value. Only then delete the "old kit" note.
+5. **Setări** shows „Versiunea instalată: …” in the card „Despre aplicație”. Download the **recovery kit** now and keep it as in [COOLIFY.md](../../deploy/COOLIFY.md) section 9. If you set `WEBAUTHN_RP_ID` in step 6, check that the new kit has a line `WEBAUTHN_RP_ID=` with the same value. Only then delete the "old kit" note.
 6. Set up the backups to S3 (COOLIFY.md section 10).
 
 People who installed the app on their phone may have to close it and open it again.

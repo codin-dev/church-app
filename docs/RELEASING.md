@@ -4,8 +4,10 @@ A guide for whoever publishes new versions of the app (not for whoever installs 
 
 ## The usual way: one button in GitHub Actions
 
-1. On `dev`, add the `## [X.Y.Z] - date` section to `CHANGELOG.md` (through a feature branch and a PR, like any change).
-2. Open a PR from `dev` to `main` and merge it with a **merge commit**.
+Along the way, every PR to `dev` that changes the app adds its line under `## [Unreleased]` in `CHANGELOG.md`, written for whoever installs the app. The **Changelog** check on the PR fails without one; a PR with nothing to tell them (tests, CI, internal docs) gets the `no-changelog` label. Dependabot PRs are not checked. The check lives in `.github/workflows/changelog-check.yml` and runs `scripts/release/changelog.mjs check`.
+
+1. In GitHub: **Actions → Release (prepare) → Run workflow**, branch `dev`, type the version (`X.Y.Z`). It turns `## [Unreleased]` into `## [X.Y.Z] - today` (under a new, empty Unreleased), commits that to `dev` and opens the PR `Release X.Y.Z` from `dev` to `main`. It refuses an empty Unreleased section or a version that already has a section. The PR's own checks do not start (it is opened with the workflow's token); the release runs every test again. Opening the PR needs **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**; without it the step only warns and prints the address to open it by hand.
+2. Merge that PR with a **merge commit**.
 3. In GitHub: **Actions → Release (Intel/AMD amd64) → Run workflow**, branch `main`, type the version (`X.Y.Z`), **Run workflow**.
 4. Wait until it has finished (a second queued release run replaces a pending one), then run **Actions → Release (ARM arm64) → Run workflow**, branch `main`, with the same version. It adds arm64 to the published images, so `<image>:X.Y.Z` becomes one multi-arch image (the Compose files do not change). It refuses if the Intel/AMD release of that version does not exist, and it can be run again safely: an image that already has arm64 is left alone.
 
@@ -23,7 +25,7 @@ The same scripts, run locally. It is slower on an Apple Silicon Mac (the amd64 i
 
 ## Before publishing
 
-1. Add to `CHANGELOG.md` a section `## [X.Y.Z] - date`, with at least one line of text under the heading (not just headings). Without it the script refuses the version.
+1. `CHANGELOG.md` must have a section `## [X.Y.Z] - date`, with at least one line of text under the heading (not just headings). Without it the script refuses the version. `node scripts/release/changelog.mjs stamp X.Y.Z YYYY-MM-DD` makes it from the Unreleased section.
 2. Commit everything. The git tree must be clean, with no new uncommitted files.
 3. Start a local test database: the backend tests run with `REQUIRE_PG=1`.
 4. Log in to the registry with `docker login`. The script does not authenticate by itself.
