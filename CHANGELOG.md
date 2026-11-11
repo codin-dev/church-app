@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- The Coolify guide names the buttons Coolify v4.7.5 really shows: an update is „Pull latest and restart” (there is no „Redeploy”), a variable is changed in its own window with „Update Variable”, and „Back Up Now” is in the window that opens from the backup's row.
+
 ## [0.2.2] - 2026-11-11
 
 - The three release workflows are numbered in the order they run (Release 1: prepare (dev), Release 2: Intel/AMD (amd64), Release 3: ARM (arm64)), so GitHub lists them in that order.

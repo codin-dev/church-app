@@ -164,6 +164,7 @@ Any S3-compatible provider. The guide's example is Backblaze B2: a **Private** b
 - **Database backup**: the resource's „Backups” page, „Add Backup”, „Database backup”, Database `postgres`, Frequency `daily`, „Add Schedule”. In the schedule window: „Enable S3” (the storage in „S3 storages”), Retention, „S3 backups”, „Backups to keep” (for example 14; `0` keeps all). „Back Up Now” once; „Executions” shows „Success” and the size. In the bucket the file lands under `…/databases/<team>/<resource>-postgres-<id>/pg-dump-church_db-<epoch>-<id>.dmp`: one folder per resource, so a bucket shared with other installs is safe.
 - **Storage backup**: „Add Backup”, „Storage backup”, Backup target `Backend: uploads` (not `Backend: backups`), `daily`, „Create Schedule”; then „Enable S3” and „Back Up Now” the same way. Its „File-level consistency” warning: keep „Keep containers running”.
 - The `backups` volume holds only the wizard's test copy (`chapp-backup-*`, with secrets); it is not part of Coolify's schedule and not needed for a restore.
+- Later, „Back Up Now” is in the same window, opened by clicking the backup's row under „Schedules”.
 - Before an update: „Back Up Now” on both ([update-rollback.md](update-rollback.md#coolify-update-and-rollback)).
 
 ### Coolify: restore on the same server

@@ -139,13 +139,13 @@ If `APP_VERSION not read` appears, stop: with an empty `NOW` the list includes t
 
 ## Coolify update and rollback
 
-People guide: [deploy/COOLIFY.md](../../../deploy/COOLIFY.md) section 11. On Coolify `manage.sh update` and `manage.sh rollback` do not exist; there is no automatic rollback and no `.update-state`. Coolify's screens are written as designed, not checked on a real Coolify yet.
+People guide: [deploy/COOLIFY.md](../../../deploy/COOLIFY.md) section 11. On Coolify `manage.sh update` and `manage.sh rollback` do not exist; there is no automatic rollback and no `.update-state`. Coolify's screens below were checked on Coolify v4.7.5.
 
 ### Coolify: update
 
-1. The human presses „Back Up Now” on the `postgres` database backup and on `Backend: uploads` ([backup-restore.md](backup-restore.md#coolify-scheduled-backups)) and notes the version shown in Setări, card „Despre aplicație” („Versiunea instalată: X.Y.Z”).
-2. In the resource's Environment Variables, `APP_VERSION` set to the new version (`X.Y.Z`, as the vendor gives it). Save.
-3. Redeploy. Both images change tag; the backend runs the migrations at start („✅ Migrations completed successfully” in its log).
+1. The human opens „Backups”, clicks the `postgres` row under „Schedules” (window „Edit backup schedule”), presses „Back Up Now” and waits for „Success” under „Executions”; the same for `Backend: uploads` ([backup-restore.md](backup-restore.md#coolify-scheduled-backups)) and notes the version shown in Setări, card „Despre aplicație” („Versiunea instalată: X.Y.Z”).
+2. In the resource's Environment Variables: search `APP_VERSION`, click the row, „Value” = the new version (`X.Y.Z`, as the vendor gives it), „Update Variable”. The page then shows „You have changes that haven't been saved yet”; never press „Reset” there.
+3. The menu next to „Restart”: „Pull latest and restart” (not „Restart current version”, which keeps the downloaded images). Both images change tag; the backend runs the migrations at start („✅ Migrations completed successfully” in its log).
 4. Check: Setări shows the new version; sign-in works.
 
 Never update by pasting a newer printed file: Coolify keeps the `APP_VERSION` default it stored on the first paste, so only the variable changes the version. When a release note says the compose file itself changed, follow that note.
@@ -154,7 +154,7 @@ Failure signs: the deploy cannot pull (`manifest unknown`: the version does not 
 
 ### Coolify: rollback
 
-1. After the human's yes: `APP_VERSION` back to the old version, Redeploy.
+1. After the human's yes: `APP_VERSION` back to the old version, „Pull latest and restart”.
 2. When the old version does not start or misbehaves, the new version's migrations already changed the database: restore the database copy from step 1 of the update ([backup-restore.md](backup-restore.md#coolify-restore-on-the-same-server)). Everything saved since that copy is lost; say so and get a yes first.
 
 ### Coolify: key replaced

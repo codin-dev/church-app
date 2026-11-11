@@ -98,7 +98,7 @@ Press **Deploy** and wait until it ends (a few minutes the first time). All thre
 
 **When it did not work:**
 - The deploy log says the image cannot be downloaded (`unauthorized`, `denied`): the server's access to the images is missing. See [the access key was replaced](#12-the-access-key-was-replaced).
-- The Backend stops and its log shows „Coolify nu a dat adresa site-ului: serviciul Frontend nu are domeniu. …”, „Adresa site-ului primită de la Coolify are port: …” or „Adresa site-ului primită de la Coolify nu este validă: …”: fix the domains as in step 6 (no port, no extra path on the Frontend), then press **Redeploy**.
+- The Backend stops and its log shows „Coolify nu a dat adresa site-ului: serviciul Frontend nu are domeniu. …”, „Adresa site-ului primită de la Coolify are port: …” or „Adresa site-ului primită de la Coolify nu este validă: …”: fix the domains as in step 6 (no port, no extra path on the Frontend), then press **Restart**.
 - The site does not open or the browser warns about the certificate: the DNS records are missing or wrong (step 3). Fix them, wait, and try again later.
 
 ## 8. The setup code and the setup wizard
@@ -134,7 +134,7 @@ In Coolify open **S3 Storages**, add a new one, and fill in: the endpoint with `
 
 1. In the resource, open **Backups**, then **Add Backup**, then **Database backup**. Database `postgres`, Frequency `daily`, then **Add Schedule**.
 2. In the window that opens: **Enable S3** (your storage is chosen in **S3 storages**). Under **Retention**, at **S3 backups**, set **Backups to keep**, for example 14 (`0` keeps every copy).
-3. Press **Back Up Now** once. **When it worked:** under **Executions** the copy shows **Success** with its size, and in the bucket a new file appears in a folder named after the resource (it ends in `-postgres-<id>`). Each resource has its own folder, so one bucket can hold the copies of several installs.
+3. Press **Back Up Now** once (later you find the button again by clicking the backup's row under **Schedules**, which opens the same window). **When it worked:** under **Executions** the copy shows **Success** with its size, and in the bucket a new file appears in a folder named after the resource (it ends in `-postgres-<id>`). Each resource has its own folder, so one bucket can hold the copies of several installs.
 
 ### 10d. Storage backup of the uploaded files
 
@@ -176,14 +176,14 @@ Try a restore once, on a spare server, before you need it: a backup you never tr
 
 **Update:**
 
-1. Press **Back Up Now** on the database backup (and on `Backend: uploads`), and note the version Settings shows („Despre aplicație”).
-2. In **Environment Variables** change `APP_VERSION` to the new version (for example `1.4.0`). Save.
-3. Press **Redeploy**. The Backend brings the database up to the new version by itself.
+1. In **Backups**, under **Schedules**, click the `postgres` row: a window opens with **Back Up Now**. Press it and wait for **Success** under **Executions**. Do the same for the `Backend: uploads` row. Note the version Settings shows („Despre aplicație”).
+2. In **Environment Variables**, type `APP_VERSION` in the search box and click the row. In the window that opens, change **Value** to the new version (for example `1.4.0`) and press **Update Variable**. The page then says it has changes that are not saved yet; that is expected, do not press **Reset**.
+3. Open the menu next to **Restart** (top right) and press **Pull latest and restart**. It downloads the new version and starts it; the Backend brings the database up to the new version by itself. **Restart current version** would only restart the version already downloaded.
 4. Sign in and check that Settings shows the new version.
 
 Do not paste a newer file over the old one to update: Coolify keeps `APP_VERSION` from the first paste, so only the variable changes the version.
 
-**Rollback** (the new version does not work): put the old version back in `APP_VERSION` and press **Redeploy**. If the app still does not work, the new version had already changed the database: restore the database copy you made in step 1 (10e). Everything saved since then is lost.
+**Rollback** (the new version does not work): put the old version back in `APP_VERSION` and press **Pull latest and restart**. If the app still does not work, the new version had already changed the database: restore the database copy you made in step 1 (10e). Everything saved since then is lost.
 
 ## 12. The access key was replaced
 

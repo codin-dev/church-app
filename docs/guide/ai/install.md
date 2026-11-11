@@ -63,7 +63,7 @@ After the deploy, from outside: `curl -s https://<domain>/api/v1/setup/status` a
 
 ### Coolify: setup code and wizard
 
-The backend log (Coolify, Backend, Logs) shows „Cod de configurare (valabil până la următoarea pornire): <code>”. Every start (Restart, Redeploy) issues a new code and the old one stops working, until an administrator exists; then no code is printed. Lost code: the human presses Restart and reads the log again. The human opens `https://<domain>/setup` and **types** the code; never build a `?code=` link, never repeat the code in the chat. The wizard has no „Adresa” step on Coolify (no bundled proxy): „Contul tău”, „Biserica”, „Aspect”, „Slujitori”, „Email”, „Copii de siguranță”, „Documente”. „Copii de siguranță” makes a test copy in the `backups` volume, on the same server; the real copies are Coolify's ([backup-restore.md](backup-restore.md#coolify-backups-and-restore)).
+The backend log (Coolify, Backend, Logs) shows „Cod de configurare (valabil până la următoarea pornire): <code>”. Every start (Restart, Pull latest and restart) issues a new code and the old one stops working, until an administrator exists; then no code is printed. Lost code: the human presses Restart and reads the log again. The human opens `https://<domain>/setup` and **types** the code; never build a `?code=` link, never repeat the code in the chat. The wizard has no „Adresa” step on Coolify (no bundled proxy): „Contul tău”, „Biserica”, „Aspect”, „Slujitori”, „Email”, „Copii de siguranță”, „Documente”. „Copii de siguranță” makes a test copy in the `backups` volume, on the same server; the real copies are Coolify's ([backup-restore.md](backup-restore.md#coolify-backups-and-restore)).
 
 The last page offers „Descarcă kitul de recuperare” (it asks the password again). The same button is in Setări, card „Kit de recuperare”, for administrators; Setări also shows the card „Despre aplicație” with „Versiunea instalată: X.Y.Z”. Until a kit was downloaded, and again after a secret changed, administrators see „Descărcați kitul de recuperare și păstrați-l în afara serverului.” The kit (`kit-recuperare-<date>.txt`) holds every secret; you never see it. Tell the human to keep it in a password manager and on paper, never on the server.
 
@@ -72,11 +72,11 @@ The last page offers „Descarcă kitul de recuperare” (it asks the password a
 | Sign | Cause and next step |
 | --- | --- |
 | Deploy log: `unauthorized`, `denied`, `pull access denied` | The server's `docker login` is missing or the key was replaced: [update-rollback.md](update-rollback.md#coolify-update-and-rollback), "Key replaced" |
-| Backend stops: „Coolify nu a dat adresa site-ului: serviciul Frontend nu are domeniu. …” | Frontend has no domain. Set it, Redeploy |
-| Backend stops: „Adresa site-ului primită de la Coolify are port: …” / „… nu este validă: …” | Frontend domain with a port or a path. Fix to `https://<domain>`, Redeploy |
+| Backend stops: „Coolify nu a dat adresa site-ului: serviciul Frontend nu are domeniu. …” | Frontend has no domain. Set it, Restart |
+| Backend stops: „Adresa site-ului primită de la Coolify are port: …” / „… nu este validă: …” | Frontend domain with a port or a path. Fix to `https://<domain>`, Restart |
 | Backend stops: „EMAIL_SETTINGS_ENCRYPTION_KEY trebuie să aibă exact 64 de caractere hexazecimale.” | `SERVICE_HEX_64_EMAILKEY` was edited (spaces, quotes, wrong value). Put the right 64-hex value back, Restart |
-| Backend log: „Coolify a tăiat prefixul /api/v1. În Coolify, la Backend, alegeți „Path prefixes: Keep prefixes”.” | The app still answers; set „Keep prefixes” and Redeploy when convenient |
-| Certificate warning or no answer on the domain | DNS missing or wrong, or opened too early. Fix DNS, wait; do not redeploy in a loop (certificate authorities limit attempts) |
+| Backend log: „Coolify a tăiat prefixul /api/v1. În Coolify, la Backend, alegeți „Path prefixes: Keep prefixes”.” | The app still answers; set „Keep prefixes” and Restart when convenient |
+| Certificate warning or no answer on the domain | DNS missing or wrong, or opened too early. Fix DNS, wait; do not restart in a loop (certificate authorities limit attempts) |
 
 ## Install
 
