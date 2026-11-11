@@ -1,0 +1,36 @@
+# A PR to dev that changes the app (backend/, frontend/, deploy/, tests aside) must add a line under
+# `## [Unreleased]` in CHANGELOG.md. The `no-changelog` label skips the check; Dependabot PRs are skipped too.
+# Release (prepare) later turns Unreleased into the version, so nobody writes the changelog at release time.
+name: Changelog
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changelog-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: CHANGELOG has a line for this PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.actor != 'dependabot[bot]' && !contains(github.event.pull_request.labels.*.name, 'no-changelog')
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/release/changelog.mjs check "$BASE"
