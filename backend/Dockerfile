@@ -113,7 +113,7 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/src/templates ./src/templates
 COPY --from=builder /app/migrations ./migrations
-# pg_dump/pg_restore 15 with their own libraries. LD_LIBRARY_PATH is set only by backup-install.sh, for pg_dump alone,
+# pg_dump/pg_restore 17 with their own libraries. LD_LIBRARY_PATH is set only by backup-install.sh, for pg_dump alone,
 # never globally: Node and Chromium must keep loading the system libraries
 COPY --from=pgtools /out /opt/pgtools
 # The build fails here if a library the tools need is missing
