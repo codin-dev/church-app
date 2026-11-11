@@ -1,0 +1,61 @@
+# Step one of a release, with one button (Actions → Release (prepare) → Run workflow, branch dev, then type X.Y.Z).
+# It turns `## [Unreleased]` in CHANGELOG.md into `## [X.Y.Z] - today`, commits that to dev and opens the
+# PR from dev to main (merge it with a merge commit). Then run Release (Intel/AMD amd64) on main, then Release (ARM arm64).
+# A PR opened with the workflow's own token does not start the PR checks; release.sh runs every test again anyway.
+# Opening the PR needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests";
+# without it the step only warns and prints the address where the PR can be opened by hand.
+name: Release (prepare)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to prepare (X.Y.Z): the Unreleased section of CHANGELOG.md becomes this version'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/dev'
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Stamp CHANGELOG.md
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/release/changelog.mjs stamp "$VERSION" "$(date -u +%F)"
+
+      - name: Commit to dev
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "docs: changelog for $VERSION"
+          git push origin HEAD:dev
+
+      - name: Open the PR from dev to main
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          body="Release $VERSION. Merge with a merge commit (not squash), then run Actions → Release (Intel/AMD amd64) on main with $VERSION, then Release (ARM arm64)."
+          if ! gh pr create --repo "$REPO" --base main --head dev --title "Release $VERSION" --body "$body"; then
+            echo "::warning::The PR could not be opened (it may exist already, or Actions may not be allowed to open PRs). Open it by hand: https://github.com/$REPO/compare/main...dev"
+          fi
