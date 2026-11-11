@@ -259,6 +259,8 @@ export default function SettingsPage() {
         <div className="space-y-6">
           {hasRole('admin') && <RecoveryKitCard />}
 
+          {hasRole('admin') && <VersionInfo />}
+
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
             <ModulesSection stored={storedModules} />
           </div>
@@ -287,7 +289,6 @@ export default function SettingsPage() {
           </div>
         </div>
       </div>
-      {hasRole('admin') && <VersionInfo />}
     </div>
   );
 }

@@ -143,7 +143,7 @@ People guide: [deploy/COOLIFY.md](../../../deploy/COOLIFY.md) section 11. On Coo
 
 ### Coolify: update
 
-1. The human presses „Backup Now” on the `postgres` database backup and on `Backend: uploads` ([backup-restore.md](backup-restore.md#coolify-scheduled-backups)) and notes the version shown in Setări („Versiunea X.Y.Z”).
+1. The human presses „Back Up Now” on the `postgres` database backup and on `Backend: uploads` ([backup-restore.md](backup-restore.md#coolify-scheduled-backups)) and notes the version shown in Setări, card „Despre aplicație” („Versiunea instalată: X.Y.Z”).
 2. In the resource's Environment Variables, `APP_VERSION` set to the new version (`X.Y.Z`, as the vendor gives it). Save.
 3. Redeploy. Both images change tag; the backend runs the migrations at start („✅ Migrations completed successfully” in its log).
 4. Check: Setări shows the new version; sign-in works.

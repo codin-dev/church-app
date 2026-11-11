@@ -1,4 +1,4 @@
-# Church app on Coolify (https://coolify.io): paste this file into New Resource -> Docker Compose Empty.
+# Church app on Coolify (https://coolify.io): paste this file into New Resource -> Docker Compose.
 # Do not copy it from the repository: `bash deploy/coolify-compose.sh` (from the release archive) prints it with
 # the image registry and the release version filled in.
 #

@@ -153,7 +153,7 @@ The size must not be 0 and the listing must show `database.dump`. Remove `/root/
 
 ## Coolify backups and restore
 
-People guides: [deploy/COOLIFY.md](../../../deploy/COOLIFY.md) section 10 and [coolify-restore-by-hand.md](../coolify-restore-by-hand.md). On Coolify `manage.sh backup` and `manage.sh restore` do not exist (no `deploy/.env`); Coolify makes the copies and sends them to S3. Its copies hold **no secrets**: those are in the recovery kit, which the human keeps off the server. Coolify's screens below are written as designed, not checked on a real Coolify yet.
+People guides: [deploy/COOLIFY.md](../../../deploy/COOLIFY.md) section 10 and [coolify-restore-by-hand.md](../coolify-restore-by-hand.md). On Coolify `manage.sh backup` and `manage.sh restore` do not exist (no `deploy/.env`); Coolify makes the copies and sends them to S3. Its copies hold **no secrets**: those are in the recovery kit, which the human keeps off the server. The scheduled backups below were checked on a real Coolify 4; the S3 storage dialog and the restores were not.
 
 ### Coolify: S3 storage
 
@@ -161,14 +161,14 @@ Any S3-compatible provider. The guide's example is Backblaze B2: a **Private** b
 
 ### Coolify: scheduled backups
 
-- **Database backup** of the `postgres` service of the resource (its Backups): daily, S3 enabled with that storage, a retention (for example 14). „Backup Now” once; success shows in the list and a new file in the bucket.
-- **Storage backup** of the volume Coolify lists as `Backend: uploads`: daily or weekly, same storage, run once.
+- **Database backup**: the resource's „Backups” page, „Add Backup”, „Database backup”, Database `postgres`, Frequency `daily`, „Add Schedule”. In the schedule window: „Enable S3” (the storage in „S3 storages”), Retention, „S3 backups”, „Backups to keep” (for example 14; `0` keeps all). „Back Up Now” once; „Executions” shows „Success” and the size. In the bucket the file lands under `…/databases/<team>/<resource>-postgres-<id>/pg-dump-church_db-<epoch>-<id>.dmp`: one folder per resource, so a bucket shared with other installs is safe.
+- **Storage backup**: „Add Backup”, „Storage backup”, Backup target `Backend: uploads` (not `Backend: backups`), `daily`, „Create Schedule”; then „Enable S3” and „Back Up Now” the same way. Its „File-level consistency” warning: keep „Keep containers running”.
 - The `backups` volume holds only the wizard's test copy (`chapp-backup-*`, with secrets); it is not part of Coolify's schedule and not needed for a restore.
-- Before an update: „Backup Now” on both ([update-rollback.md](update-rollback.md#coolify-update-and-rollback)).
+- Before an update: „Back Up Now” on both ([update-rollback.md](update-rollback.md#coolify-update-and-rollback)).
 
 ### Coolify: restore on the same server
 
-Data deleted or damaged, same server, same Coolify. Ask the human first: everything saved after the chosen copy is lost. The human restores the chosen copy of `postgres` from its Backups list, then the chosen copy of `Backend: uploads`, then presses Restart. Check: sign-in, a few records, a file. If this Coolify version offers no restore for one of them, use [putting a copy back by hand](#coolify-putting-a-copy-back-by-hand) with the file downloaded from the bucket.
+Data deleted or damaged, same server, same Coolify. Ask the human first: everything saved after the chosen copy is lost. The human restores the chosen database copy from the resource's Backups page, then the chosen copy of `Backend: uploads`, then presses Restart. Check: sign-in, a few records, a file. If this Coolify version offers no restore for one of them, use [putting a copy back by hand](#coolify-putting-a-copy-back-by-hand) with the file downloaded from the bucket.
 
 ### Coolify: restore on a new server
 
