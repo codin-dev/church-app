@@ -53,3 +53,6 @@ These rules bind every coding agent (Claude Code, Codex, others) and every human
 - Actions minutes are limited (private repo on GitHub Free: 2000 min/month). Do not add triggers that run the
   same checks twice for one change, and do not schedule anything more often than weekly.
 - CI must be green before a merge. A failing check is a real problem to fix, not to re-run.
+- Before opening a PR, review the branch's changes for security (in Claude Code: `/security-review`): authorization on
+  every new or changed route, SQL built from strings, shell commands, file paths, uploads, secrets, and data that
+  public pages or logs could expose. Fix what it confirms, or say in the PR why a finding does not apply.
