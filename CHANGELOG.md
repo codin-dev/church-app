@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-11
+
 - The three release workflows are numbered in the order they run (Release 1: prepare (dev), Release 2: Intel/AMD (amd64), Release 3: ARM (arm64)), so GitHub lists them in that order.
 
 ## [0.2.1] - 2026-11-11
