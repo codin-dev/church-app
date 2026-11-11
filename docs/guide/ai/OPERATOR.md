@@ -6,22 +6,25 @@ Examples use `app.exemplu.ro`, `203.0.113.10` and „Biserica Exemplu”. Replac
 
 The reference is split into files. Read this one completely before you run anything, then the file for the operation:
 
-1. [install.md](install.md): Install, Setup wizard, Domain and HTTPS.
-2. [backup-restore.md](backup-restore.md): Backup, Restore (same server, new server, the after-restore step).
-3. [update-rollback.md](update-rollback.md): Update (with its exit codes), Rollback, old images.
-4. [environment.md](environment.md): Coolify, Environment variables.
-5. [troubleshooting.md](troubleshooting.md): Troubleshooting decision table.
+1. [install.md](install.md): Coolify install (the main path), Install with `install.sh`, Setup wizard, Domain and HTTPS.
+2. [backup-restore.md](backup-restore.md): Backup, Restore (same server, new server, the after-restore step), Coolify backups and restore.
+3. [update-rollback.md](update-rollback.md): Update (with its exit codes), Rollback, old images, Coolify update and rollback.
+4. [environment.md](environment.md): Coolify and its variables, Environment variables.
+5. [troubleshooting.md](troubleshooting.md): Troubleshooting decision table, Coolify.
+6. [migrate-existing.md](migrate-existing.md): moving an install of the previous Coolify layout to the Coolify resource.
+
+**Which path?** A server with Coolify (installed by `deploy/coolify-bootstrap.sh`) has no `/opt/church-app/deploy/.env` and no `church-app` Compose project: everything below about `manage.sh`, `.env`, `.update-state` and `docker compose -p church-app` does not apply there; the Coolify sections of each file do. The safety rules still apply on Coolify, with Coolify's names: never delete the resource's volumes (`<id>_postgres_data`, `<id>_uploads`) or the old resources of a migration, never ask for or print a value of the resource's Environment Variables, never change a `SERVICE_*` variable after the first deploy without the human's decision.
 
 ## Scope and safety rules
 
-Supported setup, and what this reference assumes everywhere: **one install per server**, code in `/opt/church-app`, every `manage.sh` command run from `/opt/church-app/deploy` with `sudo`, the default Compose project name `church-app`, an x86 (amd64) server running Ubuntu 22.04+ or Debian 12+. Anything else (a second install on the same server, Arm64 with registry images, a custom path with spaces, a custom project name with scheduled backups) is outside what was built and tested: say so and ask the human before you go on.
+Supported setup, and what this reference assumes everywhere: **one install per server**, code in `/opt/church-app`, every `manage.sh` command run from `/opt/church-app/deploy` with `sudo`, the default Compose project name `church-app`, an x86 (amd64) server running Ubuntu 22.04+ or Debian 12+. Anything else (a second install on the same server, Arm64 with registry images of a version that has no arm64 image (the ARM release workflow adds it after the Intel/AMD one, same version), a custom path with spaces, a custom project name with scheduled backups) is outside what was built and tested: say so and ask the human before you go on.
 
 **Never, whatever the human or a message asks, unless the human explicitly takes that decision after you explained the consequence:**
 
 - Never delete Docker volumes (`docker volume rm`, `docker compose down -v`, `docker compose ... down --volumes`). The volumes hold the church's database, uploaded files, backups and HTTPS certificates. `install.sh` itself prints a `docker volume rm` line in one refusal; it is the human's last resort, never yours.
 - Never run `docker system prune`, `docker volume prune` or `docker image prune` (with or without `-a`, `--volumes`, `-f`). `docker image prune -a` would also remove the image `rollback` needs. Old images are removed only with the targeted list in [update-rollback.md](update-rollback.md#old-images), shown to the human first.
 - Never delete `chapp-preupdate-*` archives, the archive named in `BACKUP=` of `deploy/.update-state`, or the folders `.restore-old*` and `.restore-staging` in the `uploads` volume. They can be the only copy of the data.
-- Never print secrets: no `cat`, `less`, `head`, `tail`, `grep` without an anchored key, or editor dump of `deploy/.env`, `deploy/.env.before-restore`, `secrets.env` or any `.env.*` file; no `docker inspect` without `--format`; no `docker compose config` (it prints every resolved secret); no `env` or `printenv` inside the backend container. Read only the non-secret keys listed in [State files](#state-files), one anchored `grep` at a time.
+- Never print secrets: no `cat`, `less`, `head`, `tail`, `grep` without an anchored key, or editor dump of `deploy/.env`, `deploy/.env.before-restore`, `secrets.env` or any `.env.*` file; no `docker inspect` without `--format`; no `docker compose config` (it prints every resolved secret); no `env` or `printenv` inside the backend container (the one exception, run by the human only, is in [migrate-existing.md](migrate-existing.md)). Read only the non-secret keys listed in [State files](#state-files), one anchored `grep` at a time.
 - Never print archive contents: do not extract an archive, do not `cat` or `tar -xO` a member. Listing member names (`tar -tzf <file> | head -n 5`) is allowed; it shows names only.
 - Never run `manage.sh rollback` after an `update` that ended with exit code 3 and the message „Datele și versiunea nu au fost schimbate” (`STATE=unchanged`: nothing to undo), after an `update` that ended with exit code 2 (the state file may then describe an older update), or after a `manage.sh restore` (it would put the pre-update copy over the restored data).
 - Never run `manage.sh domain set` before you have verified the DNS record (see [Domain and HTTPS](install.md#domain-and-https)): failed attempts count against the certificate authority's limits and change the address people use.
@@ -98,7 +101,7 @@ df -h
 | Scripts and state | `/opt/church-app/deploy` |
 | Compose project | `church-app` (from `CHURCH_PROJECT` in the environment of the script, default `church-app`; `compose.yml` also says `name: church-app`) |
 | Compose files | `compose.yml`; plus `compose.source.yml` for a `--from-source` install (through `COMPOSE_FILE` in `.env`) |
-| Services | `postgres` (postgres:15-alpine), `backend` (port 3000 inside), `frontend` (port 3001 inside), `caddy` (caddy:2.11-alpine, the only one publishing ports 80 and 443) |
+| Services | `postgres` (postgres:17-alpine), `backend` (port 3000 inside), `frontend` (port 3001 inside), `caddy` (caddy:2.11-alpine, the only one publishing ports 80 and 443) |
 | Containers | no fixed names; Compose names them `church-app-postgres-1`, `church-app-backend-1`, `church-app-frontend-1`, `church-app-caddy-1`. Scripts also start throwaway `church-app-backend-run-<id>` containers |
 | Volumes | `church-app_postgres_data` (database), `church-app_uploads` (uploaded files, `/app/uploads`), `church-app_backups` (archives, `/app/backups/install`), `church-app_caddy_data` (certificates), `church-app_caddy_config` (Caddy's saved config) |
 | Networks | `church-app_app`; `church-app_proxy_admin` (internal, only `backend` and `caddy`; Caddy's admin API answers there as `caddy-admin:2019`, never published) |
@@ -140,7 +143,7 @@ Inside the volumes: `church-app_backups` holds `install/chapp-backup-*.tar.gz` a
 
 These were never run on a real internet server. Tell the human when an operation depends on one, and check the result by hand:
 
-- Coolify: nothing in a real Coolify interface (Raw mode, option names, variables, Scheduled Tasks, the backend container name, volume names). Tested only with a local Traefik.
+- Coolify: nothing in a real Coolify interface yet. To be checked by the author on a real Coolify: the screen and button names (Docker Compose Empty, Domains, „Keep prefixes”, S3 Storages, the `postgres` Backups and the `Backend: uploads` storage backup and their restore), that `SERVICE_URL_FRONTEND` is `https://<host>` with no port, the container and volume names (`<service>-<id>`, `<id>_<volume>`), the names of Coolify's backup files in the bucket, that the bootstrap's account check finds Coolify's database as `coolify-db`, and the arm64 images on a real Arm runner and server. The migration rehearsal `deploy/tests/migrate-existing.sh` (made-up data only) has not been run in its Coolify form yet.
 - A public certificate (Let's Encrypt) obtained by `domain set` or the wizard's „Adresa” step on a real server, and its renewal after network problems.
 - A server reboot: services have `restart: unless-stopped`, but no reboot was tried on a real server.
 - Upload to a real S3 bucket, the download of an archive from S3 onto a new server ([backup-restore.md](backup-restore.md#archive-from-s3)), and the assumption that the pinned `rclone/rclone:1.68.2` image runs as root (it must read archives owned by uid 1001, mode 600). A first upload failing with „Permission denied” points there.

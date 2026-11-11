@@ -5,3 +5,9 @@
 # Extend the default gitleaks config
 useDefault = true
 
+
+[allowlist]
+description = "Test fixtures: made-up passwords and keys fed to the scripts under test"
+paths = [
+  '''^deploy/tests/coolify-bootstrap\.test\.mjs$''',
+]

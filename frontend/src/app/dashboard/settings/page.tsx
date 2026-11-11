@@ -8,10 +8,12 @@ import SettingsLinkCard from '@/components/settings/SettingsLinkCard';
 import ModulesSection from '@/components/settings/ModulesSection';
 import BrandingSection, { type BrandingValues } from '@/components/settings/BrandingSection';
 import TermsSection, { type TermsValues } from '@/components/settings/TermsSection';
+import VersionInfo from '@/components/settings/VersionInfo';
+import RecoveryKitCard from '@/components/settings/RecoveryKitCard';
 import { refreshChurchIdentity } from '@/hooks/useChurchIdentity';
 
 export default function SettingsPage() {
-  const { hasPermission } = useAuth();
+  const { hasPermission, hasRole } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -255,6 +257,8 @@ export default function SettingsPage() {
         </div>
 
         <div className="space-y-6">
+          {hasRole('admin') && <RecoveryKitCard />}
+
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
             <ModulesSection stored={storedModules} />
           </div>
@@ -283,6 +287,7 @@ export default function SettingsPage() {
           </div>
         </div>
       </div>
+      {hasRole('admin') && <VersionInfo />}
     </div>
   );
 }

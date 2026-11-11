@@ -91,13 +91,9 @@ export class SetupService {
     return (await this.repository.replaceCodeHash(hashSetupCode(code))) ? code : null;
   }
 
-  /** At startup: a code only when setup is required and none exists yet; null otherwise */
+  /** At startup: a new code (replacing any stored one) while setup is required and no admin exists; null otherwise */
   async ensureCode(): Promise<string | null> {
-    const state = await this.repository.get();
-    if (state.completedAt !== null || state.codeHash !== null) return null;
-    if (await this.repository.adminExists()) return null; // a restart during the wizard must not print a new code
-    const code = generateSetupCode();
-    return (await this.repository.setCodeHashIfMissing(hashSetupCode(code))) ? code : null;
+    return this.issueCode();
   }
 
   /** True when the code is right. A wrong one counts toward the lock; a locked or closed setup refuses */

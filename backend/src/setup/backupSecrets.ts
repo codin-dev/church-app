@@ -14,22 +14,27 @@ const SECRET_KEYS = [
 const SECRET_PREFIXES = ['JWT_', 'VAPID_'];
 
 /** Single quotes keep $ and \ literal when the file is read as a compose env_file; an embedded quote is escaped as \' */
-const format = (value: string): string => (/^[A-Za-z0-9_@%+=:,./-]*$/.test(value) ? value : `'${value.replace(/'/g, "\\'")}'`);
+export const formatSecretValue = (value: string): string => (/^[A-Za-z0-9_@%+=:,./-]*$/.test(value) ? value : `'${value.replace(/'/g, "\\'")}'`);
 
 export interface SecretsFile {
   path: string;
   remove: () => void;
 }
 
+/** The names of the secrets set (non-empty) in `source`, sorted */
+export function secretNames(source: NodeJS.ProcessEnv): string[] {
+  return Object.keys(source).filter(name => source[name] && (SECRET_KEYS.includes(name) || SECRET_PREFIXES.some(p => name.startsWith(p)))).sort();
+}
+
 /** Writes the secrets to a private (mode 600) file in a private folder; the caller removes it on every path */
 export function writeSecretsFile(source: NodeJS.ProcessEnv): SecretsFile | null {
-  const names = Object.keys(source).filter(name => source[name] && (SECRET_KEYS.includes(name) || SECRET_PREFIXES.some(p => name.startsWith(p)))).sort();
+  const names = secretNames(source);
   if (names.length === 0) return null;
   const dir = mkdtempSync(join(tmpdir(), 'chapp-secrets-'));
   const path = join(dir, 'secrets.env');
   const remove = () => rmSync(dir, { recursive: true, force: true });
   try {
-    writeFileSync(path, names.map(name => `${name}=${format(source[name]!)}`).join('\n') + '\n', { mode: 0o600 });
+    writeFileSync(path, names.map(name => `${name}=${formatSecretValue(source[name]!)}`).join('\n') + '\n', { mode: 0o600 });
   } catch (error) {
     remove();
     throw error;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { repo, sendNotification, webPushConfig } = vi.hoisted(() => ({
+const { repo, sendNotification, webPushConfig, vapid } = vi.hoisted(() => ({
   repo: {
     upsert: vi.fn(),
     deleteForUser: vi.fn(),
@@ -10,9 +10,11 @@ const { repo, sendNotification, webPushConfig } = vi.hoisted(() => ({
     findUserIdsByMemberIds: vi.fn(),
   },
   sendNotification: vi.fn(),
-  webPushConfig: { publicKey: 'public-key', privateKey: 'private-key', subject: 'mailto:test@local.test' },
+  webPushConfig: { subject: 'mailto:test@local.test' },
+  vapid: { keys: null as null | { publicKey: string; privateKey: string } },
 }));
 
+vi.mock('../vapidKeys', () => ({ currentVapidKeys: () => vapid.keys }));
 vi.mock('../../config/env', () => ({ config: { webPush: webPushConfig } }));
 vi.mock('../../repositories/PushSubscriptionRepository', () => ({
   PushSubscriptionRepository: class { constructor() { return repo; } },
@@ -32,8 +34,7 @@ const keys = { p256dh: 'p256dh-key', auth: 'auth-key' };
 describe('PushService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    webPushConfig.publicKey = 'public-key';
-    webPushConfig.privateKey = 'private-key';
+    vapid.keys = { publicKey: 'public-key', privateKey: 'private-key' };
   });
 
   it('accepts subscriptions only from browser push services', async () => {
@@ -68,7 +69,7 @@ describe('PushService', () => {
   });
 
   it('does nothing when the server has no VAPID keys', async () => {
-    webPushConfig.privateKey = '';
+    vapid.keys = null;
     const service = new PushService();
     expect(service.getPublicKey()).toBeNull();
     expect(await service.sendToPermission('approve_certificates', { title: 'T', body: 'B' })).toEqual({ sent: 0, failed: 0 });

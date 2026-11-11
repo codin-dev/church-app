@@ -25,6 +25,7 @@ df -h
   - Exit 0 (the new version runs on the old Compose files): repeating `update` does nothing („Versiunea … este deja instalată. Nu e nimic de făcut.”, exit 0, no `compose up`), so never report that as the fix. Download the release (below); then, after the [start check](OPERATOR.md#status-check-before-every-operation) (`.update-state` says `STATE=done`) and the human's yes, `sudo docker compose -p church-app up -d` in `/opt/church-app/deploy`. That is the command the scripts print themselves: Compose reads `compose.yml` and `.env` of that folder (`APP_VERSION` is already the new one) and recreates only the services whose configuration changed. A new required variable missing from `.env` makes Compose refuse before it changes anything; then stop and ask. After: `sudo docker compose -p church-app ps` (all healthy).
   - Other codes: their row in [Exit codes](#exit-codes-of-managesh-update).
 - No `release.env`, or the placeholder one of a source checkout, gives no warning. Source install (`COMPOSE_FILE` names `compose.source.yml`): the target is `source-<short hash>` of the checkout, and tracked files must be unmodified.
+- The PostgreSQL major of the data folder (`PG_VERSION`) must be the one of the `postgres:` image in the new `compose.yml`. When it differs, `update` refuses before it stops anything (exit 1, nothing changed): „Versiunea nouă folosește PostgreSQL …, iar baza de date de acum a fost făcută cu PostgreSQL …. …”. Never run `docker compose up -d` with the new files then; tell the human the way is a backup, a new install and a restore ([Restore on a new server](backup-restore.md#restore-on-a-new-server)).
 - At least 3 GB free where Docker keeps its data (`UPDATE_MIN_DISK_KB`, default 3145728). Old images are the usual cause of a full disk ([Old images](#old-images)).
 - Registry login: Docker reuses the login made at install. If `REGISTRY_KEY` is in the environment (or `.env`), update logs in with it; the human gives it, never you.
 - A large database: migrations may need more than 180 s; the human may set `UPDATE_HEALTH_SECONDS` (`sudo UPDATE_HEALTH_SECONDS=600 ./manage.sh update`; after `sudo`, so it reaches the script).
@@ -135,3 +136,36 @@ sudo docker image ls --format '{{.Repository}}:{{.Tag}}' | grep -E '/church-app-
 ```
 
 If `APP_VERSION not read` appears, stop: with an empty `NOW` the list includes the image that runs now. Otherwise show the list to the human. With their yes, the same pipeline ends in `| xargs -r sudo docker image rm`. If `PREV` is empty, remove only images the human recognises. `docker image rm` refuses an image a container uses. Never `docker system prune` or `docker volume prune`. Not proven yet on a server with many versions.
+
+## Coolify update and rollback
+
+People guide: [deploy/COOLIFY.md](../../../deploy/COOLIFY.md) section 11. On Coolify `manage.sh update` and `manage.sh rollback` do not exist; there is no automatic rollback and no `.update-state`. Coolify's screens are written as designed, not checked on a real Coolify yet.
+
+### Coolify: update
+
+1. The human presses „Backup Now” on the `postgres` database backup and on `Backend: uploads` ([backup-restore.md](backup-restore.md#coolify-scheduled-backups)) and notes the version shown in Setări („Versiunea X.Y.Z”).
+2. In the resource's Environment Variables, `APP_VERSION` set to the new version (`X.Y.Z`, as the vendor gives it). Save.
+3. Redeploy. Both images change tag; the backend runs the migrations at start („✅ Migrations completed successfully” in its log).
+4. Check: Setări shows the new version; sign-in works.
+
+Never update by pasting a newer printed file: Coolify keeps the `APP_VERSION` default it stored on the first paste, so only the variable changes the version. When a release note says the compose file itself changed, follow that note.
+
+Failure signs: the deploy cannot pull (`manifest unknown`: the version does not exist, or has no image for this processor, for example arm64 before the ARM release ran; `unauthorized`/`denied`: the key, see below); „❌ Migration failed” in the backend log (roll back, then ask the vendor).
+
+### Coolify: rollback
+
+1. After the human's yes: `APP_VERSION` back to the old version, Redeploy.
+2. When the old version does not start or misbehaves, the new version's migrations already changed the database: restore the database copy from step 1 of the update ([backup-restore.md](backup-restore.md#coolify-restore-on-the-same-server)). Everything saved since that copy is lost; say so and get a yes first.
+
+### Coolify: key replaced
+
+Coolify pulls with the server's own `docker login` (made by the bootstrap). When the vendor replaces the key, pulls fail with `unauthorized` until the human logs in again on the server. The human runs, in their own console (the key is typed at the hidden prompt, never by you):
+
+```
+grep '^REGISTRY=' /opt/church-app/deploy/release.env
+read -rsp 'Cheia nouă: ' KEY && echo
+printf '%s' "$KEY" | sudo docker login <registry-host> -u church-client --password-stdin
+unset KEY
+```
+
+`<registry-host>` is the part of `REGISTRY` before the first `/`. Expected: `Login Succeeded`. Running `sudo bash /opt/church-app/deploy/coolify-bootstrap.sh` again does the same (Coolify already running: it asks only the key, then logs in and prints the file and the next steps; nothing is reinstalled).

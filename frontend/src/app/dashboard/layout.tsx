@@ -4,6 +4,7 @@ import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
 import ModuleGate from '@/components/ModuleGate';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import RecoveryKitBanner from '@/components/settings/RecoveryKitBanner';
 import { useState, useEffect } from 'react';
 
 export default function DashboardLayout({
@@ -48,7 +49,7 @@ export default function DashboardLayout({
         />
         <div className="flex-1 flex flex-col min-w-0">
           <Header onToggleMobileMenu={handleToggleMobileMenu} />
-          <main className="flex-1 p-4 lg:p-8 bg-ground"><ModuleGate homeHref="/dashboard">{children}</ModuleGate></main>
+          <main className="flex-1 p-4 lg:p-8 bg-ground"><RecoveryKitBanner /><ModuleGate homeHref="/dashboard">{children}</ModuleGate></main>
         </div>
       </div>
     </ProtectedRoute>

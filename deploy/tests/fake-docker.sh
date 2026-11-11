@@ -11,6 +11,7 @@
 # FAKE_DOMAIN_EXIT, FAKE_DOMAIN_OUT, FAKE_DOMAIN_SLEEP, FAKE_DOMAIN_CHECK_EXIT, FAKE_DOMAIN_CHECK_OUT, FAKE_RESTART_FAIL (the domain command), FAKE_DOMAIN (the domain the database reports). The database dump that arrives is $state/restored.dump, the uploads are $state/uploads.
 # Update: FAKE_PULL_FAIL, FAKE_PULL_SLEEP, FAKE_BACKUP_SLEEP, FAKE_UNHEALTHY_FRONTEND_VERSION (same for the frontend), FAKE_ARCHIVE_SIZE, FAKE_LOCK_DEPLOY, FAKE_UNHEALTHY_VERSION (that version never gets healthy); $state/running-version is the version the backend was last started with.
 # What rclone received in its environment is written to $state/rclone-env.
+# Coolify bootstrap: FAKE_COOLIFY_RUNNING (the coolify container runs), FAKE_COOLIFY_USERS (users in Coolify's database, default 1).
 set -u
 state="${FAKE_DOCKER_STATE:?}"
 mkdir -p "$state/images"
@@ -59,10 +60,14 @@ case "${1:-}" in
     fi
     echo "PUBLIC${RANDOM}${RANDOM} PRIVATE${RANDOM}${RANDOM}"; exit 0 ;;
   inspect)
+    # Coolify's own container (bootstrap tests): running only with FAKE_COOLIFY_RUNNING
+    if [ "${*: -1}" = "coolify" ]; then [ -n "${FAKE_COOLIFY_RUNNING:-}" ] && echo true || echo false; exit 0; fi
     if [ -n "${FAKE_UNHEALTHY_VERSION:-}" ] && [ "$(cat "$state/running-version" 2>/dev/null)" = "$FAKE_UNHEALTHY_VERSION" ]; then echo unhealthy; exit 0; fi
     if [ -n "${FAKE_UNHEALTHY_FRONTEND_VERSION:-}" ] && [ "${*: -1}" = "id-frontend" ] && [ "$(cat "$state/running-version" 2>/dev/null)" = "$FAKE_UNHEALTHY_FRONTEND_VERSION" ]; then echo unhealthy; exit 0; fi
     echo "${FAKE_HEALTH:-healthy}"; exit 0 ;;
   compose) ;;
+  # Coolify's database (bootstrap tests): FAKE_COOLIFY_USERS is the user count (default 1)
+  exec) [ "${2:-}" = "coolify-db" ] && { echo "${FAKE_COOLIFY_USERS:-1}"; exit 0; }; exit 0 ;;
   *) exit 0 ;;
 esac
 
@@ -148,6 +153,8 @@ case "$sub" in
     if [ "$service" = "postgres" ]; then
       case "$1" in
         pg_isready) exit 0 ;;
+        # FAKE_PG_VERSION: the major version written in the data folder (PG_VERSION); unset, it cannot be read
+        cat) [ -n "${FAKE_PG_VERSION:-}" ] || exit 1; echo "$FAKE_PG_VERSION"; exit 0 ;;
         pg_restore) [ -z "${FAKE_SLOW:-}" ] || sleep 3; [ -z "${FAKE_RESTORE_LIST_FAIL:-}" ] || { cat > /dev/null; echo "unsupported version" >&2; exit 1; }; cat > /dev/null; exit 0 ;;
         sh) [ -z "${FAKE_RESTORE_FAIL:-}" ] || { cat > /dev/null; echo "restore failed" >&2; exit 1; }; cat > "$state/restored.dump"; exit 0 ;;
         psql) printf '%s\n' "${FAKE_DOMAIN:-}"; exit 0 ;;

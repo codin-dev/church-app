@@ -1,7 +1,7 @@
 import { pool } from '../config/database';
 import { Logger } from '../utils/logger';
 import { ValidationError } from '../utils/errors';
-import { PENDING_PROXY_KEY, validateSettingsUpdate, withoutBlankSecrets, trimSecrets, trimTerms } from './settingsKeys';
+import { PENDING_PROXY_KEY, RECOVERY_KIT_FINGERPRINT_KEY, validateSettingsUpdate, withoutBlankSecrets, trimSecrets, trimTerms } from './settingsKeys';
 import { ChurchLogoService } from './ChurchLogoService';
 import { isHexColor } from '../utils/colorContrast';
 import { config } from '../config/env';
@@ -79,6 +79,7 @@ export class SettingsService {
       const settings: ChurchSettings = {};
       result.rows.forEach((row) => {
         if (row.setting_key === PENDING_PROXY_KEY) return; // internal, holds a proxy config
+        if (row.setting_key === RECOVERY_KIT_FINGERPRINT_KEY) return; // internal, derived from the secrets
         settings[row.setting_key] = row.setting_value;
       });
 

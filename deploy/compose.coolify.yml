@@ -1,67 +1,78 @@
-# Church app on Coolify (https://coolify.io): a Docker Compose resource, no install.sh and no Caddy.
-# MUST be deployed as a Coolify Application from a Git repository (Docker Compose build pack, compose location
-# deploy/compose.coolify.yml) with the Raw option ("deploy file as-is"); a pasted Coolify Service has no Raw option. In the standard mode Coolify rewrites
-# the file: it escapes the $ of the labels below (no route would match) and adds an env file with every
-# variable to every service (the frontend would receive the secrets). Raw mode does neither: Compose
-# interpolates ${...} from the variables added by hand in Coolify.
-# Coolify's proxy must be Traefik. It does HTTPS and routing from the labels below; nothing here publishes a port.
-# Variables: every ${NAME:?} below must be added by hand and is refused when missing. See COOLIFY.md.
+# Church app on Coolify (https://coolify.io): paste this file into New Resource -> Docker Compose Empty.
+# Do not copy it from the repository: `bash deploy/coolify-compose.sh` (from the release archive) prints it with
+# the image registry and the release version filled in.
 #
-# Images: ${REGISTRY}/church-app-backend and ${REGISTRY}/church-app-frontend at the tag APP_VERSION (amd64 only).
-# To build from source instead, replace each `image:` with a `build:` section (backend/ and frontend/ of the
-# repository, context set to the repository root of that folder) and keep everything else.
+# Domains, set in Coolify on the two services, with the same host:
+#   Frontend: https://<domain>          Backend: https://<domain>/api/v1, with "Path prefixes" set to "Keep prefixes"
+# (if the prefix is stripped anyway the backend still answers and warns once per start in its log).
+# The images are multi-arch (amd64, and arm64 once the ARM release of that version has run), so this file is the same on Intel/AMD and Arm.
+# Nothing here publishes a port: Coolify's proxy does HTTPS and the routing.
+#
+# Secrets: Coolify magic variables (${SERVICE_<GENERATOR>_<IDENTIFIER>}). Coolify generates each one on the first
+# deploy, keeps it across redeploys and shows it in Environment Variables (a migration replaces them there).
+# Identifiers have no underscore (Coolify reads the part after the last one as the identifier).
+# Generators, from coollabsio/coolify bootstrap/helpers/shared.php, generateEnvValue() (same in tag v4.7.5):
+#   SERVICE_HEX_32: bin2hex(random_bytes(16)) -> 32 hex characters (too short for the email key)
+#   SERVICE_HEX_64: bin2hex(random_bytes(32)) -> 64 hex characters
+#   SERVICE_PASSWORD_64: Str::password(length: 64, symbols: false) -> 64 letters and digits
+# EMAIL_SETTINGS_ENCRYPTION_KEY must be exactly 64 hex characters (the backend refuses to start otherwise),
+# so it takes SERVICE_HEX_64; the other secrets need at least 64 characters.
+#
+# Every variable of a Coolify service reaches every container. The frontend image keeps only the variables
+# it needs and drops the rest before Next.js starts, so it never sees the secrets.
+#
+# Optional settings below have a default (${NAME:-default}): Coolify lists them, nobody has to fill them.
+# APP_VERSION defaults to the release this file was printed for; change it in Coolify to update.
 services:
   postgres:
-    image: postgres:15-alpine
+    image: postgres:17-alpine
     environment:
-      POSTGRES_USER: ${DB_USER:-church_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
-      POSTGRES_DB: ${DB_NAME:-church_db}
+      POSTGRES_USER: church_user
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_DBPASSWORD}
+      POSTGRES_DB: church_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U church_user -d church_db"]
       interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    networks:
-      app:
-        aliases:
-          - ${ROUTER_NAME:-church}-db
 
   backend:
-    image: ${REGISTRY:?REGISTRY is required}/church-app-backend:${APP_VERSION:?APP_VERSION is required}
-    # Listed one by one: Coolify passes its variables to Compose, and only what is named here reaches the container
+    image: @@REGISTRY@@/church-app-backend:${APP_VERSION:-@@APP_VERSION@@}
     environment:
+      # Coolify routes this path of the domain to port 3000
+      SERVICE_URL_BACKEND_3000: /api/v1
+      APP_VERSION: ${APP_VERSION:-@@APP_VERSION@@}
       NODE_ENV: production
-      # Marks this platform for the backend: a port in APP_DOMAIN is refused at start (Traefik's Host() rule has none)
+      # Marks this platform for the backend: a port in the address is refused at start
       DEPLOY_PLATFORM: coolify
       PORT: "3000"
       API_PREFIX: /api/v1
-      # The database of this stack, by a name that exists only on the private network (the plain name
-      # "postgres" could also be answered by another stack on Coolify's shared network)
-      DB_HOST: ${DB_HOST:-${ROUTER_NAME:-church}-db}
+      DB_HOST: postgres
       DB_PORT: "5432"
-      DB_USER: ${DB_USER:-church_user}
-      DB_NAME: ${DB_NAME:-church_db}
-      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
-      # The address people open. The wizard has no domain step here: the address is APP_DOMAIN, a bare host name
-      # (no scheme, path or port; the backend refuses to start otherwise)
-      PUBLIC_URL: https://${APP_DOMAIN:?APP_DOMAIN is required}
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
+      DB_USER: church_user
+      DB_NAME: church_db
+      DB_PASSWORD: ${SERVICE_PASSWORD_64_DBPASSWORD}
+      # The address people open: the frontend's domain, as Coolify writes it (https://<domain>)
+      PUBLIC_URL: ${SERVICE_URL_FRONTEND}
+      JWT_SECRET: ${SERVICE_HEX_64_JWTSECRET}
+      JWT_REFRESH_SECRET: ${SERVICE_HEX_64_JWTREFRESH}
+      EMAIL_SETTINGS_ENCRYPTION_KEY: ${SERVICE_HEX_64_EMAILKEY}
+      PUBLIC_CERTIFICATE_VERIFICATION_SECRET: ${SERVICE_HEX_64_CERTSECRET}
+      BACKUP_DIR: /app/backups/install
+      # Optional. Empty: the host of the address
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
+      # Optional, both or none (a migration keeps the old pair). Empty: the backend makes and keeps its own pair
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
       JWT_ACCESS_EXPIRY: ${JWT_ACCESS_EXPIRY:-15m}
       JWT_REFRESH_EXPIRY: ${JWT_REFRESH_EXPIRY:-7d}
-      EMAIL_SETTINGS_ENCRYPTION_KEY: ${EMAIL_SETTINGS_ENCRYPTION_KEY:?EMAIL_SETTINGS_ENCRYPTION_KEY is required}
-      PUBLIC_CERTIFICATE_VERIFICATION_SECRET: ${PUBLIC_CERTIFICATE_VERIFICATION_SECRET:?PUBLIC_CERTIFICATE_VERIFICATION_SECRET is required}
-      PUBLIC_CERTIFICATE_OTP_RATE_LIMIT_PER_HOUR: ${PUBLIC_CERTIFICATE_OTP_RATE_LIMIT_PER_HOUR:-200}
-      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?VAPID_PUBLIC_KEY is required}
-      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?VAPID_PRIVATE_KEY is required}
-      BACKUP_DIR: /app/backups/install
-      BACKUP_KEEP: ${BACKUP_KEEP:-7}
       RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-900000}
       RATE_LIMIT_MAX_REQUESTS: ${RATE_LIMIT_MAX_REQUESTS:-1000}
+      PUBLIC_CERTIFICATE_OTP_RATE_LIMIT_PER_HOUR: ${PUBLIC_CERTIFICATE_OTP_RATE_LIMIT_PER_HOUR:-200}
       NOTIFICATION_PROVIDER: ${NOTIFICATION_PROVIDER:-console}
     volumes:
       - uploads:/app/uploads
@@ -81,35 +92,14 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
-    networks:
-      app:
-        aliases:
-          - ${ROUTER_NAME:-church}-api
-      coolify:
-    # /api/v1 and /health go to the backend with the path unchanged (no strip-prefix middleware: the app
-    # expects /api/v1). ROUTER_NAME must be unique among everything on this Coolify server.
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=coolify
-      - traefik.http.middlewares.${ROUTER_NAME:-church}-to-https.redirectscheme.scheme=https
-      - traefik.http.services.${ROUTER_NAME:-church}-api.loadbalancer.server.port=3000
-      - traefik.http.routers.${ROUTER_NAME:-church}-api-http.entryPoints=http
-      - traefik.http.routers.${ROUTER_NAME:-church}-api-http.rule=Host(`${APP_DOMAIN}`) && (PathPrefix(`/api/v1`) || Path(`/health`))
-      - traefik.http.routers.${ROUTER_NAME:-church}-api-http.priority=100
-      - traefik.http.routers.${ROUTER_NAME:-church}-api-http.service=${ROUTER_NAME:-church}-api
-      - traefik.http.routers.${ROUTER_NAME:-church}-api-http.middlewares=${ROUTER_NAME:-church}-to-https@docker
-      - traefik.http.routers.${ROUTER_NAME:-church}-api-https.entryPoints=https
-      - traefik.http.routers.${ROUTER_NAME:-church}-api-https.rule=Host(`${APP_DOMAIN}`) && (PathPrefix(`/api/v1`) || Path(`/health`))
-      - traefik.http.routers.${ROUTER_NAME:-church}-api-https.priority=100
-      - traefik.http.routers.${ROUTER_NAME:-church}-api-https.service=${ROUTER_NAME:-church}-api
-      - traefik.http.routers.${ROUTER_NAME:-church}-api-https.tls=true
-      - traefik.http.routers.${ROUTER_NAME:-church}-api-https.tls.certresolver=letsencrypt
 
   frontend:
-    image: ${REGISTRY:?REGISTRY is required}/church-app-frontend:${APP_VERSION:?APP_VERSION is required}
-    # The frontend never sees the secrets
+    image: @@REGISTRY@@/church-app-frontend:${APP_VERSION:-@@APP_VERSION@@}
     environment:
-      INTERNAL_API_URL: http://${ROUTER_NAME:-church}-api:3000/api/v1
+      # Coolify routes everything else of the domain to port 3001
+      SERVICE_URL_FRONTEND_3001:
+      APP_VERSION: ${APP_VERSION:-@@APP_VERSION@@}
+      INTERNAL_API_URL: http://backend:3000/api/v1
     # Next.js answers on its port; a frontend that started but serves errors must not count as a good update
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3001/"]
@@ -120,30 +110,6 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
-    networks: [app, coolify]
-    # Everything that is not /api/v1 or /health
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=coolify
-      - traefik.http.middlewares.${ROUTER_NAME:-church}-to-https.redirectscheme.scheme=https
-      - traefik.http.services.${ROUTER_NAME:-church}-web.loadbalancer.server.port=3001
-      - traefik.http.routers.${ROUTER_NAME:-church}-web-http.entryPoints=http
-      - traefik.http.routers.${ROUTER_NAME:-church}-web-http.rule=Host(`${APP_DOMAIN}`)
-      - traefik.http.routers.${ROUTER_NAME:-church}-web-http.priority=1
-      - traefik.http.routers.${ROUTER_NAME:-church}-web-http.service=${ROUTER_NAME:-church}-web
-      - traefik.http.routers.${ROUTER_NAME:-church}-web-http.middlewares=${ROUTER_NAME:-church}-to-https@docker
-      - traefik.http.routers.${ROUTER_NAME:-church}-web-https.entryPoints=https
-      - traefik.http.routers.${ROUTER_NAME:-church}-web-https.rule=Host(`${APP_DOMAIN}`)
-      - traefik.http.routers.${ROUTER_NAME:-church}-web-https.priority=1
-      - traefik.http.routers.${ROUTER_NAME:-church}-web-https.service=${ROUTER_NAME:-church}-web
-      - traefik.http.routers.${ROUTER_NAME:-church}-web-https.tls=true
-      - traefik.http.routers.${ROUTER_NAME:-church}-web-https.tls.certresolver=letsencrypt
-
-networks:
-  app:
-  # Coolify's own network, where its proxy sees the containers
-  coolify:
-    external: true
 
 volumes:
   postgres_data:

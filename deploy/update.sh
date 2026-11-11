@@ -126,6 +126,35 @@ check_disk() {
 
 image_of() { printf '%s/church-app-%s:%s' "${REGISTRY:-local}" "$1" "$UPDATE_TO"; }
 
+# The major version that made the database files (PG_VERSION in the data folder): from the running container, else
+# from the volume through a throwaway container of the new image. Empty when it cannot be read.
+data_pg_major() {
+  local image="$1" out
+  out="$(postgres_exec cat /var/lib/postgresql/data/PG_VERSION </dev/null 2>/dev/null || true)"
+  # docker run would create a missing volume (without Compose's labels), so only an existing one is read
+  if ! [[ "$out" =~ ^[0-9]+$ ]] && [ -n "$image" ] && docker volume inspect "${PROJECT_NAME}_postgres_data" >/dev/null 2>&1; then
+    out="$(docker run --rm -v "${PROJECT_NAME}_postgres_data:/data:ro" --entrypoint cat "$image" /data/PG_VERSION </dev/null 2>/dev/null || true)"
+  fi
+  out="$(printf '%s' "$out" | tr -d '[:space:]')"
+  [[ "$out" =~ ^[0-9]+$ ]] && printf '%s' "$out"
+  return 0
+}
+
+# Postgres cannot open files made by another major version, so a new compose.yml with a different postgres major
+# would leave the database down. Refused before anything stops; a check that cannot read either side lets the update go on.
+check_postgres_major() {
+  local image new_major data_major
+  image="$({ sed -n 's/^[[:space:]]*image:[[:space:]]*\(postgres:[^[:space:]]*\).*/\1/p' "$DEPLOY_DIR/compose.yml" 2>/dev/null || true; } | head -n 1)"
+  new_major="$(printf '%s' "$image" | sed -n 's/^postgres:\([0-9][0-9]*\).*/\1/p')"
+  [ -n "$new_major" ] || return 0
+  data_major="$(data_pg_major "$image")"
+  [ -n "$data_major" ] && [ "$data_major" != "$new_major" ] || return 0
+  warn "Versiunea nouă folosește PostgreSQL $new_major, iar baza de date de acum a fost făcută cu PostgreSQL $data_major. Actualizarea nu poate muta singură datele de la o versiune la alta."
+  warn "Nu am schimbat nimic; aplicația rulează mai departe pe versiunea $UPDATE_FROM. Nu rulați docker compose up -d cu fișierele noi din acest folder: ar porni baza de date pe PostgreSQL $new_major și aplicația s-ar opri."
+  warn "Cum treceți la versiunea nouă: faceți o copie (manage.sh backup) și copiați-o de pe server, faceți o instalare nouă a versiunii noi, apoi restaurați copia acolo. Pașii sunt în ghidul docs/guide/backup-restore.md#restoring-on-a-new-server."
+  exit 1
+}
+
 # A version given by hand that is not the one of release.env: the Compose files of this folder come from the release
 # tag that brought release.env, so they may not fit the target version. Only a warning; the update goes on. After an
 # exit 0 a second update does nothing (same version), so the warning names how the new Compose files are applied.
@@ -266,6 +295,7 @@ update_main() {
     die "Versiunea $UPDATE_TO este mai veche decât cea instalată ($UPDATE_FROM). Datele noi pot să nu funcționeze cu ea. Dacă ați înțeles riscul, repetați cu --allow-downgrade. Nu am schimbat nimic."
   fi
   check_disk
+  check_postgres_major
   get_images
 
   # From here the app is in maintenance. A kill leaves the state file, which the next run reports.

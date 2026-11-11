@@ -44,7 +44,7 @@ sudo docker compose -p church-app logs frontend --tail 100
 | Passkeys fail after a domain change | — | Expected; users sign in with their password and make new passkeys | No |
 | Lost first admin password during setup | — | [create-admin recovery](install.md#setup-wizard), run by the human | Yes |
 | Old install from `docker-compose.prod.yml`: backups fail with a permission error on `./backups/install` | Who else writes in `./backups` | `sudo chown 1001 backups/install` and `sudo chmod 700 backups/install`, not on `backups` itself. Not proven yet | Yes |
-| Arm64 server: „Nu pot descărca imaginea backend. Verificați conexiunea și cheia.” | `uname -m` says `aarch64` | Only `--from-source` works there | Yes |
+| Arm64 server: „Nu pot descărca imaginea backend. Verificați conexiunea și cheia.” | `uname -m` says `aarch64` | That version has no arm64 image yet (the ARM release workflow did not run for it): ask the vendor, or use `--from-source` | Yes |
 
 ### Free disk space
 
@@ -56,3 +56,21 @@ When the human asks to free space, or `update` refuses for space:
 4. Never `docker system prune`, `docker volume prune` or `docker image prune`.
 
 When nothing here fits: collect the failing command's output and the backend log (never `.env`), and give them to the human for the vendor.
+
+## Coolify
+
+On Coolify there is no `deploy/.env`, no `manage.sh` and no `docker compose -p church-app`: the logs are in Coolify (the resource, then Backend, Frontend or `postgres`, then Logs), read by the human or, on the server, with the container names from `sudo docker ps --format '{{.Names}}'` and `sudo docker logs --tail 100 <name>`. Summarise logs; never ask the human to paste Environment Variables. Messages of the bootstrap: [install.md](install.md#messages-of-coolify-bootstrapsh-and-next-step); of the first deploy: [install.md](install.md#coolify-failure-signs-at-the-first-deploy).
+
+| Symptom | Check | Action | Ask first? |
+| --- | --- | --- | --- |
+| Every page loads, but every action fails; backend log „Coolify a tăiat prefixul /api/v1. …” | Backend „Path prefixes” | The app answers anyway; set „Keep prefixes”, Redeploy | No |
+| `https://<domain>/api/v1/setup/status` answers with the frontend's 404 page | Backend „Domains” | The Backend needs `https://<domain>/api/v1` (same host as the Frontend). Fix, Redeploy | No |
+| Backend restarts in a loop | Backend log, first error lines | Address messages („Coolify nu a dat adresa site-ului: …”, „Adresa site-ului primită de la Coolify …”): fix the Frontend's domain. „EMAIL_SETTINGS_ENCRYPTION_KEY trebuie să aibă exact 64 de caractere hexazecimale.”: the value of `SERVICE_HEX_64_EMAILKEY` (the human checks it, with the kit). Database errors: is `postgres` running and healthy; was `SERVICE_PASSWORD_64_DBPASSWORD` changed after the first deploy (then put the first value back, from the kit) | Yes |
+| Setup code lost, no admin yet | — | The human presses Restart; a new code is in the Backend log | No |
+| The wizard shows on a live install | `curl -s https://<domain>/api/v1/setup/status` | The resource runs on an empty database (a new resource without the data, or a lost volume). Stop and ask; do not go through the wizard. The way back is a restore ([backup-restore.md](backup-restore.md#coolify-backups-and-restore)) | Yes |
+| Saved e-mail password does not work after a restore or a migration; backend log „Web push is off: the VAPID keys could not be loaded (…)” | Was the kit's `EMAIL_SETTINGS_ENCRYPTION_KEY` put in `SERVICE_HEX_64_EMAILKEY` before the first deploy? | The human puts the kit's value back, Restart. Without the old key the saved password cannot be read: the human types the e-mail password again in Setări | Yes |
+| Phones get no notifications after a move | `VAPID_*` in the resource | The old pair must be in `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` (both); otherwise people allow notifications again on each device | Yes |
+| Passkeys fail after a move | `WEBAUTHN_RP_ID` against the old install's name | [migrate-existing.md](migrate-existing.md), step 2 | Yes |
+| Pull fails: `unauthorized`/`denied` | Did the vendor replace the key? | [Key replaced](update-rollback.md#coolify-key-replaced) | The human types the key |
+| Pull fails: `manifest unknown` or `no matching manifest` | `APP_VERSION`; `uname -m` | Wrong version, or no image for this processor yet | Yes |
+| Coolify's database backup fails | The backup's log in Coolify; the S3 storage check | Wrong S3 keys or endpoint (with `https://`), a key without write access to the bucket, or full disk (`df -h`) | The human edits the storage |

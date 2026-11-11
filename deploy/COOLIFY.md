@@ -1,107 +1,200 @@
-# The app on Coolify
+# The church app on Coolify
 
-For anyone who already has a server with [Coolify](https://coolify.io). Coolify handles HTTPS and routing; the app comes as a single Compose file, `deploy/compose.coolify.yml`. **Do not use** `install.sh`, `manage.sh`, `update.sh` or `restore.sh` on Coolify: they start their own proxy (Caddy) and work with a folder on the server.
+This is the main way to install the church app. [Coolify](https://coolify.io) is a free control panel for your server: from a web page you see the app's logs, restart it, update it and schedule its backups. You paste **one command** on the server; everything after it happens in web pages.
 
-How to read this text: what it says about the Compose file and the app was tried with a local copy of the Traefik proxy (see "What has been verified"). What it says about Coolify's behavior (Raw mode, labels, `env_file`) was read in the Coolify v4 source code (`ApplicationDeploymentJob.php`, `parsers.php`). What it says about Coolify's screens and options is marked **[unverified]**: a real Coolify was not running when it was written, so the option names may change in your version.
+Moving an install made with the previous version of the app: read [docs/guide/migrate-existing.md](../docs/guide/migrate-existing.md) instead. An AI assistant helping you reads [docs/guide/ai/OPERATOR.md](../docs/guide/ai/OPERATOR.md).
 
-**Required: Raw mode** (the "deploy file as-is" option of a Docker Compose application, see step 1) **[unverified: the option name]**. In the usual mode Coolify rewrites the file: it doubles the `$` sign in labels (no rule matches, the site gives 404) and adds an `env_file` with all the variables to all the services (the frontend would receive the secret keys). In Raw mode it does neither, and Compose fills in `${...}` from the variables you set. The Coolify proxy must be Traefik (not Caddy).
+The names below are examples: `biserica.example.test` stands for your domain and `203.0.113.10` for your server's address.
 
-Only amd64 (x86-64) processors are supported for the published images.
+## What you need
 
-## 1. The resource
+- An **empty server** with Ubuntu 22.04 (or newer) or Debian 12 (or newer). Intel/AMD or Arm, at least 2 GB of memory (4 GB is better) and 20 GB of free disk. Most providers have a **web console** on the server's page where you can paste a command: you do not need to know SSH.
+- A **domain** (for example `biserica.example.test`) and access to the page where its DNS records are set.
+- From whoever delivered the app: the **access key** and the **archive address** (it ends in `/releases/assets/<number>`).
+- About one hour.
 
-1. In Coolify: a new project, a new resource of type **Application from a Git repository**, with the "build pack" **Docker Compose** and the Compose file location `deploy/compose.coolify.yml` **[unverified: the names on the screens]**. Then turn on the Raw option ("deploy file as-is" in the "Compose deployment" screen) **[unverified]**. Do not paste the file into a Coolify "Service": it has no Raw mode, adds its own `env_file` and may double `$` in labels, so the frontend would receive the secret keys and the routes would not match. Raw mode needs a Git repository that Coolify can access (the copy of the repository containing `deploy/compose.coolify.yml`).
-2. The images are `${REGISTRY}/church-app-backend:${APP_VERSION}` and `${REGISTRY}/church-app-frontend:${APP_VERSION}`. `REGISTRY` and `APP_VERSION` are given to you by whoever delivered the app (the same `release.env` as for `install.sh`). To build from source, replace each `image:` with a `build:` pointing to the `backend/` and `frontend/` folders.
-3. **Leave the "Domains" field of the services empty** **[unverified]**. Routing is done by the Traefik labels in the file; a domain also set in Coolify would create a second set of rules.
-   The file connects `backend` and `frontend` to the external network `coolify` (where the proxy sees the containers; `traefik.docker.network=coolify`) and to a private network `app`; the database is only on `app`. The services find each other by names that exist only on the private network (`<ROUTER_NAME>-api`, `<ROUTER_NAME>-db`), so they are not confused with those of other resources on the shared network.
-4. Add in DNS an A record from the chosen address to the Coolify server, before the first start (the certificate is requested on first access).
+## 1. Put the app's files on the server
 
-## 2. Variables
-
-In Raw mode Coolify does not discover the variables by itself: **add them yourself, all of them, to the resource's environment variables** **[unverified]**. Those written `${NAME:?}` in the file are required: without them startup is refused, naming what is missing. The list to add: `REGISTRY`, `APP_VERSION`, `APP_DOMAIN`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `EMAIL_SETTINGS_ENCRYPTION_KEY`, `PUBLIC_CERTIFICATE_VERIFICATION_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, plus `ROUTER_NAME` if you want a value other than `church`.
-
-| Variable | What it is |
-| --- | --- |
-| `REGISTRY`, `APP_VERSION` | where the images come from and which version |
-| `APP_DOMAIN` | the address without `https://` and without a port, for example `biserica.exemplu.ro`. The proxy rules and `PUBLIC_URL` are made from it |
-| `DB_PASSWORD` | the database password |
-| `JWT_SECRET`, `JWT_REFRESH_SECRET` | the login session keys |
-| `EMAIL_SETTINGS_ENCRYPTION_KEY` | the key with which email passwords are stored encrypted |
-| `PUBLIC_CERTIFICATE_VERIFICATION_SECRET` | the key for the public verification of certificates |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | the phone notification keys (the pair is made once and never changed: otherwise phones must subscribe again) |
-
-Optional, with a default value: `ROUTER_NAME` (default `church`; change it if you have a second installation on the same Coolify, the name must be unique and without dots), `DB_USER`, `DB_NAME`, `DB_HOST` (default `<ROUTER_NAME>-db`, the database in the same file), `BACKUP_KEEP` (how many copies are kept, default 7), `NOTIFICATION_PROVIDER` and the request limits.
-
-**Generating the secrets.** Each key (apart from VAPID) is a random text of 64 characters. Use your password manager's generator, or on your computer `openssl rand -hex 32` (once for each key; `openssl rand -hex 24` for the database password). Copy the value directly into the field in Coolify; do not write it in a command, a message or a file in the repository. The VAPID pair is made with the app's image (it shows you the two keys on screen, once):
+Open the server's console and paste these lines. The first one asks for the access key; what you type does not appear on the screen.
 
 ```
-docker run --rm --entrypoint node REGISTRY/church-app-backend:VERSION -e "const k=require('web-push').generateVAPIDKeys();console.log(k.publicKey);console.log(k.privateKey)"
+read -rsp 'Access key: ' KEY && echo
+sudo mkdir -p /opt/church-app
+curl -fL -H "Authorization: Bearer $KEY" -H "Accept: application/octet-stream" <archive-address> | sudo tar -xz -C /opt/church-app
+unset KEY
 ```
 
-Keep all these values in a safe place (the password manager). Without `EMAIL_SETTINGS_ENCRYPTION_KEY` a restore cannot read the saved email passwords.
+Replace `<archive-address>` (with the angle brackets) by the address you received.
 
-## 3. How the address is routed
+**When it worked:** the command ends without an error, and `ls /opt/church-app/deploy/coolify-bootstrap.sh` prints the file name.
+**When it did not:** `error: 404` or `401` means the key or the address is wrong or expired: check both with whoever gave them to you. `not in gzip format` means the address is not the archive's download address.
 
-A single address: `/api/v1/...` and `/health` go to the `backend` service, everything else to `frontend`. The labels in the file do this with **explicit rules, without stripping the prefix**: the app requires the path to stay `/api/v1/...`. The "domain with a path on the backend service" variant in Coolify may strip the prefix (the prefix-stripping option, **[unverified]** whether it is on by default); with stripping, the backend receives `/setup/status` instead of `/api/v1/setup/status` and answers 404. That is why the labels variant was chosen.
-
-The names `http`, `https` and `letsencrypt` (the entry points and the certificate resolver of the Coolify proxy) and the fact that the proxy has `exposedbydefault=false` are taken from the Coolify source code (`proxy.php`), not yet run on a real Coolify. On `http` the file puts a redirect to `https`. If you use a Coolify "destination" whose network is not named `coolify`, change the external network's name in the file (`networks:` and the label `traefik.docker.network`).
-
-## 4. First start
-
-1. Start the resource. The backend runs the database migrations by itself at startup.
-2. In the `backend` service's log, once, the line "Cod de configurare (o singură afișare)" ("Setup code (shown once)") appears. Open `https://<address>/setup` and **type the code into the page**; do not open addresses of the form `...?code=...`: Traefik's access log (if it is on) keeps the whole address, code included.
-3. The wizard has no "Adresa" (Address) step: the address is `APP_DOMAIN` (through `PUBLIC_URL`). Without its own proxy, the app saves no domain from the wizard and ignores one saved earlier: the address stays the one in `APP_DOMAIN`. `APP_DOMAIN` is just the host name, without `https://`, without a path and without a port, with a dot (for example `biserica.exemplu.ro`); a value with a path or a scheme stops the backend from starting, with a message. The same for a value with a port (for example `biserica.exemplu.ro:8443`), because Traefik's `Host()` rule does not match a port: the backend stops with "APP_DOMAIN must be a bare host name, without a port" and with the explanation in Romanian. This check is turned on by `DEPLOY_PLATFORM: coolify`, already written in `compose.coolify.yml`; do not add or remove it. The remaining steps are as in any installation. The "Copii de siguranță" (Backups) step makes a trial copy.
-
-## 5. Backups
-
-The copy is made in the app, with a command that does not need a terminal:
+## 2. Prepare the server (one command)
 
 ```
-su-exec appuser node dist/scripts/backup-run.js
+sudo bash /opt/church-app/deploy/coolify-bootstrap.sh
 ```
 
-It runs in the `backend` container, from the `/app` folder. It writes the archive name on the last line, and the full location (`/app/backups/install/chapp-backup-....tar.gz`) in the status messages. Two runs at once do not overlap (a lock in the database), and after each copy the oldest ones beyond `BACKUP_KEEP` are deleted.
+It checks the server, installs Coolify and asks you, in Romanian, in this order:
 
-- **Scheduled copy**: in Coolify, the resource's "Scheduled Tasks", the command above, for example once a night, with the **full** name of the backend container, as `docker ps` shows it (probably of the form `<uuid>-backend-1`, deduced from the Compose rules, **not verified on a real Coolify**) **[unverified]**.
-- **Where it ends up**: in the resource's `backups` volume, so on the same server. Sending to an S3 space from `backup.sh` is made for the server installed with `install.sh` and **is not available here**. Move the archives off the server with whatever you already use for Docker volumes (for example copy from `/var/lib/docker/volumes/<resource>_backups/_data/install`), or with Coolify's backup and S3 features **[unverified: I did not check whether they cover a Postgres defined in a Compose file]**. The archive contains passwords and keys: keep it in a safe place.
-- **Before an update**: `su-exec appuser node dist/scripts/backup-run.js --pre-update` makes a copy with its own name (`chapp-preupdate-...`) which the automatic cleanup never deletes. After a successful update you can delete it manually from the volume.
+1. your name, without Romanian letters (for example `Stefan Popescu`), your e-mail and a password, twice. This is your **Coolify account**. Coolify refuses passwords that appear in lists of stolen passwords: pick one you use nowhere else, with a capital letter, a small letter, a digit and a sign such as `!`. Keep it in your password manager.
+2. the **access key** again (it lets the server download the app; it is not shown).
 
-## 6. Updating
+The installation takes a few minutes. Then the script opens the ports Coolify needs (22, 80, 443, 8000, 6001, 6002), prints the file you will paste into Coolify between two lines `-----`, and prints the next steps in Romanian. They are the same as the steps below.
 
-1. Make the pre-update copy (above) and note its name and the current version.
-2. Change `APP_VERSION` in the resource's variables and press "Redeploy" **[unverified]**. The migrations run when the backend starts. Check `https://<address>/health` and log in.
+**When it worked:** you see „Contul de administrator Coolify există.”, „Serverul are acces la imaginile aplicației (…).” and „Pașii următori, în ordine:”.
+**When it did not:**
+- „Memorie insuficientă: …” or „Spațiu liber insuficient: …”: the server is too small. Choose a bigger one.
+- „Cheia de acces a fost refuzată. …”: the key is wrong. Check it and run the command again (Coolify stays installed).
+- „ATENȚIE: Coolify nu are încă un cont de administrator, …”: Coolify refused the account (usually the password is in a list of stolen passwords). Open at once the address the message shows (`http://203.0.113.10:8000`), create the account there with another password, then run the command again.
+- The page on port 8000 does not open: your provider may have its own firewall on the server's page. Open there the ports 22, 80, 443, 8000, 6001 and 6002.
 
-## 7. Going back to the old version
-
-1. Put the old `APP_VERSION` back and redeploy. If the new version did not get to change the database, that is all there is to do.
-2. If the new version's migrations ran (new tables or columns appeared), the old version may not understand them: also restore the data from the `chapp-preupdate-...` copy (next section). Data written after the update is lost.
-
-## 8. Restoring the data (manual)
-
-The steps are done on the Docker server (SSH), with the container names from `docker ps` (in Coolify they have a suffix with the resource identifier). They were run as written, on a local copy of the resource. `PG` is the `postgres` container, `API` the `backend` container, `WEB` the `frontend` container, `VOLUME` the `uploads` volume (see `docker volume ls`), `FILE` the archive name.
+You can print the file to paste again at any time (no `sudo` needed):
 
 ```
-docker stop WEB API
-mkdir -p restore && cd restore
-docker cp API:/app/backups/install/FILE .        # or put the archive here by any other path
-tar -xzf FILE                                    # database.dump, manifest.json, secrets.env, uploads/
-docker exec -i PG pg_restore --list < database.dump > /dev/null   # must not give an error; otherwise stop
-
-# the database: the schema is rebuilt in a single transaction; on an error the old data stays
-docker exec -i -e PGOPTIONS="-c client_min_messages=warning" PG sh -c 'set -e
-sql="$({ printf "%s\n" "DROP SCHEMA IF EXISTS public CASCADE;" "CREATE SCHEMA public AUTHORIZATION pg_database_owner;" "GRANT USAGE ON SCHEMA public TO PUBLIC;"; pg_restore --clean --if-exists --no-owner -f -; })"
-printf "%s\n" "$sql" | psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -q -v ON_ERROR_STOP=1 --single-transaction > /dev/null' < database.dump
-
-# the uploaded files: the current ones are moved into a .before-restore-<number> folder (nothing is deleted; a second restore makes a new one), then the ones from the copy are put in
-docker run --rm -v VOLUME:/uploads -v "$PWD/uploads":/from:ro alpine sh -c 'set -e; d=/uploads/.before-restore-$(date +%s); mkdir "$d"
-for e in /uploads/* /uploads/.[!.]*; do [ -e "$e" ] || continue; case "$e" in /uploads/.before-restore*) continue ;; esac; mv "$e" "$d"/; done
-cp -a /from/. /uploads/; chown -R 1001:1001 /uploads'
-
-docker start API WEB
+bash /opt/church-app/deploy/coolify-bootstrap.sh --print-compose
 ```
 
-If you restore onto a new resource, before starting put in the Coolify variables the same values as in `secrets.env` from the archive (`EMAIL_SETTINGS_ENCRYPTION_KEY`, `PUBLIC_CERTIFICATE_VERIFICATION_SECRET`, `JWT_*`, `VAPID_*`; `DB_PASSWORD` stays the new one); otherwise the saved email passwords can no longer be read and existing sessions are closed. Copy the values directly from the file into the Coolify fields. If the archive is from a newer version than the app, put the newer version first. After starting, check `https://<address>/health` and logging in. The domain is not part of the copy: it is `APP_DOMAIN` (a domain saved in the database by a Caddy installation is ignored here).
+## 3. DNS first
 
-## What has been verified
+Before you open your domain in a browser, at the company where you bought the domain add **two A records**, both with the server's address (the script printed it):
 
-On a computer, without Coolify: the Compose file with `docker compose config` (missing variables, no ports, the external network `coolify` plus a private one, the database only on the private one); then the app started with this file, a Traefik v3 with the Docker provider (with the same labels, on the `coolify` network), the real backend, a real PostgreSQL database and a frontend replaced by a small relay to the interface's development server. What was seen: `/api/v1/...` and `/health` reach the backend with the path intact, the rest the interface, `http` redirects to `https`, the frontend does not receive the secrets, uploading a file through the proxy, the scheduled copy, the pre-update copy and the restore from section 8 (twice in a row). Coolify's Raw mode behavior was verified only by reading its source code. Not verified: anything in the Coolify interface, real certificates (Let's Encrypt), fully built images, updating by changing the version.
+- `biserica.example.test` → `203.0.113.10`
+- `coolify.biserica.example.test` → `203.0.113.10`
+
+Wait a few minutes. Do not open the domain before the records exist: a computer that looked for it too early remembers "it does not exist" for up to an hour.
+
+## 4. Open Coolify
+
+1. Open `http://203.0.113.10:8000` and sign in with the Coolify account from step 2.
+2. In **Settings**, at **Instance's Domain**, write `https://coolify.biserica.example.test` and save. From now on open Coolify at that address.
+
+## 5. Paste the file
+
+1. In Coolify: **Projects**, a project (or a new one), **New Resource**, then **Docker Compose Empty**.
+2. Paste the whole file the script printed (everything between the two `-----` lines, without them). Save.
+
+Coolify reads the file and makes every secret key the app needs by itself (you will see them under **Environment Variables**). Do not type or change any of them on a new install.
+
+## 6. The two domains and "Keep prefixes"
+
+The resource has three parts: `postgres`, `backend` and `frontend`.
+
+1. At **Frontend**, in **Domains**, write `https://biserica.example.test`.
+2. At **Backend**, in **Domains**, write `https://biserica.example.test/api/v1` (the same domain, followed by `/api/v1`), and set **Path prefixes** to **Keep prefixes**.
+3. Save.
+
+If you forget "Keep prefixes", the app still works, but the Backend log shows „Coolify a tăiat prefixul /api/v1. În Coolify, la Backend, alegeți „Path prefixes: Keep prefixes”.” Set it when you see that line.
+
+## 7. Deploy
+
+Press **Deploy** and wait until it ends (a few minutes the first time). All three parts must show as running.
+
+**When it did not work:**
+- The deploy log says the image cannot be downloaded (`unauthorized`, `denied`): the server's access to the images is missing. See [the access key was replaced](#12-the-access-key-was-replaced).
+- The Backend stops and its log shows „Coolify nu a dat adresa site-ului: serviciul Frontend nu are domeniu. …”, „Adresa site-ului primită de la Coolify are port: …” or „Adresa site-ului primită de la Coolify nu este validă: …”: fix the domains as in step 6 (no port, no extra path on the Frontend), then press **Redeploy**.
+- The site does not open or the browser warns about the certificate: the DNS records are missing or wrong (step 3). Fix them, wait, and try again later.
+
+## 8. The setup code and the setup wizard
+
+1. Open the **Logs** of the **Backend**. Find the line „Cod de configurare (valabil până la următoarea pornire): …”. The code is what follows the colon.
+2. Open `https://biserica.example.test/setup` and **type the code** into the page.
+3. Follow the steps: „Contul tău” (your administrator account), „Biserica”, „Aspect”, „Slujitori”, „Email”, „Copii de siguranță”, „Documente”. You can skip most of them and come back later from Settings. On Coolify there is no „Adresa” step: the address is the Frontend's domain.
+
+**Lost the code?** Press **Restart** in Coolify and read the Backend log again: every start prints a new code (the old one stops working) until the administrator account exists.
+
+## 9. The recovery kit
+
+The last page of the wizard offers **Descarcă kitul de recuperare**. You can also download it at any time from **Setări** (Settings), after typing your password again. Settings also shows the app's version at the bottom („Versiunea …”).
+
+The kit is a small text file with the app's secret keys. **Without it, your backups cannot be used on a new server.** Keep it in a password manager and printed on paper, never on the server, never by e-mail or chat. Download it again whenever the app reminds you („Descărcați kitul de recuperare și păstrați-l în afara serverului.”). Write your S3 details (step 10) in its last section, by hand.
+
+## 10. Backups to S3
+
+Coolify copies the database and the uploaded files every day to an S3 storage, a cheap online file storage outside your server. Any S3-compatible provider works; the example is **Backblaze B2**.
+
+### 10a. A bucket at Backblaze B2
+
+1. Make an account at Backblaze and open **B2 Cloud Storage**, then **Buckets**, then **Create a Bucket**. Give it a unique name (for example `biserica-copii`), keep it **Private**, and create it.
+2. On the bucket's card note the **Endpoint** (it looks like `s3.eu-central-003.backblazeb2.com`). The part between `s3.` and `.backblazeb2.com` is the **region** (`eu-central-003`).
+3. In the bucket's **Lifecycle Settings** choose "Keep only the last version of the file", so the copies Coolify deletes are really deleted.
+4. Open **Application Keys**, then **Add a New Application Key**: access to this bucket only, "Read and Write". Copy the **keyID** and the **applicationKey** into your password manager now: the second one is shown only once.
+
+### 10b. The storage in Coolify
+
+In Coolify open **S3 Storages**, add a new one, and fill in: the endpoint with `https://` in front (`https://s3.eu-central-003.backblazeb2.com`), the bucket name, the region, the keyID as **Access Key** and the applicationKey as **Secret Key**. Save; Coolify checks the connection.
+
+### 10c. Database backup
+
+1. In the resource, open `postgres`, then **Backups**, and add a scheduled backup: **daily**, with S3 turned on and your storage chosen. Keep for example 14 copies.
+2. Press **Backup Now** once. **When it worked:** the backup shows as successful and a new file appears in the bucket on the Backblaze page.
+
+### 10d. Storage backup of the uploaded files
+
+The photos, logos and documents people upload live in the volume Coolify lists as `Backend: uploads`. Add a scheduled backup for it too, daily or weekly, to the same S3 storage, and run it once.
+
+### 10e. Restoring from Coolify
+
+On the same server, when data was deleted or damaged by mistake:
+
+1. Open `postgres`, then **Backups**, choose the copy from before the problem and restore it. Everything saved after that copy is lost.
+2. For the files, restore the chosen copy of `Backend: uploads` the same way.
+3. Press **Restart** and check that you can sign in and that your records and files are there.
+
+On a **new server** (the old one is lost), start from the kit:
+
+1. Steps 1 to 6 on the new server (the same domain; change the DNS records to the new address).
+2. **Before you press Deploy**, open **Environment Variables** and replace the values with the ones from the kit. In the kit, a line `# În Coolify: …` above a value names the Coolify variable it goes into; a value without such a line keeps its own name:
+
+   | Name in the kit | Name in Coolify |
+   | --- | --- |
+   | `DB_PASSWORD` | `SERVICE_PASSWORD_64_DBPASSWORD` |
+   | `JWT_SECRET` | `SERVICE_HEX_64_JWTSECRET` |
+   | `JWT_REFRESH_SECRET` | `SERVICE_HEX_64_JWTREFRESH` |
+   | `EMAIL_SETTINGS_ENCRYPTION_KEY` | `SERVICE_HEX_64_EMAILKEY` |
+   | `PUBLIC_CERTIFICATE_VERIFICATION_SECRET` | `SERVICE_HEX_64_CERTSECRET` |
+   | `VAPID_PUBLIC_KEY` | `VAPID_PUBLIC_KEY` |
+   | `VAPID_PRIVATE_KEY` | `VAPID_PRIVATE_KEY` |
+   | `APP_VERSION` | `APP_VERSION` |
+
+   Copy each value exactly. If a value in the kit is between single quotes (`'like this'`), paste only what is **between** the quotes, without them. The values Coolify makes itself are letters and digits only and have no quotes. If the kit has a line `WEBAUTHN_RP_ID=` (it is there only when you set it when you moved an old install), add the variable `WEBAUTHN_RP_ID` with that value too.
+3. Press **Deploy**. The database is still empty, so the Backend log shows a setup code: do not use it. Then put the database and the files from S3 back as described in [Putting a copy back by hand](../docs/guide/coolify-restore-by-hand.md) (a new Coolify does not list the old server's copies).
+4. Add the S3 storage and the two scheduled backups again (10b to 10d), and download a new kit.
+
+Try a restore once, on a spare server, before you need it: a backup you never tried is not a safety net.
+
+## 11. Update and rollback
+
+**Update:**
+
+1. Press **Backup Now** on the database backup (and on `Backend: uploads`), and note the version Settings shows.
+2. In **Environment Variables** change `APP_VERSION` to the new version (for example `1.4.0`). Save.
+3. Press **Redeploy**. The Backend brings the database up to the new version by itself.
+4. Sign in and check that Settings shows the new version.
+
+Do not paste a newer file over the old one to update: Coolify keeps `APP_VERSION` from the first paste, so only the variable changes the version.
+
+**Rollback** (the new version does not work): put the old version back in `APP_VERSION` and press **Redeploy**. If the app still does not work, the new version had already changed the database: restore the database copy you made in step 1 (10e). Everything saved since then is lost.
+
+## 12. The access key was replaced
+
+When whoever delivered the app gives you a new key (the old one stops working), the server must log in again, or updates fail with "unauthorized". In the server's console:
+
+```
+grep '^REGISTRY=' /opt/church-app/deploy/release.env
+read -rsp 'Cheia nouă: ' KEY && echo
+printf '%s' "$KEY" | sudo docker login <registry-host> -u church-client --password-stdin
+unset KEY
+```
+
+`<registry-host>` is the part of `REGISTRY` before the first `/` (for example `ghcr.io`). **When it worked:** `Login Succeeded`. Running `sudo bash /opt/church-app/deploy/coolify-bootstrap.sh` again does the same: it sees that Coolify is installed, asks only the key and logs in.
+
+## Not checked yet on a real Coolify
+
+These steps are written as the app was designed. Before this guide is given to churches, the author checks on a real Coolify:
+
+- the exact names of Coolify's buttons and screens (Keep prefixes, S3 Storages, Backups, the `Backend: uploads` storage backup and its restore);
+- that Coolify writes the Frontend's domain as `https://<domain>` with no port into the app's address;
+- that the bootstrap finds Coolify's own database (`coolify-db`) to check the account;
+- that a password with the allowed symbols (`! @ % + = , . _ -`) signs in to Coolify, and that Coolify still starts after the bootstrap blanks `ROOT_USER_PASSWORD=` in `/data/coolify/source/.env`;
+- that the Arm (arm64) images of a version are published and run.

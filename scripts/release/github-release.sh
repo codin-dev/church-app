@@ -62,6 +62,8 @@ git archive --format=tar "$tag" deploy ':(exclude)deploy/tests' | gzip -n >"$wor
 mkdir "$work/check"
 tar -xzf "$work/$asset" -C "$work/check"
 [ -x "$work/check/deploy/install.sh" ] || die "Arhiva nu conține deploy/install.sh executabil."
+[ -f "$work/check/deploy/compose.coolify.yml" ] || die "Arhiva nu conține deploy/compose.coolify.yml."
+[ -x "$work/check/deploy/coolify-compose.sh" ] || die "Arhiva nu conține deploy/coolify-compose.sh executabil."
 node scripts/release/scan-terms.mjs "$work/check" >"$work/scan.log" 2>&1 || {
   cat "$work/scan.log" >&2
   die "Arhiva a găsit termeni interziși sau scanarea a eșuat. Nu public nimic."

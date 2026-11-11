@@ -9,6 +9,7 @@ import StepAlert from './StepAlert';
 import type { StepProps } from './stepTypes';
 import { useProxyManaged } from './ProxyManagedContext';
 import { useStepRunner } from './useStepRunner';
+import { RecoveryKitPasswordDialog } from '@/components/settings/RecoveryKitCard';
 
 const SERVER_NOTE = 'După ce termini configurarea, acestea nu se mai pot face din aplicație: le face cel care administrează serverul.';
 
@@ -16,6 +17,7 @@ const SERVER_NOTE = 'După ce termini configurarea, acestea nu se mai pot face d
 export default function FinishStep({ steps, onNavigate, preview }: StepProps) {
   const { busy, error, setError, run } = useStepRunner('documents', onNavigate);
   const [done, setDone] = useState(false);
+  const [kit, setKit] = useState<'offered' | 'asking' | 'saved' | 'later'>('offered');
   const proxyManaged = useProxyManaged();
   const { settings, server } = splitSkipped(steps, proxyManaged);
 
@@ -50,6 +52,23 @@ export default function FinishStep({ steps, onNavigate, preview }: StepProps) {
       <SetupShell step="documents" steps={steps} preview={preview} closing heading="Gata, aplicația este pregătită" onContinue={() => undefined} hideContinue>
         <div className="space-y-5 text-lg text-stone-700">
           <p>Configurarea s-a încheiat. Poți începe să folosești aplicația.</p>
+          {kit !== 'later' && (
+            <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-5">
+              <h2 className="text-xl font-semibold text-stone-900">Kitul de recuperare</h2>
+              {kit === 'saved' ? (
+                <p role="status" className="font-semibold text-green-800">Kitul a fost descărcat. Păstrează-l într-un manager de parole și tipărit pe hârtie, nu pe server.</p>
+              ) : (
+                <>
+                  <p>Un fișier cu cheile secrete ale aplicației. Fără el, copiile de siguranță nu pot fi folosite dacă serverul se pierde. Păstrează-l într-un manager de parole și tipărit pe hârtie, nu pe server. Îl poți descărca oricând și din Setări.</p>
+                  <div className="flex flex-wrap gap-3">
+                    <button type="button" onClick={() => setKit('asking')} className={actionButtonClass}>Descarcă kitul de recuperare</button>
+                    <button type="button" onClick={() => setKit('later')} className={linkButtonClass}>Mai târziu</button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+          {kit === 'asking' && <RecoveryKitPasswordDialog onClose={() => setKit('offered')} onDownloaded={() => setKit('saved')} />}
           {leftOut}
           <div className="flex flex-wrap gap-3">
             <a href="/dashboard" className={actionButtonClass}>Intră în aplicație</a>

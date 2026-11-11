@@ -281,6 +281,14 @@ test('the images carry the version and, for a GitHub origin, the source reposito
   }
 }));
 
+test('both images are built with the version as APP_VERSION', () => sandbox(t => {
+  const r = t.run(['1.2.3']);
+  assert.equal(r.status, 0, r.stderr);
+  const builds = t.dockerLog().split('\n').filter(l => l.startsWith('build '));
+  assert.equal(builds.length, 2);
+  for (const b of builds) assert.match(b, /--build-arg APP_VERSION=1\.2\.3( |$)/);
+}));
+
 test('without a GitHub origin there is no source label', () => sandbox(t => {
   const r = t.run(['1.2.3']);
   assert.equal(r.status, 0, r.stderr);

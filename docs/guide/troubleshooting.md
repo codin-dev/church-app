@@ -1,6 +1,6 @@
 # When something goes wrong
 
-A guide for the developer who administers the server. The commands are run from `/opt/church-app/deploy`, with `sudo`. They use `-p church-app`, the Compose project name; the guide assumes a single installation per server. The messages between quotation marks are the ones the scripts print (in Romanian, with an English explanation next to them). See also [Update and rollback](update-rollback.md) and [Backups and restore](backup-restore.md).
+A guide for the developer who administers the server. The commands are run from `/opt/church-app/deploy`, with `sudo`. They use `-p church-app`, the Compose project name; the guide assumes a single installation per server. The messages between quotation marks are the ones the scripts print (in Romanian, with an English explanation next to them). See also [Update and rollback](update-rollback.md) and [Backups and restore](backup-restore.md). On Coolify none of this applies: see [deploy/COOLIFY.md](../../deploy/COOLIFY.md), section 7.
 
 ## First: what is running and what the log says
 

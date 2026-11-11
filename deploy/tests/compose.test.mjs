@@ -110,3 +110,13 @@ test('caddy is pinned to a minor version, and the backend runs in production mod
 test('the Caddyfile serves only h1 and h2', () => {
   assert.match(readFileSync(join(deployDir, 'Caddyfile'), 'utf8'), /servers \{\s*protocols h1 h2\s*\}/);
 });
+
+test('every compose file uses postgres:17-alpine', () => {
+  const repoRoot = join(deployDir, '..');
+  for (const file of ['deploy/compose.yml', 'deploy/compose.coolify.yml', 'docker-compose.yml', 'docker-compose.prod.yml']) {
+    const text = readFileSync(join(repoRoot, file), 'utf8');
+    assert.ok(text.includes('postgres:17-alpine'), `${file} must use postgres:17-alpine`);
+    assert.ok(!text.includes('postgres:15'), `${file} must not mention postgres:15`);
+  }
+  assert.ok(readFileSync(join(repoRoot, 'backend/Dockerfile'), 'utf8').includes('FROM postgres:17-alpine AS pgtools'));
+});

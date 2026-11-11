@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { deployDir, withSandbox } from './restore-kit.mjs';
@@ -347,4 +347,33 @@ test('the restore-space check measures the work folder inside the install folder
   assert.ok(result.out.includes(join(box.deploy, '.work')), result.out);
   // the sandbox itself lives under /tmp on Linux: only a mention outside it would be the system temp folder
   assert.doesNotMatch(result.out.split(box.root).join(''), /\/tmp/);
+}));
+
+// ---- final review: Postgres major guard ----
+
+const withCompose = box => copyFileSync(join(deployDir, 'compose.yml'), join(box.deploy, 'compose.yml'));
+
+test('a database made by Postgres 15 with a compose file on 17 is refused before anything stops', () => withSandbox(async box => {
+  registryMode(box);
+  withCompose(box);
+  const before = box.envText();
+  const result = await update(box, [], { FAKE_PG_VERSION: '15' });
+  assert.equal(result.status, 1, result.out);
+  assert.match(result.out, /PostgreSQL 17/);
+  assert.match(result.out, /PostgreSQL 15/);
+  assert.match(result.out, /Nu am schimbat nimic/);
+  assert.match(result.out, /docs\/guide\/backup-restore\.md/);
+  assert.equal(stopped(box), false);
+  assert.doesNotMatch(box.dockerLog(), /pull |up -d|backup-run/);
+  assert.equal(box.envText(), before);
+  assert.equal(existsSync(stateFile(box)), false);
+}));
+
+test('a database made by Postgres 17 with a compose file on 17 updates', () => withSandbox(async box => {
+  registryMode(box);
+  withCompose(box);
+  const result = await update(box, [], { FAKE_PG_VERSION: '17' });
+  assert.equal(result.status, 0, result.out);
+  assert.match(box.dockerLog(), /exec -T postgres cat \/var\/lib\/postgresql\/data\/PG_VERSION/);
+  assert.equal(version(box), '1.3.0');
 }));

@@ -3,7 +3,22 @@
 Every published version has a section titled `## [X.Y.Z] - date` with at least one line.
 `scripts/release/release.sh` refuses a version without one.
 
-Published images are linux/amd64 only. Servers with another architecture (arm64) install and update with `--from-source`.
+Published images are linux/amd64, and linux/arm64 where the separate Arm release has been run for that version. A server whose version has no arm64 image installs and updates with `--from-source`.
+
+## [0.2.0] - 2026-11-11
+
+Coolify is now the main way to install the app ([deploy/COOLIFY.md](deploy/COOLIFY.md)).
+
+- Coolify: one command prepares an empty server (`deploy/coolify-bootstrap.sh`: Coolify, its account, access to the images, the firewall) and prints one file to paste into Coolify. Coolify makes every secret key by itself; there are no variables to type on a new install.
+- Recovery kit: the administrator downloads, from the last step of the setup wizard or from Settings, a file with every secret key the backups need on a new server. The app reminds you until it is downloaded.
+- While no administrator account exists, every start of the backend prints a new setup code.
+- The backend makes and keeps its own keys for push notifications.
+- Settings shows the app's version.
+- The backend refuses to start with a malformed e-mail encryption key, and keeps working when Coolify strips the `/api/v1` prefix (the log says how to fix it).
+- The frontend no longer sees the backend's secret keys on Coolify.
+- Moving an install made with the previous version of the app: [docs/guide/migrate-existing.md](docs/guide/migrate-existing.md).
+- arm64 images: a second workflow, Release (ARM arm64), adds arm64 to an already published version, so `X.Y.Z` is one multi-arch image. The existing release workflow is now named Release (Intel/AMD amd64).
+- Postgres 17. `update` refuses, before it stops anything, an install whose database was made by Postgres 15; such an install is reinstalled or restored from a backup into a new install.
 
 ## [0.1.1] - 2026-11-06
 
