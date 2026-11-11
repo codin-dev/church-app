@@ -1,7 +1,7 @@
 # A PR to dev that changes the app (backend/, frontend/, deploy/, tests aside) must add a line under
 # `## [Unreleased]` in CHANGELOG.md. The `no-changelog` label skips the check; Dependabot PRs are skipped too.
-# Release (prepare) later turns Unreleased into the version, so nobody writes the changelog at release time.
-name: Changelog
+# Release 1: prepare (dev) later turns Unreleased into the version, so nobody writes the changelog at release time.
+name: Changelog check (PRs, automatic)
 
 on:
   pull_request:

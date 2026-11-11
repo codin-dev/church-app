@@ -1,10 +1,10 @@
-# Step one of a release, with one button (Actions → Release (prepare) → Run workflow, branch dev, then type X.Y.Z).
+# Step one of a release, with one button (Actions → Release 1: prepare (dev) → Run workflow, branch dev, then type X.Y.Z).
 # It turns `## [Unreleased]` in CHANGELOG.md into `## [X.Y.Z] - today`, commits that to dev and opens the
-# PR from dev to main (merge it with a merge commit). Then run Release (Intel/AMD amd64) on main, then Release (ARM arm64).
+# PR from dev to main (merge it with a merge commit). Then run Release 2: Intel/AMD (amd64) on main, then Release 3: ARM (arm64).
 # A PR opened with the workflow's own token does not start the PR checks; release.sh runs every test again anyway.
 # Opening the PR needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests";
 # without it the step only warns and prints the address where the PR can be opened by hand.
-name: Release (prepare)
+name: "Release 1: prepare (dev)"
 
 on:
   workflow_dispatch:
@@ -55,7 +55,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          body="Release $VERSION. Merge with a merge commit (not squash), then run Actions → Release (Intel/AMD amd64) on main with $VERSION, then Release (ARM arm64)."
+          body="Release $VERSION. Merge with a merge commit (not squash), then run Actions → Release 2: Intel/AMD (amd64) on main with $VERSION, then Release 3: ARM (arm64)."
           if ! gh pr create --repo "$REPO" --base main --head dev --title "Release $VERSION" --body "$body"; then
             echo "::warning::The PR could not be opened (it may exist already, or Actions may not be allowed to open PRs). Open it by hand: https://github.com/$REPO/compare/main...dev"
           fi
