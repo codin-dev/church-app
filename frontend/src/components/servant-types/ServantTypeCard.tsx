@@ -7,11 +7,11 @@ import { ServantType, ServantTypeInput } from '@/lib/api/servantTypes';
 import { useLeaderWords } from '@/hooks/useLeaderWords';
 import { withMain, type LeaderWords } from '@/lib/leaderWords';
 
-/** The three checkboxes, with a sentence the admin can understand without knowing the code. */
+/** The checkboxes, with a sentence the admin can understand without knowing the code. */
 const capabilities = (leader: LeaderWords, roleName: string | null): Array<{ key: 'leadsChurch' | 'signsDocuments' | 'requiresMale'; label: string; help: string }> => [
   { key: 'leadsChurch', label: 'Conduce biserica', help: `Rolul ${roleName ?? 'de conducător'} include citirea tuturor scrisorilor confidențiale. Activarea online a unui cont nu dă niciodată acest rol; îl dă un administrator din Utilizatori. Un cont creat din fișa membrului îl primește la prima schimbare a parolei, dacă cel care l-a creat poate gestiona conducătorii. O invitație îl dă doar dacă bifezi asta. Bifa de aici nu schimbă conturile deja existente, iar doar un utilizator cu rolul ${roleName ?? 'de conducător'} o poate schimba.` },
   { key: 'signsDocuments', label: 'Semnează documente', help: `Poate fi ales ca ${withMain(leader.lower)}, al cărui nume apare pe documentele tipărite.` },
-  { key: 'requiresMale', label: 'Doar bărbați', help: 'Doar membrii de gen masculin pot avea acest tip.' },
+  { key: 'requiresMale', label: 'Doar pentru frați', help: 'Lasă nebifat dacă și surorile pot avea acest rol, de exemplu învățător la școala duminicală sau dirijor de cor.' },
 ];
 
 export const NEW_SERVANT_TYPE: ServantTypeInput = {
@@ -29,6 +29,8 @@ interface ServantTypeCardProps {
   canManageLeaders: boolean;
   /** The Pastor role's own name; null when unknown */
   roleName?: string | null;
+  /** Show the «Doar pentru frați» checkbox. The setup wizard hides it: asking about it there felt out of place */
+  showRequiresMale?: boolean;
   /** Message of the last failed save of this card */
   error?: string;
   onSave: (input: ServantTypeInput) => Promise<void>;
@@ -36,8 +38,8 @@ interface ServantTypeCardProps {
   onCancel?: () => void;
 }
 
-/** One servant type: name, order and the three capabilities, saved with its own button. */
-export default function ServantTypeCard({ type, canManageLeaders, roleName = null, error, onSave, onDelete, onCancel }: ServantTypeCardProps) {
+/** One servant type: name, order and its capabilities, saved with its own button. */
+export default function ServantTypeCard({ type, canManageLeaders, roleName = null, showRequiresMale = true, error, onSave, onDelete, onCancel }: ServantTypeCardProps) {
   const leader = useLeaderWords();
   const [draft, setDraft] = useState<ServantTypeInput>(type ? inputOf(type) : NEW_SERVANT_TYPE);
   const [saving, setSaving] = useState(false);
@@ -71,7 +73,7 @@ export default function ServantTypeCard({ type, canManageLeaders, roleName = nul
       </div>
 
       <ul className="mt-4 space-y-3">
-        {capabilities(leader, roleName).map(({ key, label, help }) => (
+        {capabilities(leader, roleName).filter(({ key }) => showRequiresMale || key !== 'requiresMale').map(({ key, label, help }) => (
           <li key={key}>
             <label className="flex min-h-12 cursor-pointer items-start gap-3">
               <input

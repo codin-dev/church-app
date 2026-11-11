@@ -34,7 +34,7 @@ export default function ServantTypesEditor({ types, canManageLeaders, roleName, 
       <p className="mb-4 text-base text-stone-600">Poți redenumi un tip sau schimba ce îngăduie. Fiecare tip se salvează cu butonul lui.</p>
       <div className="space-y-4">
         {types.map(type => (
-          <ServantTypeCard key={type.id} type={type} canManageLeaders={canManageLeaders} roleName={roleName} error={errors[type.id]} onSave={input => save(type, input)} />
+          <ServantTypeCard key={type.id} type={type} canManageLeaders={canManageLeaders} roleName={roleName} showRequiresMale={false} error={errors[type.id]} onSave={input => save(type, input)} />
         ))}
       </div>
     </details>

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EMAIL_TAKEN_MESSAGE, setupRedirect, codeFromSearch, SETUP_STEPS, canFinish, canSkip, skippedSteps, splitSkipped, classifyAdminFailure, nextStep, normalizeSetupCode, visibleSteps, settleStep, moveStep } from './setup.ts';
 import { DEFAULT_ACCENT_COLOR, DEFAULT_PRIMARY_COLOR } from './theme.ts';
-import { NEUTRAL_ACCENT, NEUTRAL_PRIMARY, friendlyError, looksLikeEmail, previewFromSettings, canApplyDomain, domainMessage, leaderProblem, previewValues, primaryColorWarning, cleanDomain, formatSize, classifyDomainApply, todayIso, leaderAddedText } from './setupSteps.ts';
+import { NEUTRAL_ACCENT, NEUTRAL_PRIMARY, friendlyError, looksLikeEmail, previewFromSettings, canApplyDomain, domainMessage, leaderGender, leaderProblem, previewValues, primaryColorWarning, cleanDomain, formatSize, classifyDomainApply, todayIso, leaderAddedText } from './setupSteps.ts';
 
 test('nextStep skips done and skipped steps', () => {
   assert.equal(nextStep({}), 'admin');
@@ -95,7 +95,11 @@ test('cleanDomain keeps just the host; the apply failures keep the backend messa
 test('leaderProblem checks the form before sending', () => {
   const ok = { firstName: 'Ion', lastName: 'Pop', gender: 'M', birthDate: '1980-05-01' } as const;
   assert.equal(leaderProblem(ok, '2026-10-31', true), '');
-  assert.notEqual(leaderProblem({ ...ok, gender: 'F' }, '2026-10-31', true), '');
+  // a men-only position implies the gender: the form does not ask it
+  assert.equal(leaderProblem({ ...ok, gender: '' }, '2026-10-31', true), '');
+  assert.equal(leaderGender({ ...ok, gender: '' }, true), 'M');
+  assert.notEqual(leaderProblem({ ...ok, gender: '' }, '2026-10-31', false), '');
+  assert.equal(leaderGender({ ...ok, gender: 'F' }, false), 'F');
   assert.notEqual(leaderProblem({ ...ok, birthDate: '2027-01-01' }, '2026-10-31', false), '');
   assert.notEqual(leaderProblem({ ...ok, firstName: ' ' }, '2026-10-31', false), '');
   assert.equal(todayIso(new Date(2026, 0, 5)), '2026-01-05');

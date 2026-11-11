@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { setupAdminApi } from '@/lib/setupAdminApi';
-import { leaderAddedText, leaderProblem, todayIso, type LeaderFields } from '@/lib/setupSteps';
+import { leaderAddedText, leaderGender, leaderProblem, todayIso, type LeaderFields } from '@/lib/setupSteps';
 import type { ServantType } from '@/lib/api/servantTypes';
 import { actionButtonClass, labelClass, TextField } from './Field';
 import StepAlert from './StepAlert';
@@ -45,7 +45,7 @@ export default function LeaderForm({ leading, roleName, onAdded, onDirty }: Lead
     setError('');
     try {
       const result = await setupAdminApi.createLeader({
-        firstName: fields.firstName.trim(), lastName: fields.lastName.trim(), gender: fields.gender as 'M' | 'F', birthDate: fields.birthDate, isAdmin,
+        firstName: fields.firstName.trim(), lastName: fields.lastName.trim(), gender: leaderGender(fields, leading.requiresMale) as 'M' | 'F', birthDate: fields.birthDate, isAdmin,
       });
       if (result.ok) {
         onDirty(false);
@@ -67,18 +67,19 @@ export default function LeaderForm({ leading, roleName, onAdded, onDirty }: Lead
       <StepAlert message={error} />
       <TextField id="leader-first-name" label="Prenumele" value={fields.firstName} onChange={value => set({ firstName: value })} maxLength={255} autoComplete="off" />
       <TextField id="leader-last-name" label="Numele" value={fields.lastName} onChange={value => set({ lastName: value })} maxLength={255} autoComplete="off" />
-      <fieldset>
-        <legend className={labelClass}>Este</legend>
-        <div className="flex flex-wrap gap-3">
-          {([['M', 'Bărbat'], ['F', 'Femeie']] as const).map(([value, text]) => (
-            <div key={value} className="flex min-h-12 items-center gap-3 rounded-xl border border-stone-300 px-4 text-lg">
-              <input id={`leader-gender-${value}`} type="radio" name="leader-gender" checked={fields.gender === value} onChange={() => set({ gender: value })} className="h-6 w-6 accent-brand" />
-              <label htmlFor={`leader-gender-${value}`} className="cursor-pointer">{text}</label>
-            </div>
-          ))}
-        </div>
-        {leading.requiresMale && <p className="mt-2 text-base text-stone-600">Poziția de {title.toLowerCase()} este rezervată bărbaților.</p>}
-      </fieldset>
+      {!leading.requiresMale && (
+        <fieldset>
+          <legend className={labelClass}>Este</legend>
+          <div className="flex flex-wrap gap-3">
+            {([['M', 'Bărbat'], ['F', 'Femeie']] as const).map(([value, text]) => (
+              <div key={value} className="flex min-h-12 items-center gap-3 rounded-xl border border-stone-300 px-4 text-lg">
+                <input id={`leader-gender-${value}`} type="radio" name="leader-gender" checked={fields.gender === value} onChange={() => set({ gender: value })} className="h-6 w-6 accent-brand" />
+                <label htmlFor={`leader-gender-${value}`} className="cursor-pointer">{text}</label>
+              </div>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <TextField id="leader-birth-date" label="Data nașterii" type="date" value={fields.birthDate} onChange={value => set({ birthDate: value })} max={todayIso()} />
       <div className="flex min-h-12 items-start gap-3">
         <input id="leader-is-admin" type="checkbox" checked={isAdmin} onChange={event => { setIsAdmin(event.target.checked); onDirty(true); }} aria-describedby="leader-is-admin-text" className="mt-1 h-6 w-6 shrink-0 accent-brand" />
