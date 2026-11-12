@@ -16,6 +16,7 @@ import { UserRepository } from '../repositories/UserRepository';
 import { AuthService } from './AuthService';
 import { invalidateAccess } from '../access/accessCache';
 import { MemberLeaderGuard } from './MemberLeaderGuard';
+import { blockAccountsOfMember, reactivateAccountsOfMember } from './memberStatusAccounts';
 import type { ServantActor } from './ServantLeadership';
 
 const logger = new Logger('MemberService');
@@ -405,25 +406,14 @@ export class MemberService {
       throw new ValidationError('Status invalid');
     }
 
-    const blockedAccounts: number[] = [];
-    const reactivatedAccounts: number[] = [];
+    let blockedAccounts: number[] = [];
+    let reactivatedAccounts: number[] = [];
 
     const result = await withAuditActor({ userId, source }, async client => {
-      // Block user account if changing to non-active status
+      // Block the member's accounts when they are no longer active (with the guards in memberStatusAccounts)
       if (status !== 'active') {
-        const blocked = await client.query(
-          'UPDATE users SET is_active = false WHERE member_id = $1 AND is_active = true RETURNING id',
-          [memberId]
-        );
-
-        for (const account of blocked.rows) {
-          blockedAccounts.push(account.id);
-          await this.accessAudit.insert(client, {
-            actorUserId: userId, action: 'user_deactivated', targetUserId: account.id,
-            details: { memberStatus: status },
-          });
-          logger.info('User account blocked for non-active member', { accountUserId: account.id, memberId, status });
-        }
+        blockedAccounts = await blockAccountsOfMember(client, this.accessAudit, memberId, userId, status);
+        if (blockedAccounts.length) logger.info('User accounts blocked for non-active member', { blockedAccounts, memberId, status });
       }
 
       // Update member status using repository
@@ -439,20 +429,10 @@ export class MemberService {
         client
       );
 
+      // Only the accounts that a member status change blocked come back
       if (status === 'active' && member.member_status !== 'active') {
-        const reactivated = await client.query(
-          'UPDATE users SET is_active = true WHERE member_id = $1 AND is_active = false RETURNING id',
-          [memberId]
-        );
-
-        for (const account of reactivated.rows) {
-          reactivatedAccounts.push(account.id);
-          await this.accessAudit.insert(client, {
-            actorUserId: userId, action: 'user_reactivated', targetUserId: account.id,
-            details: { memberStatus: status },
-          });
-          logger.info('User account reactivated for active member', { accountUserId: account.id, memberId });
-        }
+        reactivatedAccounts = await reactivateAccountsOfMember(client, this.accessAudit, memberId, userId, status);
+        if (reactivatedAccounts.length) logger.info('User accounts reactivated for active member', { reactivatedAccounts, memberId });
       }
 
       logger.info('Member status updated', { memberId, status, reason, userId });

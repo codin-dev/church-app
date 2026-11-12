@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { diagnosticsApi, DuplicateMemberGroup } from '@/lib/api/diagnostics';
+import { useAuth } from '@/contexts/AuthContext';
 import { CircleCheck, RefreshCw, TriangleAlert, User } from 'lucide-react';
 
 export default function DuplicateMembers() {
@@ -10,6 +11,9 @@ export default function DuplicateMembers() {
   const [hasRun, setHasRun] = useState(false);
   const [duplicates, setDuplicates] = useState<DuplicateMemberGroup[]>([]);
   const [mergingGroupId, setMergingGroupId] = useState<string | null>(null);
+  // Only an administrator may merge (the server refuses anyone else); others still see the duplicates
+  const { hasRole } = useAuth();
+  const canMerge = hasRole('admin');
 
   const loadDuplicates = async () => {
     setLoading(true);
@@ -43,7 +47,8 @@ export default function DuplicateMembers() {
       setDuplicates(prev => prev.filter(g => g.duplicateId !== groupId));
     } catch (error) {
       console.error('Failed to merge members:', error);
-      alert('Eroare la unirea membrilor');
+      // The server says why a merge is refused (not a duplicate, the church leader, an account to move)
+      alert(error instanceof Error && error.message ? error.message : 'Eroare la unirea membrilor');
     } finally {
       setMergingGroupId(null);
     }
@@ -169,7 +174,7 @@ export default function DuplicateMembers() {
                   </div>
                 </div>
 
-                <button
+                {canMerge && <button
                   onClick={() => {
                     const otherMember = group.members.find(m => m.id !== member.id);
                     if (otherMember) {
@@ -180,7 +185,7 @@ export default function DuplicateMembers() {
                   className="mt-4 w-full bg-green-600 text-white py-2 rounded-lg font-semibold hover:bg-green-700 disabled:bg-slate-300 disabled:cursor-not-allowed"
                 >
                   {mergingGroupId === group.duplicateId ? 'Se unește...' : 'Păstrează acest membru'}
-                </button>
+                </button>}
               </div>
             ))}
           </div>
