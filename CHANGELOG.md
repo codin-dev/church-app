@@ -9,6 +9,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 ## [Unreleased]
 
 - Security: the old public `POST /api/v1/auth/register` endpoint is gone. It let anyone create an account tied to any member and read that member's details. Members get an account through „Revendică contul” (verified phone or email) or from an administrator, as before; nothing changes for them.
+- Security: the members list, the songs list and editing an inventory item no longer let a signed-in user run their own database queries. Password reset and invitation links are now stored only as a hash; links already sent keep working after the update.
 - The Coolify guide names the buttons Coolify v4.7.5 really shows: an update is „Pull latest and restart” (there is no „Redeploy”), a variable is changed in its own window with „Update Variable”, and „Back Up Now” is in the window that opens from the backup's row.
 
 ## [0.2.2] - 2026-11-11

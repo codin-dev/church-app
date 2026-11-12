@@ -2,6 +2,7 @@ import { Pool, PoolClient } from 'pg';
 import { pool } from '../config/database';
 import { Member, MemberStatus } from '../types';
 import { buildDiacriticRegex } from '../utils/stringUtils';
+import { sortColumn, sortDirection } from '../utils/sqlSort';
 
 export interface MemberFilters {
   search?: string;
@@ -23,6 +24,12 @@ export interface PaginationParams {
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
 }
+
+/** What the members list may be sorted by (the members page and the reports) */
+const MEMBER_SORT_COLUMNS: Record<string, string> = {
+  full_name: 'full_name', phone_number: 'phone_number', email: 'email', is_registered_member: 'is_registered_member',
+  birth_date: 'birth_date', member_since: 'member_since', created_at: 'created_at',
+};
 
 /** Writes require the caller's transaction (see withAuditActor) so the audit trigger knows who is acting. */
 type Db = Pool | PoolClient;
@@ -193,8 +200,8 @@ export class MemberRepository {
     );
     const total = parseInt(countResult.rows[0].total);
 
-    const sortBy = pagination.sortBy || 'full_name';
-    const sortOrder = pagination.sortOrder || 'ASC';
+    const sortBy = sortColumn(pagination.sortBy, MEMBER_SORT_COLUMNS, 'full_name');
+    const sortOrder = sortDirection(pagination.sortOrder, 'ASC');
     const offset = (pagination.page - 1) * pagination.limit;
 
     const result = await pool.query(

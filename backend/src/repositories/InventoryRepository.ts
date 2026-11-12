@@ -83,6 +83,12 @@ export interface UpdateInventoryItemData {
   updated_by: number;
 }
 
+/** The columns an update may change; the order is the order of the SET clause */
+const UPDATABLE_COLUMNS = [
+  'name', 'category', 'purchase_price', 'estimated_value', 'purchase_date', 'condition', 'status',
+  'location', 'description', 'notes', 'image_path', 'document_path',
+] as const satisfies ReadonlyArray<Exclude<keyof UpdateInventoryItemData, 'updated_by'>>;
+
 export interface InventoryStatusHistory {
   id: number;
   inventory_item_id: number;
@@ -268,14 +274,15 @@ export class InventoryRepository {
     const values: any[] = [];
     let paramIndex = 1;
 
-    // Build dynamic update query
-    Object.entries(data).forEach(([key, value]) => {
-      if (value !== undefined && key !== 'updated_by') {
-        fields.push(`${key} = $${paramIndex}`);
+    // Only known columns: the keys of `data` come from the request body
+    for (const column of UPDATABLE_COLUMNS) {
+      const value = data[column];
+      if (value !== undefined) {
+        fields.push(`${column} = $${paramIndex}`);
         values.push(value);
         paramIndex++;
       }
-    });
+    }
 
     fields.push(`updated_by = $${paramIndex}`);
     values.push(data.updated_by);

@@ -64,7 +64,7 @@ router.post(
 router.post(
   '/reset-password',
   validate([
-    body('token').notEmpty().withMessage('Token lipsă'),
+    body('token').isString().notEmpty().withMessage('Token lipsă'),
     body('newPassword')
       .isLength({ min: 8 })
       .withMessage('Parola trebuie să aibă minim 8 caractere')
