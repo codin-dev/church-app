@@ -28,8 +28,8 @@ These rules bind every coding agent (Claude Code, Codex, others) and every human
   Frontend: Next.js App Router, Tailwind CSS.
 - Migrations live in `backend/migrations/`, numbered sequentially. A new table needs a seeder in
   `backend/seeds/` or an `INTENTIONALLY_EMPTY` reason.
-- Tests: `cd backend && REQUIRE_PG=1 npm test`, `node --test deploy/tests/*.test.mjs scripts/release/*.test.mjs`,
-  `npx tsc --noEmit` in `backend/` and `frontend/`.
+- Tests: `cd backend && REQUIRE_PG=1 npm test`, `cd frontend && npm test`,
+  `node --test deploy/tests/*.test.mjs scripts/release/*.test.mjs`, `npx tsc --noEmit` in `backend/` and `frontend/`.
 
 ## Branches and releases
 
