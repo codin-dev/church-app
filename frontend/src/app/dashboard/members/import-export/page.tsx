@@ -5,12 +5,15 @@ import { useRouter } from 'next/navigation';
 import styles from './import-export.module.css';
 import { Download, FolderOpen, Search, Upload } from 'lucide-react';
 import { API_BASE } from '@/lib/apiBase';
+import { useAuth } from '@/contexts/AuthContext';
 
 type TabType = 'template' | 'export' | 'import';
 
 export default function MemberImportExportPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>('template');
+  // The full member export needs export_data (the server refuses it otherwise)
+  const canExport = useAuth().hasPermission('export_data');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [filters, setFilters] = useState({
@@ -321,12 +324,12 @@ export default function MemberImportExportPage() {
         >
           <Download className="inline h-4 w-4 -mt-0.5 mr-1.5" aria-hidden="true" />Descarcă Template
         </button>
-        <button
+        {canExport && <button
           className={`${styles.tab} ${activeTab === 'export' ? styles.tabActive : ''}`}
           onClick={() => setActiveTab('export')}
         >
           <Upload className="inline h-4 w-4 -mt-0.5 mr-1.5" aria-hidden="true" />Export Membri
-        </button>
+        </button>}
         <button
           className={`${styles.tab} ${activeTab === 'import' ? styles.tabActive : ''}`}
           onClick={() => setActiveTab('import')}

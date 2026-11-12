@@ -342,6 +342,23 @@ export class MemberRepository {
     );
   }
 
+  /**
+   * A family as a member sees it (GET /families/my-family): who is in it and how to reach them, never the
+   * church's own notes on a member (notes, reasons for leaving, transfer details)
+   */
+  async findFamilyForRelative(familyId: number): Promise<Partial<Member>[]> {
+    const result = await pool.query(
+      `SELECT DISTINCT m.id, m.first_name, m.last_name, m.full_name, m.birth_date, m.gender, m.email,
+              m.phone_number, m.is_registered_member, m.member_status
+       FROM members m
+       INNER JOIN family_relationships fr ON m.id = fr.member_id
+       WHERE fr.family_id = $1 AND m.deleted = false
+       ORDER BY m.birth_date ASC`,
+      [familyId]
+    );
+    return result.rows;
+  }
+
   async findByFamilyId(familyId: number): Promise<Member[]> {
     const result = await pool.query(
       `SELECT DISTINCT m.* FROM members m

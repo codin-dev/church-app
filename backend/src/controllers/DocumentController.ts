@@ -2,7 +2,7 @@ import { Response } from 'express';
 import { DocumentService } from '../services/DocumentService';
 import { asyncHandler } from '../middleware/errorHandler';
 import { AuthenticatedRequest } from '../types';
-import { ValidationError } from '../utils/errors';
+import { ForbiddenError, ValidationError } from '../utils/errors';
 import { DocumentCategory } from '../types';
 import { hasPermission } from '../access/checks';
 
@@ -53,6 +53,7 @@ export class DocumentController {
     async (req: AuthenticatedRequest, res: Response) => {
       const { memberId } = req.params;
       const { category } = req.query;
+      await this.assertMayRead(req, parseInt(memberId));
 
       let documents;
 
@@ -79,6 +80,13 @@ export class DocumentController {
       });
     }
   );
+
+  /** A member's documents (even their names and categories) are for that member and for manage_documents only, as the download */
+  private async assertMayRead(req: AuthenticatedRequest, memberId: number): Promise<void> {
+    if (hasPermission(req.user!, 'manage_documents')) return;
+    if (await this.documentService.isDocumentOwner(memberId, req.user!.id)) return;
+    throw new ForbiddenError('Nu aveți permisiunea de a vedea documentele acestui membru');
+  }
 
   getMyDocuments = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {
@@ -121,6 +129,7 @@ export class DocumentController {
       const { id } = req.params;
 
       const document = await this.documentService.getDocument(parseInt(id));
+      await this.assertMayRead(req, document.member_id);
       const documentUrl = await this.documentService.getDocumentUrl(document);
 
       res.json({
