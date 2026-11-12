@@ -32,28 +32,6 @@ export class AuthController {
     });
   });
 
-  register = asyncHandler(async (req: Request, res: Response) => {
-    const { email, password, memberId, gdprConsent } = req.body;
-
-    // Get client IP address (supports proxy)
-    const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0].trim() ||
-                      req.socket.remoteAddress ||
-                      'unknown';
-
-    const consentData = gdprConsent ? {
-      ...gdprConsent,
-      ipAddress,
-    } : undefined;
-
-    const result = await this.authService.register(email, password, memberId, consentData);
-
-    res.status(201).json({
-      success: true,
-      message: 'Cont creat cu succes',
-      data: result,
-    });
-  });
-
   refreshToken = asyncHandler(async (req: Request, res: Response) => {
     const { refreshToken } = req.body;
 
