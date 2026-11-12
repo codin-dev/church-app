@@ -5,7 +5,7 @@ import { AppError } from '../utils/errors';
 export const SETUP_REQUIRED_MESSAGE = 'Aplicația nu a fost configurată încă.';
 
 // What stays reachable while setup is incomplete. Everything else answers 503, so a route added later is
-// closed by default. Under /auth only these exact paths: /auth/register and the account claim stay refused.
+// closed by default. Under /auth only these exact paths; the account claim stays refused.
 // /legal: only the two public texts, which the documents step of the wizard links to
 const OPEN_EXACT = ['/auth/login', '/auth/refresh', '/auth/me', '/legal/privacy-policy', '/legal/terms-of-service'];
 const OPEN_PREFIXES = ['/setup', '/settings', '/public/church', '/servant-types'];

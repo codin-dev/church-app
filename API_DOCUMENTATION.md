@@ -37,18 +37,6 @@ Login to the system.
 }
 ```
 
-### POST /auth/register
-Register a new user account.
-
-**Body:**
-```json
-{
-  "email": "user@example.com",
-  "password": "SecurePassword123",
-  "memberId": 5
-}
-```
-
 ### POST /auth/refresh
 Refresh access token.
 

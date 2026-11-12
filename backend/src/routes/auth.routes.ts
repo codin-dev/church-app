@@ -32,18 +32,6 @@ router.post(
 );
 
 router.post(
-  '/register',
-  validate([
-    body('email').isEmail().withMessage('Email invalid'),
-    body('password')
-      .isLength({ min: 8 })
-      .withMessage('Parola trebuie să aibă minim 8 caractere'),
-    body('memberId').optional().isInt().withMessage('ID membru invalid'),
-  ]),
-  authController.register
-);
-
-router.post(
   '/refresh',
   validate([
     body('refreshToken').notEmpty().withMessage('Token de refresh lipsă'),
