@@ -1,6 +1,13 @@
 import { Pool, PoolClient } from 'pg';
 import { pool } from '../config/database';
 import { buildDiacriticRegex } from '../utils/stringUtils';
+import { sortColumn, sortDirection as pickDirection } from '../utils/sqlSort';
+
+/** What the songs list may be sorted by */
+const SONG_SORT_COLUMNS: Record<string, string> = {
+  title: 's.title', number: 's.number', author: 's.author', category_name: 'sc.name',
+  created_at: 's.created_at', updated_at: 's.updated_at',
+};
 
 export interface Song {
   id: number;
@@ -154,10 +161,8 @@ export class SongRepository {
     const total = parseInt(countResult.rows[0].count, 10);
 
     // Determine the correct column for sorting
-    let orderByColumn = `s.${sortField}`;
-    if (sortField === 'category_name') {
-      orderByColumn = 'sc.name';
-    }
+    const orderByColumn = sortColumn(sortField, SONG_SORT_COLUMNS, 's.created_at');
+    const orderDirection = pickDirection(sortDirection, 'DESC');
 
     // Get paginated results
     const query = `
@@ -170,7 +175,7 @@ export class SongRepository {
       LEFT JOIN users u ON s.created_by = u.id
       LEFT JOIN members m ON u.member_id = m.id
       ${whereClause}
-      ORDER BY ${orderByColumn} ${sortDirection}
+      ORDER BY ${orderByColumn} ${orderDirection}
       LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
     `;
     params.push(limit, offset);

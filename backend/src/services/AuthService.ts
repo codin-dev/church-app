@@ -12,6 +12,9 @@ import { AccessAuditRepository } from '../repositories/AccessAuditRepository';
 import { leaderRolePendingFor, roleNoteFor, setPasswordAndGrantPendingRole } from './TemporaryPassword';
 import type { ServantActor } from './ServantLeadership';
 
+/** password_reset_tokens.token holds this hash; the link in the email carries the token itself */
+const hashResetToken = (token: string): string => crypto.createHash('sha256').update(token).digest('hex');
+
 const logger = new Logger('AuthService');
 
 interface RefreshTokenMetadata {
@@ -441,11 +444,11 @@ export class AuthService {
     const resetToken = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + validForHours * 60 * 60 * 1000);
 
-    // Store token in database
+    // Only the hash is stored, so reading the database or a backup does not give a usable link
     await pool.query(
       `INSERT INTO password_reset_tokens (user_id, token, expires_at)
        VALUES ($1, $2, $3)`,
-      [user.id, resetToken, expiresAt]
+      [user.id, hashResetToken(resetToken), expiresAt]
     );
 
     // Get member name for personalized email
@@ -467,31 +470,7 @@ export class AuthService {
   }
 
   async resetPassword(token: string, newPassword: string): Promise<void> {
-    // Find valid token
-    const tokenResult = await pool.query(
-      `SELECT user_id, expires_at, used
-       FROM password_reset_tokens
-       WHERE token = $1`,
-      [token]
-    );
-
-    if (tokenResult.rows.length === 0) {
-      throw new ValidationError('Token invalid sau expirat');
-    }
-
-    const tokenData = tokenResult.rows[0];
-
-    // Check if token is expired
-    if (new Date() > new Date(tokenData.expires_at)) {
-      throw new ValidationError('Token-ul a expirat. Te rugăm să soliciți un nou link de resetare.');
-    }
-
-    // Check if token was already used
-    if (tokenData.used) {
-      throw new ValidationError('Token-ul a fost deja folosit. Te rugăm să soliciți un nou link de resetare.');
-    }
-
-    // Validate new password strength
+    // Validate new password strength before the token is spent
     if (newPassword.length < 8) {
       throw new ValidationError('Parola trebuie să aibă minim 8 caractere');
     }
@@ -502,17 +481,26 @@ export class AuthService {
       throw new ValidationError('Parola trebuie să conțină cel puțin o cifră');
     }
 
-    // Update password
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await setPasswordAndGrantPendingRole(tokenData.user_id, hashedPassword);
-
-    // Mark token as used
-    await pool.query(
+    // One conditional update spends the token, so two requests with the same link cannot both succeed
+    const spent = await pool.query(
       `UPDATE password_reset_tokens
        SET used = true, used_at = CURRENT_TIMESTAMP
-       WHERE token = $1`,
-      [token]
+       WHERE token = $1 AND used = false
+       RETURNING user_id, expires_at`,
+      [hashResetToken(token)]
     );
+
+    if (spent.rows.length === 0) {
+      throw new ValidationError('Token invalid sau expirat. Te rugăm să soliciți un nou link de resetare.');
+    }
+
+    const tokenData = spent.rows[0];
+    if (new Date() > new Date(tokenData.expires_at)) {
+      throw new ValidationError('Token-ul a expirat. Te rugăm să soliciți un nou link de resetare.');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await setPasswordAndGrantPendingRole(tokenData.user_id, hashedPassword);
 
     logger.info('Password reset successfully', { userId: tokenData.user_id });
   }
