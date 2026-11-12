@@ -1,7 +1,10 @@
 import { Request, Response } from 'express';
 import { AuthService } from '../services/AuthService';
+import { Logger } from '../utils/logger';
 import { asyncHandler } from '../middleware/errorHandler';
 import { AuthenticatedRequest } from '../types';
+
+const logger = new Logger('AuthController');
 
 export class AuthController {
   private authService: AuthService;
@@ -77,7 +80,11 @@ export class AuthController {
     async (req: Request, res: Response) => {
       const { email } = req.body;
 
-      await this.authService.requestPasswordReset(email);
+      // In the background: waiting for the mail server, or failing when it cannot send, would tell a real
+      // account from an unknown address. A failure is in the log.
+      void this.authService.requestPasswordReset(email).catch(error => {
+        logger.error('Password reset request failed', error as Error);
+      });
 
       res.json({
         success: true,

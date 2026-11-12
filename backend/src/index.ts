@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import { hasValidAccessToken } from './middleware/apiRateLimitSkip';
 import path from 'path';
 import { config } from './config/env';
 import { assertPublicUrlConfigured } from './config/publicUrl';
@@ -106,10 +107,8 @@ const apiLimiter = rateLimit({
       message: `Prea multe cereri. Încercați din nou în ${seconds} secunde.`,
     });
   },
-  skip: (req) => {
-    // Skip rate limiting for authenticated users with valid tokens
-    return !!req.headers.authorization;
-  },
+  // Signed-in users (a valid token, not just any Authorization header) are limited per user where needed
+  skip: hasValidAccessToken,
 });
 
 app.use(helmet());

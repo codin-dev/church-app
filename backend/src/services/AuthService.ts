@@ -17,6 +17,12 @@ const hashResetToken = (token: string): string => crypto.createHash('sha256').up
 
 const logger = new Logger('AuthService');
 
+// One answer for an unknown login and a wrong password, so the sign-in page does not tell who has an account
+const WRONG_LOGIN = 'Email/telefon sau parolă incorectă';
+// Compared against when the login is unknown, so that answer takes as long as a wrong password
+let dummyPasswordHash: Promise<string> | null = null;
+const dummyHash = () => (dummyPasswordHash ??= bcrypt.hash('no-such-account', 10));
+
 interface RefreshTokenMetadata {
   ipAddress?: string;
   userAgent?: string;
@@ -169,17 +175,18 @@ export class AuthService {
           );
         }
       }
-      throw new UnauthorizedError('Email sau parolă incorectă');
+      throw new UnauthorizedError(WRONG_LOGIN);
     }
 
     if (!user) {
-      throw new UnauthorizedError('Email/telefon sau parolă incorectă');
+      await bcrypt.compare(password, await dummyHash());
+      throw new UnauthorizedError(WRONG_LOGIN);
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
-      throw new UnauthorizedError('Email sau parolă incorectă');
+      throw new UnauthorizedError(WRONG_LOGIN);
     }
 
     // Only after the password, so the state of an account is not shown to strangers.

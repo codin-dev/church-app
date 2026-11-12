@@ -11,6 +11,7 @@ import { pdfGenerator } from '../utils/pdfGenerator';
 import { RegistrationRequest, RegistrationChild, Member } from '../types';
 import { normalizePhoneNumber } from '../utils/phoneValidator';
 import { EmailService } from './EmailService';
+import { mayConfirmTo } from '../utils/confirmationEmailGate';
 import { DocumentSignatoriesService } from './DocumentSignatoriesService';
 import { SettingsService } from './SettingsService';
 import { childrenRows } from '../utils/childrenRows';
@@ -131,8 +132,8 @@ export class RegistrationService {
 
     logger.info('Registration request created', { registrationId: registration.id });
     if (email) {
-      void this.emailService
-        .sendRegistrationRequestConfirmation(email, `${data.first_name} ${data.last_name}`)
+      void mayConfirmTo('registration', email, registration.id)
+        .then(may => (may ? this.emailService.sendRegistrationRequestConfirmation(email, `${data.first_name} ${data.last_name}`) : undefined))
         .catch(() => logger.error('Registration confirmation email could not be sent'));
     }
 

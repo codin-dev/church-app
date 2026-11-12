@@ -280,6 +280,10 @@ export default function ClaimAccountPage() {
                     {challengeId && (
                       <div className="rounded-2xl border border-brand-200 bg-brand-50 p-5">
                         <VerificationCodeNotice delivery={codeDelivery} channel={channel} />
+                        {/* The code goes only to a contact the church has on record, and the page cannot say which */}
+                        <p className="mt-3 text-sm leading-5 text-brand-ink">
+                          Codul ajunge doar la emailul sau numărul de telefon trecut în evidența bisericii. Dacă nu îl primești nici în Spam, contactează secretarul bisericii.
+                        </p>
                         <label htmlFor="verification-code" className="mb-2 mt-4 block font-semibold text-slate-800">Cod de verificare</label>
                         <input
                           id="verification-code"
