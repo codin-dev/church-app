@@ -238,9 +238,11 @@ export class PublicCertificateRequestService {
     }
     const contact = this.normalizeContact(channel, rawContact);
     const isMemberContact = await this.isMemberContact(channel, contact);
-    // A certificate code for a contact that is not a member is never sent (the response does
-    // not say so, to keep membership private), so it must not use up any sending budget.
-    const willDeliver = isMemberContact || purpose === 'account_claim';
+    // A code for a contact that is not an active member's is never sent, for a certificate or an account
+    // claim alike: anyone can type any number or address, and the church must not pay for messages to it or
+    // be used to flood it. The response does not say so, to keep membership private, and an undelivered
+    // code uses up no sending budget.
+    const willDeliver = isMemberContact;
     const contactHash = this.hash(`contact:${contact}`);
     const ipHash = this.hash(`ip:${rateLimitAddress(ipAddress)}`);
     const client = await pool.connect();
