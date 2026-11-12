@@ -56,7 +56,6 @@ describe('inventory update', () => {
     } as never);
     const sql = sqlOf('UPDATE inventory_items');
     expect(sql).not.toContain(INJECTED);
-    expect(sql).not.toContain(INJECTED);
     expect(sql).toMatch(/SET name = \$1, updated_by = \$2\s+WHERE/);
   });
 });
