@@ -77,7 +77,7 @@ describe.skipIf(!binDir)('temporary password and the Pastor role', () => {
     const second = await auth.createAccountForMember(leader, 'l@example.test', ADMIN(admin));
     expect(second.temporaryPassword).toBeTruthy();
     const account = await accountOf(leader);
-    await db.query(`INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES ($1, 'tok', NOW() + INTERVAL '1 hour')`, [account.id]);
+    await db.query(`INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES ($1, encode(sha256('tok'::bytea), 'hex'), NOW() + INTERVAL '1 hour')`, [account.id]);
     await auth.resetPassword('tok', NEW_PASSWORD);
     const after = await accountOf(leader);
     expect(after).toMatchObject({ temp: false, pending: false });
@@ -219,7 +219,7 @@ describe.skipIf(!binDir)('temporary password and the Pastor role', () => {
       const { leader, admin } = await fixture();
       await new AuthService().createAccountForMember(leader, 'l@example.test', ADMIN(admin));
       const account = await accountOf(leader);
-      await db.query(`INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES ($1, 'tok', NOW() + INTERVAL '1 hour')`, [account.id]);
+      await db.query(`INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES ($1, encode(sha256('tok'::bytea), 'hex'), NOW() + INTERVAL '1 hour')`, [account.id]);
       await new AuthService().resetPassword('tok', NEW_PASSWORD);
       expect(await roleNames(account.id)).toEqual(['pastor', 'senior_pastor']);
       // An administrator takes the role away; a later change does not give it back
