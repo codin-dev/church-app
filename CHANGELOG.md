@@ -8,6 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Security: a song's chords are always shown as text, on screen and in the song PDF, so markup typed into a chord can no longer run in the browser of whoever opens the song. After signing in, the app only goes back to a page of the app itself, never to another site. Every page now sends security headers that stop it from being shown inside another site.
 - Security: the old public `POST /api/v1/auth/register` endpoint is gone. It let anyone create an account tied to any member and read that member's details. Members get an account through „Revendică contul” (verified phone or email) or from an administrator, as before; nothing changes for them.
 - Security: the members list, the songs list and editing an inventory item no longer let a signed-in user run their own database queries. Password reset and invitation links are now stored only as a hash; links already sent keep working after the update.
 - The Coolify guide names the buttons Coolify v4.7.5 really shows: an update is „Pull latest and restart” (there is no „Redeploy”), a variable is changed in its own window with „Update Variable”, and „Back Up Now” is in the window that opens from the backup's row.

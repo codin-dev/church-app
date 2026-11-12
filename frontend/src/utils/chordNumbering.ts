@@ -98,6 +98,26 @@ function parseChord(chord: string): { root: string; quality: string; bass: strin
 }
 
 /**
+ * The chord text is typed by users and the result is used as HTML, so every character that could start
+ * markup or end an attribute becomes an entity. None of these entities contains 'b' or '#', which are
+ * replaced by musical symbols afterwards.
+ */
+export function escapeChordText(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+/** HTML for one chord above the lyrics: number notation with superscripts, or the chord as text with ♭ and ♯ */
+export function chordDisplayHtml(chord: string, useNumberNotation: boolean, songKey: string): string {
+  if (useNumberNotation) return chordToNumber(chord, songKey);
+  return escapeChordText(chord).replace(/#/g, '♯').replace(/b/g, '♭');
+}
+
+/**
  * Format chord quality with superscript for extensions and musical symbols
  * Used ONLY for Nashville notation
  * Examples: "7" -> "<sup>7</sup>", "maj7" -> "maj<sup>7</sup>", "m7" -> "m<sup>7</sup>"
@@ -108,7 +128,7 @@ function formatChordQualityNashville(quality: string): string {
 
   // Pattern: match numbers and extensions that should be superscript
   // This includes: 7, 9, 11, 13, maj7, add9, sus4, 6, etc.
-  let formatted = quality.replace(
+  let formatted = escapeChordText(quality).replace(
     /(maj|min|add|sus|dim|aug)?(\d+)/g,
     (_match, prefix, number) => {
       prefix = prefix || '';
@@ -130,7 +150,7 @@ function formatChordQualityNashville(quality: string): string {
  *   In key of G: "G" -> "1", "Am" -> "2m", "Bm" -> "3m", "C" -> "4", "D" -> "5", "Em" -> "6m"
  */
 export function chordToNumber(chord: string, key: string): string {
-  if (!chord || !key) return chord;
+  if (!chord || !key) return escapeChordText(chord ?? '');
 
   const { root, quality, bass } = parseChord(chord);
 
@@ -138,7 +158,7 @@ export function chordToNumber(chord: string, key: string): string {
   const rootIndex = noteToIndex(root);
 
   if (keyIndex === -1 || rootIndex === -1) {
-    return chord; // Return original if we can't parse
+    return escapeChordText(chord); // The original, as text, if we can't parse it
   }
 
   // Calculate semitone distance from key

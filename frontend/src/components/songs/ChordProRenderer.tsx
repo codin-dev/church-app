@@ -2,14 +2,7 @@
 
 import React from 'react';
 import styles from './ChordProRenderer.module.css';
-import { chordToNumber } from '@/utils/chordNumbering';
-
-/**
- * Replace musical symbols b and # with proper symbols ♭ and ♯
- */
-function formatMusicalSymbols(chord: string): string {
-  return chord.replace(/#/g, '♯').replace(/b/g, '♭');
-}
+import { chordDisplayHtml } from '@/utils/chordNumbering';
 
 interface ChordAnnotation {
   position: number;
@@ -126,9 +119,8 @@ export default function ChordProRenderer({ song, showChords = true, useNumberNot
       }
 
       // Add chord with wrapper for positioning
-      const displayChord = useNumberNotation
-        ? chordToNumber(chord.chord, songKey)
-        : formatMusicalSymbols(chord.chord);
+      // Escaped chord text; number notation adds only <sup> around numbers
+      const displayChord = chordDisplayHtml(chord.chord, useNumberNotation, songKey);
 
       segments.push(
         <span key={`chord-wrapper-${index}`} className={styles.chordWrapper}>
