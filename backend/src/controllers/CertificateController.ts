@@ -108,6 +108,7 @@ export class CertificateController {
     async (req: AuthenticatedRequest, res: Response) => {
       const { memberId, certificateType, additionalData } = req.body;
       const requestedBy = req.user!.id;
+      await this.assertMemberAccess(req, memberId, 'Puteți cere o adeverință doar pentru dumneavoastră');
 
       const request = await this.certificateService.requestCertificate(
         memberId,
@@ -254,6 +255,12 @@ export class CertificateController {
     if (!isOwner) throw new ForbiddenError('Nu aveți permisiunea de a vizualiza această cerere');
   }
 
+  /** view_certificates is everyone's own-data permission: only certificate staff act on other members */
+  private async assertMemberAccess(req: AuthenticatedRequest, memberId: number, message: string): Promise<void> {
+    if (canViewAllCertificateRequests(req.user!)) return;
+    if (!await this.certificateService.isOwnMember(memberId, req.user!.id)) throw new ForbiddenError(message);
+  }
+
   getAllRequests = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {
       const { status, certificateType } = req.query;
@@ -325,6 +332,7 @@ export class CertificateController {
       const certificate = await this.certificateService.getCertificateById(
         parseInt(id)
       );
+      await this.assertRequestAccess(req, certificate.request_id);
 
       res.json({
         success: true,
@@ -360,6 +368,7 @@ export class CertificateController {
   getMemberCertificates = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {
       const { memberId } = req.params;
+      await this.assertMemberAccess(req, parseInt(memberId), 'Nu aveți permisiunea de a vedea adeverințele acestui membru');
 
       const certificates = await this.certificateService.getMemberCertificates(
         parseInt(memberId)

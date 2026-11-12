@@ -3,10 +3,16 @@
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { API_BASE } from '@/lib/apiBase';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function ReportsPage() {
   const [loading, setLoading] = useState(false);
-  const [reportType, setReportType] = useState<'members' | 'demographics' | 'birthday' | 'growth' | 'families' | 'familyStats'>('members');
+  // The files with members' data need export_data; generate_reports alone shows only the statistics
+  const { hasPermission } = useAuth();
+  const canExport = hasPermission('export_data');
+  const [reportType, setReportType] = useState<'members' | 'demographics' | 'birthday' | 'growth' | 'families' | 'familyStats'>(
+    canExport ? 'members' : 'demographics'
+  );
   const [filters, setFilters] = useState({
     format: 'excel',
     search: '',
@@ -115,11 +121,11 @@ export default function ReportsPage() {
             onChange={(e) => setReportType(e.target.value as any)}
             className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:border-focus focus:ring-focus/20 focus:outline-none"
           >
-            <option value="members">Lista Membri</option>
+            {canExport && <option value="members">Lista Membri</option>}
             <option value="demographics">Demografice Membri</option>
-            <option value="birthday">Aniversări</option>
-            <option value="growth">Creștere</option>
-            <option value="families">Lista Familii</option>
+            {canExport && <option value="birthday">Aniversări</option>}
+            {canExport && <option value="growth">Creștere</option>}
+            {canExport && <option value="families">Lista Familii</option>}
             <option value="familyStats">Statistici Familii</option>
           </select>
         </div>

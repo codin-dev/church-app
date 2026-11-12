@@ -3,6 +3,7 @@ import { ReportService } from '../services/ReportService';
 import { asyncHandler } from '../middleware/errorHandler';
 import { AuthenticatedRequest } from '../types';
 import { MemberFilters } from '../repositories/MemberRepository';
+import { sendThenDelete } from '../utils/sendThenDelete';
 
 export class ReportController {
   private reportService: ReportService;
@@ -45,13 +46,7 @@ export class ReportController {
 
       // Send file as download
       const fileName = `raport-membri-${new Date().toISOString().split('T')[0]}.${format === 'excel' ? 'xlsx' : 'csv'}`;
-      res.download(filePath, fileName, (err) => {
-        if (err) {
-          console.error('Error sending file:', err);
-        }
-        // Clean up file after sending (optional)
-        // fs.unlinkSync(filePath);
-      });
+      sendThenDelete(res, filePath, fileName);
     }
   );
 
@@ -84,11 +79,7 @@ export class ReportController {
 
       // Send file as download
       const fileName = `raport-aniversari-luna-${month}-${new Date().toISOString().split('T')[0]}.xlsx`;
-      res.download(filePath, fileName, (err) => {
-        if (err) {
-          console.error('Error sending file:', err);
-        }
-      });
+      sendThenDelete(res, filePath, fileName);
     }
   );
 
@@ -111,11 +102,7 @@ export class ReportController {
 
       // Send file as download
       const fileName = `raport-crestere-${startDate}-to-${endDate}.xlsx`;
-      res.download(filePath, fileName, (err) => {
-        if (err) {
-          console.error('Error sending file:', err);
-        }
-      });
+      sendThenDelete(res, filePath, fileName);
     }
   );
 
@@ -140,11 +127,7 @@ export class ReportController {
 
       // Send file as download
       const fileName = `raport-familii-${new Date().toISOString().split('T')[0]}.${format === 'excel' ? 'xlsx' : 'csv'}`;
-      res.download(filePath, fileName, (err) => {
-        if (err) {
-          console.error('Error sending file:', err);
-        }
-      });
+      sendThenDelete(res, filePath, fileName);
     }
   );
 
@@ -158,11 +141,7 @@ export class ReportController {
 
       // Send file as download
       const fileName = `template-import-membri.${format === 'excel' ? 'xlsx' : 'csv'}`;
-      res.download(filePath, fileName, (err) => {
-        if (err) {
-          console.error('Error sending file:', err);
-        }
-      });
+      sendThenDelete(res, filePath, fileName);
     }
   );
 
@@ -200,11 +179,7 @@ export class ReportController {
 
       // Send file as download
       const fileName = `membri-export-complet-${new Date().toISOString().split('T')[0]}.${format === 'excel' ? 'xlsx' : 'csv'}`;
-      res.download(filePath, fileName, (err) => {
-        if (err) {
-          console.error('Error sending file:', err);
-        }
-      });
+      sendThenDelete(res, filePath, fileName);
     }
   );
 }
