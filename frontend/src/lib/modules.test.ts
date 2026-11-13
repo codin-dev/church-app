@@ -13,10 +13,11 @@ test('moduleForPath maps pages to their module', () => {
   assert.equal(moduleForPath('/dashboard/schedules/new'), 'schedules');
   assert.equal(moduleForPath('/dashboard/inventory'), 'inventory');
   assert.equal(moduleForPath('/dashboard/committees/4'), 'committees');
+  assert.equal(moduleForPath('/dashboard/agenda'), 'agenda');
 });
 
 test('moduleForPath leaves shared pages and look-alike paths alone', () => {
-  for (const path of ['/dashboard', '/dashboard/settings', '/dashboard/settings/ai', '/dashboard/members', '/login', '/dashboard/songsters', '/dashboard/projectsX']) {
+  for (const path of ['/dashboard', '/dashboard/settings', '/dashboard/settings/ai', '/dashboard/members', '/login', '/dashboard/songsters', '/dashboard/projectsX', '/dashboard/agendas']) {
     assert.equal(moduleForPath(path), null);
   }
 });

@@ -12,7 +12,7 @@ vi.mock('../../config/database', () => ({
 import { MODULE_KEYS, MODULE_ROUTE_PREFIXES, ModuleKey } from '../../modules/modules';
 import { CacheProviderFactory } from '../../services/cache';
 import { SettingsService } from '../../services/SettingsService';
-import { mountModuleGates, requireModule } from '../requireModule';
+import { isModuleOn, mountModuleGates, requireModule } from '../requireModule';
 
 let store: Record<string, string>;
 
@@ -106,6 +106,14 @@ describe('requireModule', () => {
   });
 });
 
+describe('isModuleOn', () => {
+  it('follows the stored list', async () => {
+    store.disabled_modules = '["agenda"]';
+    expect(await isModuleOn('agenda')).toBe(false);
+    expect(await isModuleOn('songs')).toBe(true);
+  });
+});
+
 describe('settings validation of modules', () => {
   it('rejects an unknown module key', async () => {
     await expect(new SettingsService().updateSettings({ disabled_modules: '["nope"]' }, 1))
@@ -138,6 +146,12 @@ describe('mountModuleGates', () => {
     store.disabled_modules = '[]';
     await CacheProviderFactory.getProvider().deletePattern('church_settings:*');
     expect((await fetch(`${gatedUrl}/api/v1${prefix}`)).status).toBe(200);
+  });
+
+  it('gates the agenda routes, the phone feed included', async () => {
+    store.disabled_modules = '["agenda"]';
+    expect((await fetch(`${gatedUrl}/api/v1/agenda`)).status).toBe(403);
+    expect((await fetch(`${gatedUrl}/api/v1/agenda/feed/${'a'.repeat(48)}.ics`)).status).toBe(403);
   });
 
   it('leaves exactly the unavailability routes open when schedules is off', async () => {

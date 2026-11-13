@@ -1,5 +1,5 @@
 /** Parts of the application a church can switch off. Settings, authentication and shared routes are never in this list. */
-export const MODULE_KEYS = ['baptism_requests', 'projects', 'schedules', 'songs', 'inventory', 'committees'] as const;
+export const MODULE_KEYS = ['baptism_requests', 'projects', 'schedules', 'songs', 'inventory', 'committees', 'agenda'] as const;
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];
 
@@ -18,6 +18,7 @@ export const MODULE_ROUTE_PREFIXES: Record<ModuleKey, readonly string[]> = {
   songs: ['/songs', '/service-playlists', '/singing-groups'],
   inventory: ['/inventory'],
   committees: ['/committees'],
+  agenda: ['/agenda'],
 };
 
 /** Keeps only known module keys, so a stale or hand-edited value can never switch off something else. */
