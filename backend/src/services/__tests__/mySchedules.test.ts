@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { sortEntries, toSingingEntries } from '../mySchedules';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('../../config/database', () => ({ pool: { query: vi.fn() } }));
+
+import { MySchedulesService, sortEntries, toSingingEntries } from '../mySchedules';
 
 const base = {
   slot_id: 1, slot_date: '2026-12-06', service_label: 'Dimineata', group_name: 'Trupa A',
@@ -37,5 +39,51 @@ describe('sortEntries', () => {
     const e = (date: string, service: string) => ({ date, service, kind: 'preaching' as const, role: 'Predică' });
     expect(sortEntries([e('2026-12-13', 'Dimineata'), e('2026-12-06', 'Seara'), e('2026-12-06', 'Dimineata')]))
       .toEqual([e('2026-12-06', 'Dimineata'), e('2026-12-06', 'Seara'), e('2026-12-13', 'Dimineata')]);
+  });
+});
+
+describe('MySchedulesService', () => {
+  const preaching = { date: '2026-12-13', service: 'Dimineata', kind: 'preaching' as const, role: 'Predică' };
+  const singingRow = {
+    slot_id: 4, slot_date: '2026-12-06', service_label: 'Seara', group_name: 'Trupa B',
+    via: 'group' as const, is_floating: false, service_restriction: null, overridden: false,
+  };
+  const makeRepository = () => ({
+    memberIdForUser: vi.fn(async () => 7 as number | null),
+    preachingEntries: vi.fn(async () => [preaching]),
+    singingCandidates: vi.fn(async () => [singingRow]),
+  });
+  let repository: ReturnType<typeof makeRepository>;
+  let moduleOn: ReturnType<typeof vi.fn>;
+  let service: MySchedulesService;
+
+  beforeEach(() => {
+    repository = makeRepository();
+    moduleOn = vi.fn(async () => true);
+    service = new MySchedulesService(repository as never, moduleOn as never);
+  });
+
+  it('returns nothing for an account without a member', async () => {
+    repository.memberIdForUser.mockResolvedValue(null);
+    expect(await service.list(5, '2026-12-01')).toEqual([]);
+    expect(repository.preachingEntries).not.toHaveBeenCalled();
+  });
+
+  it('leaves out singing when the songs module is off', async () => {
+    moduleOn.mockImplementation(async (key: string) => key !== 'songs');
+    expect(await service.list(5, '2026-12-01')).toEqual([preaching]);
+    expect(repository.singingCandidates).not.toHaveBeenCalled();
+    expect(repository.preachingEntries).toHaveBeenCalledWith(7, '2026-12-01');
+  });
+
+  it('leaves out preaching when the schedules module is off', async () => {
+    moduleOn.mockImplementation(async (key: string) => key !== 'schedules');
+    await service.list(5, '2026-12-01');
+    expect(repository.preachingEntries).not.toHaveBeenCalled();
+    expect(repository.singingCandidates).toHaveBeenCalledWith(7, '2026-12-01');
+  });
+
+  it('merges both kinds sorted by date', async () => {
+    expect((await service.list(5, '2026-12-01')).map(e => e.date)).toEqual(['2026-12-06', '2026-12-13']);
   });
 });

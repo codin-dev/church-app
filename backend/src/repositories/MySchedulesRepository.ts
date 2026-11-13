@@ -1,0 +1,51 @@
+import { pool } from '../config/database';
+import type { MyScheduleEntry, SingingCandidateRow } from '../services/mySchedules';
+
+/** Reads one member's own dates from published schedules. Never returns other people's data. */
+export class MySchedulesRepository {
+  async memberIdForUser(userId: number): Promise<number | null> {
+    const result = await pool.query<{ member_id: number | null }>('SELECT member_id FROM users WHERE id = $1', [userId]);
+    return result.rows[0]?.member_id ?? null;
+  }
+
+  async preachingEntries(memberId: number, fromDate: string): Promise<MyScheduleEntry[]> {
+    const result = await pool.query<MyScheduleEntry>(
+      `SELECT to_char(ss.slot_date, 'YYYY-MM-DD') AS date, ss.service_label AS service, 'preaching' AS kind, srt.name AS role
+       FROM schedule_slots ss
+       JOIN schedules s ON s.id = ss.schedule_id AND s.status = 'published'
+       JOIN schedule_role_types srt ON srt.id = ss.role_type_id
+       WHERE ss.member_id = $1 AND ss.slot_date >= $2::date
+       ORDER BY ss.slot_date, ss.service_label, ss.slot_order`,
+      [memberId, fromDate]
+    );
+    return result.rows;
+  }
+
+  async singingCandidates(memberId: number, fromDate: string): Promise<SingingCandidateRow[]> {
+    const result = await pool.query<SingingCandidateRow>(
+      `WITH future AS (
+         SELECT sl.id, sl.slot_date, sl.service_label, sl.singing_group_id, g.name AS group_name
+         FROM singing_group_slots sl
+         JOIN singing_group_schedules s ON s.id = sl.schedule_id AND s.status = 'published'
+         JOIN singing_groups g ON g.id = sl.singing_group_id
+         WHERE sl.slot_date >= $2::date
+       )
+       SELECT f.id AS slot_id, to_char(f.slot_date, 'YYYY-MM-DD') AS slot_date, f.service_label, f.group_name,
+              'group' AS via, COALESCE(gm.is_floating, false) AS is_floating, gm.service_restriction,
+              EXISTS (SELECT 1 FROM singing_group_slot_overrides o WHERE o.slot_id = f.id AND o.original_member_id = $1) AS overridden
+       FROM future f
+       JOIN singing_group_members gm ON gm.singing_group_id = f.singing_group_id AND gm.member_id = $1
+       UNION ALL
+       SELECT f.id, to_char(f.slot_date, 'YYYY-MM-DD'), f.service_label, f.group_name, 'replacement', false, NULL, false
+       FROM future f
+       JOIN singing_group_slot_overrides o ON o.slot_id = f.id AND o.replacement_member_id = $1
+       UNION ALL
+       SELECT f.id, to_char(f.slot_date, 'YYYY-MM-DD'), f.service_label, f.group_name, 'extra', false, NULL, false
+       FROM future f
+       JOIN singing_group_slot_extras e ON e.slot_id = f.id AND e.member_id = $1
+       ORDER BY slot_date, service_label`,
+      [memberId, fromDate]
+    );
+    return result.rows;
+  }
+}

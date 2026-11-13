@@ -9,6 +9,7 @@ const memberProfileController = new MemberProfileController();
 
 // Protected routes - require authentication
 router.get('/me', authenticate, memberProfileController.getProfile);
+router.get('/me/schedules', authenticate, memberProfileController.getMySchedules);
 router.get(
   '/me/children/:memberId',
   authenticate,

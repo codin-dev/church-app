@@ -1,3 +1,8 @@
+import { MySchedulesRepository } from '../repositories/MySchedulesRepository';
+import { ModuleKey } from '../modules/modules';
+import { isModuleOn } from '../modules/moduleState';
+import { localNow } from './agendaDates';
+
 /** One date a member serves on, as shown on their own page and in their notifications. */
 export type MyScheduleEntry = { date: string; service: string; kind: 'preaching' | 'singing'; role: string };
 
@@ -32,4 +37,24 @@ export function toSingingEntries(rows: SingingCandidateRow[]): MyScheduleEntry[]
     bySlot.set(row.slot_id, { date: row.slot_date, service: row.service_label, kind: 'singing', role: `Cântări – ${row.group_name}` });
   }
   return sortEntries([...bySlot.values()]);
+}
+
+type MySchedulesSource = Pick<MySchedulesRepository, 'memberIdForUser' | 'preachingEntries' | 'singingCandidates'>;
+
+/** The caller's own upcoming dates; each part only while its module is on. */
+export class MySchedulesService {
+  constructor(
+    private repository: MySchedulesSource = new MySchedulesRepository(),
+    private moduleOn: (key: ModuleKey) => Promise<boolean> = isModuleOn,
+  ) {}
+
+  async list(userId: number, today: string = localNow().date): Promise<MyScheduleEntry[]> {
+    const memberId = await this.repository.memberIdForUser(userId);
+    if (memberId === null) return [];
+    const [preaching, singing] = await Promise.all([
+      (await this.moduleOn('schedules')) ? this.repository.preachingEntries(memberId, today) : [],
+      (await this.moduleOn('songs')) ? this.repository.singingCandidates(memberId, today).then(toSingingEntries) : [],
+    ]);
+    return sortEntries([...preaching, ...singing]);
+  }
 }
