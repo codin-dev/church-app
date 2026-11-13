@@ -7,6 +7,7 @@ import StatTile from '@/components/ui/StatTile';
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import MemberProjectsCard from '@/components/projects/MemberProjectsCard';
+import MySchedulesCard from '@/components/schedules/MySchedulesCard';
 
 export default function DashboardPage() {
   const { user, hasPermission } = useAuth();
@@ -83,6 +84,8 @@ export default function DashboardPage() {
           </p>
         </div>
 
+        <MySchedulesCard />
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
             <div className="flex items-center gap-4 mb-4">
@@ -147,6 +150,8 @@ export default function DashboardPage() {
           Bine ai venit, {user?.email}!
         </p>
       </div>
+
+      <MySchedulesCard />
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-8">
         {statCards.map((stat) => (

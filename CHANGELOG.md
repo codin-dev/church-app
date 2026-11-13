@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Members now see on their home page a "Programările mele" card with their own upcoming dates in published preaching, exhortation and singing schedules (read-only). Staff who serve see it too.
+
 ## [0.2.4] - 2026-11-13
 
 - The agenda can now be switched off in Settings → Modules, like the other modules; its events are kept and come back when it is switched on again. While it is off, reminders are not sent and the phone calendar link stops updating.
