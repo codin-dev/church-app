@@ -39,7 +39,7 @@ describe('AgendaService', () => {
   beforeEach(() => {
     repository = makeRepository();
     notifications = { changed: vi.fn(), remind: vi.fn(async () => undefined) };
-    service = new AgendaService(repository as unknown as AgendaRepository, notifications as never);
+    service = new AgendaService(repository as unknown as AgendaRepository, notifications as never, async () => true);
   });
 
   it('tells the other pastors about a new event', async () => {
@@ -70,6 +70,13 @@ describe('AgendaService', () => {
     await service.delete(3, { id: 1 });
     expect(repository.delete).toHaveBeenCalledWith(3);
     expect(notifications.changed).not.toHaveBeenCalled();
+  });
+
+  it('sends no reminders and claims none while the agenda module is off', async () => {
+    service = new AgendaService(repository as unknown as AgendaRepository, notifications as never, async () => false);
+    expect(await service.sendDueReminders(new Date('2026-10-28T17:00:00Z'))).toBe(0);
+    expect(repository.claimReminders).not.toHaveBeenCalled();
+    expect(notifications.remind).not.toHaveBeenCalled();
   });
 
   it('sends reminders only from the evening', async () => {

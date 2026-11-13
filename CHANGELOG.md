@@ -8,6 +8,12 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-11-13
+
+- The agenda can now be switched off in Settings → Modules, like the other modules; its events are kept and come back when it is switched on again. While it is off, reminders are not sent and the phone calendar link stops updating.
+- Security: the backend uses newer versions of three libraries it pulls in indirectly (`glob`, `minimatch`, `uuid`), which closes the open dependency advisories; `npm audit` reports none. Nothing changes for users.
+- Security: the CSV exports (members, families, the full member export, inventory, songs) no longer let text a member typed, such as an address starting with `=`, open as a formula in Excel or LibreOffice; such a cell now starts with `'` and shows as text. Quotes inside a value no longer break the inventory and songs CSV. Phone numbers and plain numbers are unchanged.
+
 ## [0.2.3] - 2026-11-13
 
 - Security: the SMS provider's key (Twilio, SMSO) and the AI assistant's key are now stored encrypted, with the same key as the email password (`EMAIL_SETTINGS_ENCRYPTION_KEY`, already in the recovery kit). Keys saved by an earlier version are encrypted at the first start after the update; nothing to do. If that encryption key is ever lost, enter the SMS and AI keys again in Settings.

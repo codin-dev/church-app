@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import { AgendaCategory, AgendaEventRow, AgendaEventValues, AgendaPerson, AgendaRepository } from '../repositories/AgendaRepository';
 import { NotFoundError, ValidationError } from '../utils/errors';
 import { hasPermission } from '../access/checks';
+import { isModuleOn } from '../middleware/requireModule';
 import { REMINDER_HOUR, addDays, localNow, reminderAlreadyCovered } from './agendaDates';
 import { buildIcsFeed } from './agendaIcs';
 import { AgendaChange, agendaNotifications } from './agendaNotifications';
@@ -68,6 +69,7 @@ export class AgendaService {
   constructor(
     private repository = new AgendaRepository(),
     private notifications = agendaNotifications,
+    private moduleOn: () => Promise<boolean> = () => isModuleOn('agenda'),
   ) {}
 
   async list(from: string, to: string): Promise<AgendaEventDto[]> {
@@ -110,6 +112,8 @@ export class AgendaService {
   async sendDueReminders(instant: Date = new Date()): Promise<number> {
     const now = localNow(instant);
     if (now.hour < REMINDER_HOUR) return 0;
+    // Switched off: leave the reminders unclaimed, so they still go out if it is switched back on in time
+    if (!(await this.moduleOn())) return 0;
     const events = await this.repository.claimReminders(addDays(now.date, 1));
     await this.notifications.remind(events);
     return events.length;
