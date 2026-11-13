@@ -1,6 +1,7 @@
 import { pool } from '../config/database';
 import { SMSSettings, SMSProviderType, SMSProviderConfig } from '../types/sms';
 import { Logger } from '../utils/logger';
+import { openSmsRow, sealSmsConfig } from '../services/smsConfigSecrets';
 
 const logger = new Logger('SmsSettingsRepository');
 
@@ -14,7 +15,7 @@ export class SmsSettingsRepository {
         'SELECT * FROM sms_settings WHERE is_active = true LIMIT 1'
       );
 
-      return result.rows[0] || null;
+      return openSmsRow(result.rows[0]) || null;
     } catch (error) {
       logger.error('Error fetching active provider', error as Error);
       throw error;
@@ -30,7 +31,7 @@ export class SmsSettingsRepository {
         'SELECT * FROM sms_settings ORDER BY provider ASC'
       );
 
-      return result.rows;
+      return result.rows.map(openSmsRow);
     } catch (error) {
       logger.error('Error fetching all providers', error as Error);
       throw error;
@@ -47,7 +48,7 @@ export class SmsSettingsRepository {
         [provider]
       );
 
-      return result.rows[0] || null;
+      return openSmsRow(result.rows[0]) || null;
     } catch (error) {
       logger.error('Error fetching provider by type', error as Error);
       throw error;
@@ -64,7 +65,7 @@ export class SmsSettingsRepository {
         [id]
       );
 
-      return result.rows[0] || null;
+      return openSmsRow(result.rows[0]) || null;
     } catch (error) {
       logger.error('Error fetching provider by ID', error as Error);
       throw error;
@@ -84,12 +85,12 @@ export class SmsSettingsRepository {
         `INSERT INTO sms_settings (provider, config, is_active, updated_by)
          VALUES ($1, $2, false, $3)
          RETURNING *`,
-        [provider, JSON.stringify(config), userId || null]
+        [provider, JSON.stringify(sealSmsConfig(config)), userId || null]
       );
 
       logger.info('Created SMS provider configuration', { provider, userId });
 
-      return result.rows[0];
+      return openSmsRow(result.rows[0]);
     } catch (error) {
       logger.error('Error creating provider configuration', error as Error);
       throw error;
@@ -110,7 +111,7 @@ export class SmsSettingsRepository {
          SET config = $1, updated_by = $2, updated_at = CURRENT_TIMESTAMP
          WHERE id = $3
          RETURNING *`,
-        [JSON.stringify(config), userId || null, id]
+        [JSON.stringify(sealSmsConfig(config)), userId || null, id]
       );
 
       if (!result.rows[0]) {
@@ -119,7 +120,7 @@ export class SmsSettingsRepository {
 
       logger.info('Updated SMS provider configuration', { id, userId });
 
-      return result.rows[0];
+      return openSmsRow(result.rows[0]);
     } catch (error) {
       logger.error('Error updating provider configuration', error as Error);
       throw error;
@@ -155,7 +156,7 @@ export class SmsSettingsRepository {
 
       logger.info('Activated SMS provider', { id, provider: result.rows[0].provider, userId });
 
-      return result.rows[0];
+      return openSmsRow(result.rows[0]);
     } catch (error) {
       await client.query('ROLLBACK');
       logger.error('Error activating provider', error as Error);

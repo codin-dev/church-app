@@ -4,6 +4,7 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { pool } from '../config/database';
+import { openSecret } from '../utils/secretBox';
 
 /**
  * Creates a custom fetch that replaces x-api-key with Bearer auth
@@ -50,7 +51,8 @@ function getModel(provider: string, model: string, apiKey: string) {
   }
 }
 
-async function getAISettings(): Promise<{
+/** The assistant's provider, model and key in clear, as saved in Settings (empty key if none) */
+export async function readAISettings(): Promise<{
   provider: string;
   model: string;
   apiKey: string;
@@ -66,7 +68,22 @@ async function getAISettings(): Promise<{
 
   const provider = settings['ai_provider'] || 'anthropic';
   const model = settings['ai_model'] || 'claude-sonnet-4-5-20250514';
-  const apiKey = settings['ai_api_key'] || '';
+  let apiKey = '';
+  try {
+    apiKey = openSecret(settings['ai_api_key'] || '');
+  } catch {
+    // The encryption key changed since the AI key was saved: treat it as not set
+  }
+
+  return { provider, model, apiKey };
+}
+
+async function getAISettings(): Promise<{
+  provider: string;
+  model: string;
+  apiKey: string;
+}> {
+  const { provider, model, apiKey } = await readAISettings();
 
   if (!apiKey) {
     throw new Error(

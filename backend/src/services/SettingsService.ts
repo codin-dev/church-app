@@ -1,7 +1,7 @@
 import { pool } from '../config/database';
 import { Logger } from '../utils/logger';
 import { ValidationError } from '../utils/errors';
-import { PENDING_PROXY_KEY, RECOVERY_KIT_FINGERPRINT_KEY, validateSettingsUpdate, withoutBlankSecrets, trimSecrets, trimTerms } from './settingsKeys';
+import { PENDING_PROXY_KEY, RECOVERY_KIT_FINGERPRINT_KEY, validateSettingsUpdate, withoutBlankSecrets, trimSecrets, trimTerms, sealSecretSettings } from './settingsKeys';
 import { ChurchLogoService } from './ChurchLogoService';
 import { isHexColor } from '../utils/colorContrast';
 import { config } from '../config/env';
@@ -139,7 +139,7 @@ export class SettingsService {
   /** Writes settings coming from a user: only allowed keys and valid values get through. */
   async updateSettings(settings: ChurchSettings, userId: number): Promise<ChurchSettings> {
     validateSettingsUpdate(settings);
-    return this.writeSettings(trimTerms(trimSecrets(withoutBlankSecrets(settings))), userId);
+    return this.writeSettings(sealSecretSettings(trimTerms(trimSecrets(withoutBlankSecrets(settings)))), userId);
   }
 
   /** Writes settings owned by the server itself (signatories, logo version), bypassing the user allowlist. */

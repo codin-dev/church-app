@@ -63,6 +63,7 @@ import { loadSavedDomain } from './setup/DomainService';
 import { recoverPendingProxy } from './setup/proxyRecovery';
 import { createRecoveryKitRouter } from './routes/recoveryKit.routes';
 import { warnIfUploadsOverEmptyDatabase } from './setup/uploadsOverEmptyDatabase';
+import { sealStoredSecrets } from './setup/sealStoredSecrets';
 
 const logger = new Logger('Server');
 const app = express();
@@ -211,6 +212,13 @@ const startServer = async () => {
     const setupCode = await setupService.ensureCode();
     if (setupCode) console.log(`Cod de configurare (valabil până la următoarea pornire): ${setupCode}`);
     await warnIfUploadsOverEmptyDatabase(setupService, path.resolve(config.upload.directory), logger);
+
+    try {
+      await sealStoredSecrets();
+    } catch (error) {
+      // Never stops the server; the keys stay readable in clear and the next start tries again
+      logger.warn(`Saved SMS and AI keys could not be encrypted (${(error as Error).message})`);
+    }
 
     try {
       const { source } = await loadVapidKeys();

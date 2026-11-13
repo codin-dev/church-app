@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 const { poolQuery, uploads } = vi.hoisted(() => {
   const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'settings-routes-'));
   process.env.UPLOAD_DIR = dir;
+  process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'ab'.repeat(32);
   return { poolQuery: vi.fn(), uploads: dir };
 });
 vi.mock('../../access/accessCache', () => ({
@@ -23,6 +24,7 @@ vi.mock('../../config/database', () => ({
 import settingsRoutes from '../settings.routes';
 import { config } from '../../config/env';
 import { CacheProviderFactory } from '../../services/cache';
+import { openSecret } from '../../utils/secretBox';
 
 const sign = (permissions: string[]) => jwt.sign({ userId: 1, email: 'a@b.ro', roles: [], permissions }, config.jwt.secret);
 
@@ -159,7 +161,8 @@ describe('the AI api key', () => {
 
   it('is replaced by a new value, which is not echoed back', async () => {
     const res = await put({ ai_api_key: 'sk-new-value' });
-    expect(store.ai_api_key).toBe('sk-new-value');
+    expect(store.ai_api_key).not.toContain('sk-new-value');
+    expect(openSecret(store.ai_api_key)).toBe('sk-new-value');
     const text = await res.text();
     expect(text).not.toContain('sk-new-value');
     expect(JSON.parse(text).data.ai_api_key_set).toBe(true);
@@ -167,7 +170,7 @@ describe('the AI api key', () => {
 
   it('is trimmed before it is stored', async () => {
     await put({ ai_api_key: '  sk-padded  ' });
-    expect(store.ai_api_key).toBe('sk-padded');
+    expect(openSecret(store.ai_api_key)).toBe('sk-padded');
   });
 
   it('cannot be read through the identity endpoint shape either', async () => {
