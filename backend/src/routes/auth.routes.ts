@@ -32,18 +32,6 @@ router.post(
 );
 
 router.post(
-  '/register',
-  validate([
-    body('email').isEmail().withMessage('Email invalid'),
-    body('password')
-      .isLength({ min: 8 })
-      .withMessage('Parola trebuie să aibă minim 8 caractere'),
-    body('memberId').optional().isInt().withMessage('ID membru invalid'),
-  ]),
-  authController.register
-);
-
-router.post(
   '/refresh',
   validate([
     body('refreshToken').notEmpty().withMessage('Token de refresh lipsă'),
@@ -65,6 +53,13 @@ router.post(
 
 router.get('/me', authenticate, authController.me);
 
+// Ends the session of the refresh token given (the browser forgets its tokens too)
+router.post(
+  '/logout',
+  validate([body('refreshToken').isString().notEmpty().withMessage('Token lipsă')]),
+  authController.logout
+);
+
 router.post(
   '/forgot-password',
   validate([
@@ -76,7 +71,7 @@ router.post(
 router.post(
   '/reset-password',
   validate([
-    body('token').notEmpty().withMessage('Token lipsă'),
+    body('token').isString().notEmpty().withMessage('Token lipsă'),
     body('newPassword')
       .isLength({ min: 8 })
       .withMessage('Parola trebuie să aibă minim 8 caractere')

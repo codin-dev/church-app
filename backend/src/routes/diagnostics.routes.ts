@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { PhoneCleanupController } from '../controllers/PhoneCleanupController';
 import { DiagnosticsController } from '../controllers/DiagnosticsController';
-import { authenticate, authorize } from '../middleware/auth';
+import { authenticate, authorize, requireAdmin } from '../middleware/auth';
 import { body } from 'express-validator';
 import { validate } from '../middleware/validation';
 
@@ -80,7 +80,9 @@ router.get('/members/duplicates', requireManageMembers, diagnosticsController.ge
  */
 router.post(
   '/members/merge',
-  requireManageMembers,
+  // Only an administrator: the merge deletes one record and can move a sign-in account to another person
+  authenticate,
+  requireAdmin,
   validate([
     body('keepMemberId')
       .isInt()

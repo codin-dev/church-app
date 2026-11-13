@@ -2,6 +2,7 @@ import { Pool, PoolClient } from 'pg';
 import { pool } from '../config/database';
 import { Member, MemberStatus } from '../types';
 import { buildDiacriticRegex } from '../utils/stringUtils';
+import { sortColumn, sortDirection } from '../utils/sqlSort';
 
 export interface MemberFilters {
   search?: string;
@@ -23,6 +24,12 @@ export interface PaginationParams {
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
 }
+
+/** What the members list may be sorted by (the members page and the reports) */
+const MEMBER_SORT_COLUMNS: Record<string, string> = {
+  full_name: 'full_name', phone_number: 'phone_number', email: 'email', is_registered_member: 'is_registered_member',
+  birth_date: 'birth_date', member_since: 'member_since', created_at: 'created_at',
+};
 
 /** Writes require the caller's transaction (see withAuditActor) so the audit trigger knows who is acting. */
 type Db = Pool | PoolClient;
@@ -193,8 +200,8 @@ export class MemberRepository {
     );
     const total = parseInt(countResult.rows[0].total);
 
-    const sortBy = pagination.sortBy || 'full_name';
-    const sortOrder = pagination.sortOrder || 'ASC';
+    const sortBy = sortColumn(pagination.sortBy, MEMBER_SORT_COLUMNS, 'full_name');
+    const sortOrder = sortDirection(pagination.sortOrder, 'ASC');
     const offset = (pagination.page - 1) * pagination.limit;
 
     const result = await pool.query(
@@ -333,6 +340,23 @@ export class MemberRepository {
        WHERE id = $1`,
       [id, userId]
     );
+  }
+
+  /**
+   * A family as a member sees it (GET /families/my-family): who is in it and how to reach them, never the
+   * church's own notes on a member (notes, reasons for leaving, transfer details)
+   */
+  async findFamilyForRelative(familyId: number): Promise<Partial<Member>[]> {
+    const result = await pool.query(
+      `SELECT DISTINCT m.id, m.first_name, m.last_name, m.full_name, m.birth_date, m.gender, m.email,
+              m.phone_number, m.is_registered_member, m.member_status
+       FROM members m
+       INNER JOIN family_relationships fr ON m.id = fr.member_id
+       WHERE fr.family_id = $1 AND m.deleted = false
+       ORDER BY m.birth_date ASC`,
+      [familyId]
+    );
+    return result.rows;
   }
 
   async findByFamilyId(familyId: number): Promise<Member[]> {

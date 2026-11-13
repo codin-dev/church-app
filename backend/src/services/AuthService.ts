@@ -8,11 +8,21 @@ import { Logger } from '../utils/logger';
 import { EmailService } from './EmailService';
 import { pool } from '../config/database';
 import { inTransaction } from '../access/transaction';
+import { invalidateAccess } from '../access/accessCache';
 import { AccessAuditRepository } from '../repositories/AccessAuditRepository';
 import { leaderRolePendingFor, roleNoteFor, setPasswordAndGrantPendingRole } from './TemporaryPassword';
 import type { ServantActor } from './ServantLeadership';
 
+/** password_reset_tokens.token holds this hash; the link in the email carries the token itself */
+const hashResetToken = (token: string): string => crypto.createHash('sha256').update(token).digest('hex');
+
 const logger = new Logger('AuthService');
+
+// One answer for an unknown login and a wrong password, so the sign-in page does not tell who has an account
+const WRONG_LOGIN = 'Email/telefon sau parolă incorectă';
+// Compared against when the login is unknown, so that answer takes as long as a wrong password
+let dummyPasswordHash: Promise<string> | null = null;
+const dummyHash = () => (dummyPasswordHash ??= bcrypt.hash('no-such-account', 10));
 
 interface RefreshTokenMetadata {
   ipAddress?: string;
@@ -124,6 +134,31 @@ export class AuthService {
   }
 
   /**
+   * Ends every session of the account: its refresh tokens are revoked and access tokens issued before now are
+   * refused (`authenticate` checks `sessions_revoked_at`). With `keepThisDevice` the time is cut to the whole
+   * second, so the tokens issued right after it for the device that asked are accepted (a token's issue time is
+   * in whole seconds).
+   */
+  private async endAllSessions(userId: number, reason: string, keepThisDevice = false): Promise<void> {
+    await this.revokeAllUserTokens(userId, reason);
+    await pool.query(
+      keepThisDevice
+        ? `UPDATE users SET sessions_revoked_at = date_trunc('second', NOW()) WHERE id = $1`
+        : 'UPDATE users SET sessions_revoked_at = NOW() WHERE id = $1',
+      [userId]
+    );
+    invalidateAccess(userId);
+  }
+
+  /** Signing out ends the session of this refresh token on the server, not only in the browser */
+  async logout(refreshToken: string): Promise<void> {
+    await pool.query(
+      'UPDATE refresh_tokens SET revoked_at = CURRENT_TIMESTAMP WHERE token_hash = $1 AND revoked_at IS NULL',
+      [this.hashToken(refreshToken)]
+    );
+  }
+
+  /**
    * Normalize phone number - add +40 if no country code present
    */
   private normalizePhoneNumber(phone: string): string {
@@ -166,17 +201,18 @@ export class AuthService {
           );
         }
       }
-      throw new UnauthorizedError('Email sau parolă incorectă');
+      throw new UnauthorizedError(WRONG_LOGIN);
     }
 
     if (!user) {
-      throw new UnauthorizedError('Email/telefon sau parolă incorectă');
+      await bcrypt.compare(password, await dummyHash());
+      throw new UnauthorizedError(WRONG_LOGIN);
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
-      throw new UnauthorizedError('Email sau parolă incorectă');
+      throw new UnauthorizedError(WRONG_LOGIN);
     }
 
     // Only after the password, so the state of an account is not shown to strangers.
@@ -210,71 +246,6 @@ export class AuthService {
         roles,
         permissions,
       },
-    };
-  }
-
-  async register(
-    email: string,
-    password: string,
-    memberId?: number,
-    gdprConsent?: {
-      consentGiven: boolean;
-      ipAddress: string;
-      privacyPolicyVersion: string;
-      termsVersion: string;
-    }
-  ) {
-    const existingUser = await this.userRepository.findByEmail(email);
-
-    if (existingUser) {
-      throw new ValidationError('Email-ul este deja folosit');
-    }
-
-    if (memberId && await this.userRepository.findByMemberId(memberId)) {
-      throw new ValidationError('Această persoană are deja un cont.');
-    }
-
-    if (password.length < 8) {
-      throw new ValidationError('Parola trebuie să aibă minim 8 caractere');
-    }
-
-    // GDPR consent is required for registration
-    if (!gdprConsent || !gdprConsent.consentGiven) {
-      throw new ValidationError('Trebuie să acceptați Politica de Confidențialitate și Termenii și Condițiile');
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const user = await this.userRepository.create(
-      email,
-      hashedPassword,
-      memberId
-    );
-
-    // Record GDPR consent
-    if (gdprConsent && gdprConsent.consentGiven) {
-      await pool.query(
-        `UPDATE users SET
-          gdpr_consent_given = true,
-          gdpr_consent_date = CURRENT_TIMESTAMP,
-          gdpr_consent_ip = $1,
-          privacy_policy_version = $2,
-          terms_version = $3
-         WHERE id = $4`,
-        [
-          gdprConsent.ipAddress,
-          gdprConsent.privacyPolicyVersion,
-          gdprConsent.termsVersion,
-          user.id,
-        ]
-      );
-    }
-
-    logger.info('New user registered with GDPR consent', { userId: user.id });
-
-    return {
-      id: user.id,
-      email: user.email,
-      memberId: user.member_id,
     };
   }
 
@@ -384,8 +355,9 @@ export class AuthService {
   async changePassword(
     userId: number,
     oldPassword: string,
-    newPassword: string
-  ): Promise<void> {
+    newPassword: string,
+    metadata?: RefreshTokenMetadata
+  ): Promise<{ accessToken: string; refreshToken: string }> {
     const user = await this.userRepository.findById(userId);
 
     if (!user) {
@@ -412,6 +384,13 @@ export class AuthService {
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await setPasswordAndGrantPendingRole(userId, hashedPassword);
 
+    // Whoever else holds a session (a lost phone, a stolen token) is signed out; this device gets new tokens
+    await this.endAllSessions(userId, 'Password changed', true);
+    const { roles, permissions } = await this.userRepository.getUserRolesAndPermissions(userId);
+    const accessToken = this.generateAccessToken(userId, user.email, roles, permissions);
+    const refreshToken = this.generateRefreshToken(userId);
+    await this.storeRefreshToken(userId, refreshToken, metadata);
+
     logger.info('Password changed successfully', { userId });
 
     void pool.query(
@@ -423,6 +402,8 @@ export class AuthService {
     )).catch(() => {
       logger.error('Password change notification could not be sent');
     });
+
+    return { accessToken, refreshToken };
   }
 
   /** An invitation is the same link, valid longer and worded as an invitation to choose a password. */
@@ -441,11 +422,11 @@ export class AuthService {
     const resetToken = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + validForHours * 60 * 60 * 1000);
 
-    // Store token in database
+    // Only the hash is stored, so reading the database or a backup does not give a usable link
     await pool.query(
       `INSERT INTO password_reset_tokens (user_id, token, expires_at)
        VALUES ($1, $2, $3)`,
-      [user.id, resetToken, expiresAt]
+      [user.id, hashResetToken(resetToken), expiresAt]
     );
 
     // Get member name for personalized email
@@ -467,31 +448,7 @@ export class AuthService {
   }
 
   async resetPassword(token: string, newPassword: string): Promise<void> {
-    // Find valid token
-    const tokenResult = await pool.query(
-      `SELECT user_id, expires_at, used
-       FROM password_reset_tokens
-       WHERE token = $1`,
-      [token]
-    );
-
-    if (tokenResult.rows.length === 0) {
-      throw new ValidationError('Token invalid sau expirat');
-    }
-
-    const tokenData = tokenResult.rows[0];
-
-    // Check if token is expired
-    if (new Date() > new Date(tokenData.expires_at)) {
-      throw new ValidationError('Token-ul a expirat. Te rugăm să soliciți un nou link de resetare.');
-    }
-
-    // Check if token was already used
-    if (tokenData.used) {
-      throw new ValidationError('Token-ul a fost deja folosit. Te rugăm să soliciți un nou link de resetare.');
-    }
-
-    // Validate new password strength
+    // Validate new password strength before the token is spent
     if (newPassword.length < 8) {
       throw new ValidationError('Parola trebuie să aibă minim 8 caractere');
     }
@@ -502,17 +459,28 @@ export class AuthService {
       throw new ValidationError('Parola trebuie să conțină cel puțin o cifră');
     }
 
-    // Update password
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await setPasswordAndGrantPendingRole(tokenData.user_id, hashedPassword);
-
-    // Mark token as used
-    await pool.query(
+    // One conditional update spends the token, so two requests with the same link cannot both succeed
+    const spent = await pool.query(
       `UPDATE password_reset_tokens
        SET used = true, used_at = CURRENT_TIMESTAMP
-       WHERE token = $1`,
-      [token]
+       WHERE token = $1 AND used = false
+       RETURNING user_id, expires_at`,
+      [hashResetToken(token)]
     );
+
+    if (spent.rows.length === 0) {
+      throw new ValidationError('Token invalid sau expirat. Te rugăm să soliciți un nou link de resetare.');
+    }
+
+    const tokenData = spent.rows[0];
+    if (new Date() > new Date(tokenData.expires_at)) {
+      throw new ValidationError('Token-ul a expirat. Te rugăm să soliciți un nou link de resetare.');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await setPasswordAndGrantPendingRole(tokenData.user_id, hashedPassword);
+    // A reset is how someone takes their account back: every session ends
+    await this.endAllSessions(tokenData.user_id, 'Password reset');
 
     logger.info('Password reset successfully', { userId: tokenData.user_id });
   }

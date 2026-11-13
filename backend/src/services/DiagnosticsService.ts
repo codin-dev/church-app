@@ -3,6 +3,8 @@ import { setAuditActor } from '../audit/actor';
 import { AccessAuditRepository } from '../repositories/AccessAuditRepository';
 import { Logger } from '../utils/logger';
 import { ValidationError, NotFoundError } from '../utils/errors';
+import { MemberLeaderGuard } from './MemberLeaderGuard';
+import { assertDuplicatePair } from './memberMergeGuard';
 
 const logger = new Logger('DiagnosticsService');
 
@@ -379,6 +381,10 @@ export class DiagnosticsService {
       if (keepMemberId === removeMemberId) {
         throw new ValidationError('Nu poți uni un membru cu el însuși');
       }
+
+      // Only a real duplicate; the removed record is deleted, so it must be allowed to leave the list like a deletion
+      await assertDuplicatePair(client, keepMemberId, removeMemberId);
+      await new MemberLeaderGuard().assertCanLeaveList(removeMemberId);
 
       // Check if keepMember has a user account
       const keepMemberUser = await client.query(

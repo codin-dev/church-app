@@ -37,18 +37,6 @@ Login to the system.
 }
 ```
 
-### POST /auth/register
-Register a new user account.
-
-**Body:**
-```json
-{
-  "email": "user@example.com",
-  "password": "SecurePassword123",
-  "memberId": 5
-}
-```
-
 ### POST /auth/refresh
 Refresh access token.
 
@@ -67,6 +55,20 @@ Change current user's password (requires authentication).
 {
   "oldPassword": "OldPassword123",
   "newPassword": "NewPassword123"
+}
+```
+
+Every other session of the account ends. The response carries new tokens for the device that made the change
+(`data.accessToken`, `data.refreshToken`); its old tokens stop working. Resetting a password with a reset link
+(`POST /auth/reset-password`) ends every session.
+
+### POST /auth/logout
+Ends the session of a refresh token on the server (no access token needed).
+
+**Body:**
+```json
+{
+  "refreshToken": "..."
 }
 ```
 

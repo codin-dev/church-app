@@ -10,6 +10,7 @@ import { KeyRound } from 'lucide-react';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 import PublicRequestsSection from '@/components/public/PublicRequestsSection';
 import AccentRule from '@/components/ui/AccentRule';
+import { safeRedirectPath } from '@/lib/safeRedirect';
 
 function LoginForm() {
   const [email, setEmail] = useState('');
@@ -21,7 +22,8 @@ function LoginForm() {
   const { login } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get('redirectUrl');
+  // Only a path inside the app: the parameter can be set by anyone who sends a link
+  const redirectUrl = safeRedirectPath(searchParams.get('redirectUrl'));
 
   // WebAuthn hook
   const {
@@ -54,13 +56,13 @@ function LoginForm() {
   // Handle passkey prompt close (called by modal when dismissed or completed)
   const handlePasskeyPromptClose = () => {
     setShowPasskeyPrompt(false);
-    router.push(redirectUrl || '/dashboard');
+    router.push(redirectUrl);
   };
 
   // Handle when modal decides not to show (auto-redirect)
   const handlePasskeyPromptSkip = () => {
     setShowPasskeyPrompt(false);
-    router.push(redirectUrl || '/dashboard');
+    router.push(redirectUrl);
   };
 
   // Handle passkey login
@@ -78,7 +80,7 @@ function LoginForm() {
 
         // Instead of reload, use router.push with window.location
         // This ensures the redirect happens before any page reload
-        window.location.href = redirectUrl || '/dashboard';
+        window.location.href = redirectUrl;
       } else {
         setError('Autentificare eșuată');
       }

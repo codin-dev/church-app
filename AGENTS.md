@@ -28,22 +28,31 @@ These rules bind every coding agent (Claude Code, Codex, others) and every human
   Frontend: Next.js App Router, Tailwind CSS.
 - Migrations live in `backend/migrations/`, numbered sequentially. A new table needs a seeder in
   `backend/seeds/` or an `INTENTIONALLY_EMPTY` reason.
-- Tests: `cd backend && REQUIRE_PG=1 npm test`, `node --test deploy/tests/*.test.mjs scripts/release/*.test.mjs`,
-  `npx tsc --noEmit` in `backend/` and `frontend/`.
+- Tests: `cd backend && REQUIRE_PG=1 npm test`, `cd frontend && npm test`,
+  `node --test deploy/tests/*.test.mjs scripts/release/*.test.mjs`, `npx tsc --noEmit` in `backend/` and `frontend/`.
 
 ## Branches and releases
 
 - `main` holds released code; `dev` is the integration branch. Both are permanent: never delete them,
   never force-push them, never commit or push to them directly. (The repo is private on GitHub Free, so
-  GitHub cannot enforce this: it is on every contributor and agent.)
+  GitHub cannot enforce this: it is on every contributor and agent.) The one exception is the
+  **Release 1: prepare (dev)** workflow, which commits only the `CHANGELOG.md` version heading to `dev`.
 - All work happens on a feature branch cut from `dev` (`feat/…`, `fix/…`, `chore/…`, `docs/…`), with a PR into
   `dev`, merged with **squash**. The feature branch is deleted after the merge.
 - A release goes from `dev` to `main` with a PR merged with a **merge commit** (never squash: a squash makes
   `dev` and `main` drift apart and every later release PR conflicts).
 - Dependabot opens its PRs against `dev`.
-- Releases are published only from `main`: normally with the **Release** workflow in GitHub Actions (one button);
-  as a fallback, locally with `scripts/release/release.sh` and then `scripts/release/github-release.sh`
-  (see `docs/RELEASING.md`).
+- Every PR to `dev` that changes `backend/`, `frontend/` or `deploy/` (tests aside) adds one line for the
+  people who install the app under `## [Unreleased]` in `CHANGELOG.md`; the **Changelog check (PRs, automatic)**
+  workflow fails without it. A PR with nothing for them gets the `no-changelog` label. Never write a versioned
+  section by hand.
+- A release, in GitHub Actions (see `docs/RELEASING.md`): **Release 1: prepare (dev)** on `dev` turns Unreleased
+  into the version and opens the `dev` → `main` PR; merge it with a merge commit; then **Release 2: Intel/AMD (amd64)**
+  on `main`, then **Release 3: ARM (arm64)**. Releases are published only from `main`. As a fallback, locally with
+  `scripts/release/release.sh` and then `scripts/release/github-release.sh`.
 - Actions minutes are limited (private repo on GitHub Free: 2000 min/month). Do not add triggers that run the
   same checks twice for one change, and do not schedule anything more often than weekly.
 - CI must be green before a merge. A failing check is a real problem to fix, not to re-run.
+- Before opening a PR, review the branch's changes for security (in Claude Code: `/security-review`): authorization on
+  every new or changed route, SQL built from strings, shell commands, file paths, uploads, secrets, and data that
+  public pages or logs could expose. Fix what it confirms, or say in the PR why a finding does not apply.

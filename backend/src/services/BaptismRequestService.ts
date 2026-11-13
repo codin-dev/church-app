@@ -10,6 +10,7 @@ import { pdfGenerator } from '../utils/pdfGenerator';
 import { BaptismRequest } from '../types';
 import { normalizePhoneNumber } from '../utils/phoneValidator';
 import { EmailService } from './EmailService';
+import { mayConfirmTo } from '../utils/confirmationEmailGate';
 import { pushNotifications } from './pushNotifications';
 import path from 'path';
 import fs from 'fs/promises';
@@ -70,8 +71,8 @@ export class BaptismRequestService {
     logger.info('Baptism request created', { requestId: request.id });
     pushNotifications.baptismRequested();
     if (email) {
-      void this.emailService
-        .sendBaptismRequestConfirmation(email, `${data.first_name} ${data.last_name}`)
+      void mayConfirmTo('baptism', email, request.id)
+        .then(may => (may ? this.emailService.sendBaptismRequestConfirmation(email, `${data.first_name} ${data.last_name}`) : undefined))
         .catch(() => logger.error('Baptism request confirmation email could not be sent'));
     }
 

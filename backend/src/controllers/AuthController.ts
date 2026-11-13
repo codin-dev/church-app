@@ -1,7 +1,10 @@
 import { Request, Response } from 'express';
 import { AuthService } from '../services/AuthService';
+import { Logger } from '../utils/logger';
 import { asyncHandler } from '../middleware/errorHandler';
 import { AuthenticatedRequest } from '../types';
+
+const logger = new Logger('AuthController');
 
 export class AuthController {
   private authService: AuthService;
@@ -32,28 +35,6 @@ export class AuthController {
     });
   });
 
-  register = asyncHandler(async (req: Request, res: Response) => {
-    const { email, password, memberId, gdprConsent } = req.body;
-
-    // Get client IP address (supports proxy)
-    const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0].trim() ||
-                      req.socket.remoteAddress ||
-                      'unknown';
-
-    const consentData = gdprConsent ? {
-      ...gdprConsent,
-      ipAddress,
-    } : undefined;
-
-    const result = await this.authService.register(email, password, memberId, consentData);
-
-    res.status(201).json({
-      success: true,
-      message: 'Cont creat cu succes',
-      data: result,
-    });
-  });
-
   refreshToken = asyncHandler(async (req: Request, res: Response) => {
     const { refreshToken } = req.body;
 
@@ -79,14 +60,24 @@ export class AuthController {
       const { oldPassword, newPassword } = req.body;
       const userId = req.user!.id;
 
-      await this.authService.changePassword(userId, oldPassword, newPassword);
+      // The other sessions end; this device continues with the new tokens
+      const tokens = await this.authService.changePassword(userId, oldPassword, newPassword, {
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      });
 
       res.json({
         success: true,
         message: 'Parola a fost schimbată cu succes',
+        data: tokens,
       });
     }
   );
+
+  logout = asyncHandler(async (req: Request, res: Response) => {
+    await this.authService.logout(req.body.refreshToken);
+    res.json({ success: true });
+  });
 
   me = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({
@@ -99,7 +90,11 @@ export class AuthController {
     async (req: Request, res: Response) => {
       const { email } = req.body;
 
-      await this.authService.requestPasswordReset(email);
+      // In the background: waiting for the mail server, or failing when it cannot send, would tell a real
+      // account from an unknown address. A failure is in the log.
+      void this.authService.requestPasswordReset(email).catch(error => {
+        logger.error('Password reset request failed', error as Error);
+      });
 
       res.json({
         success: true,

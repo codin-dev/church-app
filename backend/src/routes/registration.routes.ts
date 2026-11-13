@@ -3,6 +3,8 @@ import { body, query } from 'express-validator';
 import { RegistrationController } from '../controllers/RegistrationController';
 import { validate } from '../middleware/validation';
 import { authenticate, authorize } from '../middleware/auth';
+import { publicRateLimit } from '../middleware/publicRateLimit';
+import { capTextFields } from '../middleware/capTextFields';
 
 const router = Router();
 const registrationController = new RegistrationController();
@@ -29,6 +31,9 @@ router.get(
 
 router.post(
   '/',
+  // Public: a few requests an hour per network, and no field longer than a real answer
+  publicRateLimit('registration-request', 5, 60 * 60 * 1000),
+  capTextFields(255, { first_name: 100, last_name: 100, notes: 2000, commitments_shown: 5000 }),
   validate([
     body('first_name')
       .trim()

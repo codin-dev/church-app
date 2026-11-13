@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import { hasValidAccessToken } from './middleware/apiRateLimitSkip';
 import path from 'path';
 import { config } from './config/env';
 import { assertPublicUrlConfigured } from './config/publicUrl';
@@ -62,6 +63,7 @@ import { loadSavedDomain } from './setup/DomainService';
 import { recoverPendingProxy } from './setup/proxyRecovery';
 import { createRecoveryKitRouter } from './routes/recoveryKit.routes';
 import { warnIfUploadsOverEmptyDatabase } from './setup/uploadsOverEmptyDatabase';
+import { sealStoredSecrets } from './setup/sealStoredSecrets';
 
 const logger = new Logger('Server');
 const app = express();
@@ -106,10 +108,8 @@ const apiLimiter = rateLimit({
       message: `Prea multe cereri. Încercați din nou în ${seconds} secunde.`,
     });
   },
-  skip: (req) => {
-    // Skip rate limiting for authenticated users with valid tokens
-    return !!req.headers.authorization;
-  },
+  // Signed-in users (a valid token, not just any Authorization header) are limited per user where needed
+  skip: hasValidAccessToken,
 });
 
 app.use(helmet());
@@ -212,6 +212,13 @@ const startServer = async () => {
     const setupCode = await setupService.ensureCode();
     if (setupCode) console.log(`Cod de configurare (valabil până la următoarea pornire): ${setupCode}`);
     await warnIfUploadsOverEmptyDatabase(setupService, path.resolve(config.upload.directory), logger);
+
+    try {
+      await sealStoredSecrets();
+    } catch (error) {
+      // Never stops the server; the keys stay readable in clear and the next start tries again
+      logger.warn(`Saved SMS and AI keys could not be encrypted (${(error as Error).message})`);
+    }
 
     try {
       const { source } = await loadVapidKeys();

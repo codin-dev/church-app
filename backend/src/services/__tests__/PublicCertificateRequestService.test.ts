@@ -142,8 +142,22 @@ describe('PublicCertificateRequestService verification', () => {
   it.each([
     ['phone', '0712345678', sendVerificationCode],
     ['email', 'member@example.ro', sendEmailVerificationCode],
-  ] as const)('sends an account-claim verification code to an unlisted %s contact', async (channel, contact, deliveryMock) => {
+  ] as const)('does not send an account-claim code to an unlisted %s contact, and answers as if it did', async (channel, contact, deliveryMock) => {
+    // Anyone could type any number: a code goes only to a contact the church has on record
     query.mockResolvedValue({ rows: [{ exists: false }] });
+    const service = new PublicCertificateRequestService();
+
+    await expect(service.sendVerificationCode(channel, contact, '127.0.0.1', 'account_claim'))
+      .resolves.toMatchObject({ reused: false });
+
+    expect(deliveryMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['phone', '0712345678', sendVerificationCode],
+    ['email', 'member@example.ro', sendEmailVerificationCode],
+  ] as const)('sends an account-claim code to a %s contact of an active member', async (channel, contact, deliveryMock) => {
+    query.mockResolvedValue({ rows: [{ exists: true }] });
     const service = new PublicCertificateRequestService();
 
     await expect(service.sendVerificationCode(channel, contact, '127.0.0.1', 'account_claim'))

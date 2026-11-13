@@ -271,6 +271,12 @@ export class CertificateService {
     return this.certificateRepository.findCertificatesByMemberId(member.id);
   }
 
+  /** Whether the member record is the account's own */
+  async isOwnMember(memberId: number, userId: number): Promise<boolean> {
+    const member = await this.memberRepository.findByUserId(userId);
+    return member !== null && member !== undefined && member.id === memberId;
+  }
+
   async isCertificateOwner(requestId: number, userId: number): Promise<boolean> {
     // Get the request to find which member it belongs to
     const request = await this.certificateRepository.findRequestById(requestId);

@@ -39,12 +39,13 @@ export class FamilyController {
         throw new NotFoundError('Nu sunteți asociat cu o familie');
       }
 
-      // Get family with all members
-      const result = await this.familyService.getFamilyWithMembers(familyId);
+      // The family and its members, without the internal columns of their member records
+      const family = await this.familyService.getFamilyById(familyId);
+      const members = await this.memberRepository.findFamilyForRelative(familyId);
 
       res.json({
         success: true,
-        data: result,
+        data: { family, members },
       });
     }
   );

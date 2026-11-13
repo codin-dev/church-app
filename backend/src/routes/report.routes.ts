@@ -7,10 +7,13 @@ import { authenticate, authorize } from '../middleware/auth';
 const router = Router();
 const reportController = new ReportController();
 
+// A file with members' data (names, birth dates, contacts) needs export_data, the full level of "Rapoarte și export";
+// generate_reports alone shows only the statistics on screen. The import template has no data.
+
 router.get(
   '/members',
   authenticate,
-  authorize('generate_reports'),
+  authorize('export_data'),
   validate([
     query('format')
       .optional()
@@ -30,7 +33,7 @@ router.get(
 router.get(
   '/birthdays',
   authenticate,
-  authorize('generate_reports'),
+  authorize('export_data'),
   validate([
     query('month')
       .isInt({ min: 1, max: 12 })
@@ -42,7 +45,7 @@ router.get(
 router.get(
   '/growth',
   authenticate,
-  authorize('generate_reports'),
+  authorize('export_data'),
   validate([
     query('startDate')
       .isISO8601()
@@ -64,7 +67,7 @@ router.get(
 router.get(
   '/families',
   authenticate,
-  authorize('generate_reports'),
+  authorize('export_data'),
   validate([
     query('format')
       .optional()
@@ -77,7 +80,7 @@ router.get(
 router.get(
   '/members/enhanced-export',
   authenticate,
-  authorize('generate_reports'),
+  authorize('export_data'),
   validate([
     query('format')
       .optional()
