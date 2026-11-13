@@ -5,7 +5,8 @@ vi.mock('../../config/database', () => ({ pool: { query: vi.fn() } }));
 import { MyScheduleEntry } from '../mySchedules';
 import { createReconciler, diffAssignments } from '../scheduleReconcile';
 
-const e = (date: string, role = 'Predică'): MyScheduleEntry => ({ date, service: 'Dimineata', kind: 'preaching', role });
+const e = (date: string, role = 'Predică', roleKey = role === 'Predică' ? 'rt:1' : 'rt:2'): MyScheduleEntry =>
+  ({ date, service: 'Dimineata', kind: 'preaching', role, roleKey });
 
 describe('diffAssignments', () => {
   it('reports a first publish as all added', () => {
@@ -23,6 +24,10 @@ describe('diffAssignments', () => {
 
   it('tells a member who is no longer on the schedule', () => {
     expect(diffAssignments(new Map(), new Map([[7, [e('2026-12-06')]]]))).toEqual([{ memberId: 7, added: [], removed: [e('2026-12-06')] }]);
+  });
+
+  it('ignores a renamed role or group: same id, new name', () => {
+    expect(diffAssignments(new Map([[7, [e('2026-12-06', 'Predică (duminică)', 'rt:1')]]]), new Map([[7, [e('2026-12-06', 'Predică', 'rt:1')]]]))).toEqual([]);
   });
 
   it('treats a changed role on the same date as a change', () => {

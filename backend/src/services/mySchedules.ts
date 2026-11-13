@@ -4,12 +4,21 @@ import { isModuleOn } from '../modules/moduleState';
 import { localNow } from './agendaDates';
 
 /** One date a member serves on, as shown on their own page and in their notifications. */
-export type MyScheduleEntry = { date: string; service: string; kind: 'preaching' | 'singing'; role: string };
+export type MyScheduleEntry = {
+  date: string;
+  service: string;
+  kind: 'preaching' | 'singing';
+  /** What is shown: role type name or "Cântări – <group>". */
+  role: string;
+  /** Stable id behind the role (`rt:<role type id>` or `g:<group id>`), so renaming never looks like a change. */
+  roleKey: string;
+};
 
 /** A singing slot that may involve the member, and how. */
 export type SingingCandidateRow = {
   slot_id: number;
   slot_date: string;
+  group_id: number;
   service_label: string;
   group_name: string;
   via: 'group' | 'replacement' | 'extra';
@@ -34,7 +43,7 @@ export function toSingingEntries(rows: SingingCandidateRow[]): MyScheduleEntry[]
   const bySlot = new Map<number, MyScheduleEntry>();
   for (const row of rows) {
     if (bySlot.has(row.slot_id) || !sings(row)) continue;
-    bySlot.set(row.slot_id, { date: row.slot_date, service: row.service_label, kind: 'singing', role: `Cântări – ${row.group_name}` });
+    bySlot.set(row.slot_id, { date: row.slot_date, service: row.service_label, kind: 'singing', role: `Cântări – ${row.group_name}`, roleKey: `g:${row.group_id}` });
   }
   return sortEntries([...bySlot.values()]);
 }

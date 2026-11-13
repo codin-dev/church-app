@@ -5,7 +5,7 @@ vi.mock('../../config/database', () => ({ pool: { query: vi.fn() } }));
 import { MyScheduleEntry } from '../mySchedules';
 import { createScheduleNotifier, SMS_GROUPING_MS } from '../scheduleNotifier';
 
-const e = (date: string): MyScheduleEntry => ({ date, service: 'Dimineata', kind: 'preaching', role: 'Predică' });
+const e = (date: string): MyScheduleEntry => ({ date, service: 'Dimineata', kind: 'preaching', role: 'Predică', roleKey: 'rt:1' });
 const account = (userId: number, email: string, on: Partial<{ email_on: boolean; push_on: boolean; sms_on: boolean }> = {}) =>
   ({ userId, email, email_on: true, push_on: true, sms_on: true, ...on });
 

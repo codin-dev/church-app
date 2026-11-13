@@ -13,7 +13,10 @@ CREATE TABLE IF NOT EXISTS schedule_notification_log (
   member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
   slot_date DATE NOT NULL,
   service_label VARCHAR(100) NOT NULL,
+  -- Stable id of the role ('rt:<role type id>' or 'g:<group id>'): renaming a role or group is not a change
+  role_key VARCHAR(30) NOT NULL,
+  -- The name as it was told, for the "no longer scheduled" message
   role VARCHAR(150) NOT NULL,
   sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  PRIMARY KEY (schedule_kind, schedule_id, member_id, slot_date, service_label, role)
+  PRIMARY KEY (schedule_kind, schedule_id, member_id, slot_date, service_label, role_key)
 );

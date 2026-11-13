@@ -10,7 +10,7 @@ export class MySchedulesRepository {
 
   async preachingEntries(memberId: number, fromDate: string): Promise<MyScheduleEntry[]> {
     const result = await pool.query<MyScheduleEntry>(
-      `SELECT to_char(ss.slot_date, 'YYYY-MM-DD') AS date, ss.service_label AS service, 'preaching' AS kind, srt.name AS role
+      `SELECT to_char(ss.slot_date, 'YYYY-MM-DD') AS date, ss.service_label AS service, 'preaching' AS kind, srt.name AS role, 'rt:' || srt.id AS "roleKey"
        FROM schedule_slots ss
        JOIN schedules s ON s.id = ss.schedule_id AND s.status = 'published'
        JOIN schedule_role_types srt ON srt.id = ss.role_type_id
@@ -30,17 +30,17 @@ export class MySchedulesRepository {
          JOIN singing_groups g ON g.id = sl.singing_group_id
          WHERE sl.slot_date >= $2::date
        )
-       SELECT f.id AS slot_id, to_char(f.slot_date, 'YYYY-MM-DD') AS slot_date, f.service_label, f.group_name,
+       SELECT f.id AS slot_id, to_char(f.slot_date, 'YYYY-MM-DD') AS slot_date, f.singing_group_id AS group_id, f.service_label, f.group_name,
               'group' AS via, COALESCE(gm.is_floating, false) AS is_floating, gm.service_restriction,
               EXISTS (SELECT 1 FROM singing_group_slot_overrides o WHERE o.slot_id = f.id AND o.original_member_id = $1) AS overridden
        FROM future f
        JOIN singing_group_members gm ON gm.singing_group_id = f.singing_group_id AND gm.member_id = $1
        UNION ALL
-       SELECT f.id, to_char(f.slot_date, 'YYYY-MM-DD'), f.service_label, f.group_name, 'replacement', false, NULL, false
+       SELECT f.id, to_char(f.slot_date, 'YYYY-MM-DD'), f.singing_group_id, f.service_label, f.group_name, 'replacement', false, NULL, false
        FROM future f
        JOIN singing_group_slot_overrides o ON o.slot_id = f.id AND o.replacement_member_id = $1
        UNION ALL
-       SELECT f.id, to_char(f.slot_date, 'YYYY-MM-DD'), f.service_label, f.group_name, 'extra', false, NULL, false
+       SELECT f.id, to_char(f.slot_date, 'YYYY-MM-DD'), f.singing_group_id, f.service_label, f.group_name, 'extra', false, NULL, false
        FROM future f
        JOIN singing_group_slot_extras e ON e.slot_id = f.id AND e.member_id = $1
        ORDER BY slot_date, service_label`,

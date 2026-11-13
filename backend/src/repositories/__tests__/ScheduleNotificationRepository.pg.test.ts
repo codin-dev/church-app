@@ -12,6 +12,7 @@ vi.mock('../../config/database', () => ({
 import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
 import { insertMember } from '../../test/pgFixtures';
 import { ScheduleNotificationRepository } from '../ScheduleNotificationRepository';
+import { diffAssignments } from '../../services/scheduleReconcile';
 
 const pg = new ThrowawayPostgres();
 let db: Client;
@@ -41,7 +42,7 @@ describe.skipIf(!binDir)('ScheduleNotificationRepository', () => {
     }
 
     expect(await repository.currentAssignments('preaching', published, TODAY)).toEqual(new Map([
-      [ana, [{ date: '2026-12-06', service: 'Seara', kind: 'preaching', role: 'Îndemn' }]],
+      [ana, [{ date: '2026-12-06', service: 'Seara', kind: 'preaching', role: 'Îndemn', roleKey: `rt:${role}` }]],
     ]));
     expect((await repository.currentAssignments('preaching', draft, TODAY)).size).toBe(0);
   });
@@ -61,13 +62,28 @@ describe.skipIf(!binDir)('ScheduleNotificationRepository', () => {
 
     const current = await repository.currentAssignments('singing', schedule, TODAY);
     expect([...current.keys()]).toEqual([sub]);
-    expect(current.get(sub)).toEqual([{ date: '2026-12-06', service: 'Seara', kind: 'singing', role: 'Cântări – Trupa C' }]);
+    expect(current.get(sub)).toEqual([{ date: '2026-12-06', service: 'Seara', kind: 'singing', role: 'Cântări – Trupa C', roleKey: `g:${group}` }]);
     expect(await repository.publishedSingingScheduleIdsWithGroup(group, TODAY)).toEqual([schedule]);
+  });
+
+  it('a renamed group is not a change: what was told still matches by id', async () => {
+    const singer = await insertMember(db, 'Sara');
+    const group = (await db.query(`INSERT INTO singing_groups (name) VALUES ('Trupa D') RETURNING id`)).rows[0].id;
+    await db.query(`INSERT INTO singing_group_members (singing_group_id, member_id, voice_type) VALUES ($1, $2, 'lead')`, [group, singer]);
+    const schedule = (await db.query(
+      `INSERT INTO singing_group_schedules (title, start_date, end_date, status) VALUES ('S', '2026-11-01', '2027-01-31', 'published') RETURNING id`)).rows[0].id;
+    await db.query(`INSERT INTO singing_group_slots (schedule_id, slot_date, service_label, singing_group_id) VALUES ($1, '2026-12-20', 'Dimineata', $2)`, [schedule, group]);
+    const before = await repository.currentAssignments('singing', schedule, TODAY);
+    await repository.recordChanges('singing', schedule, [{ memberId: singer, added: before.get(singer)!, removed: [] }]);
+    await db.query(`UPDATE singing_groups SET name = 'Trupa Nouă' WHERE id = $1`, [group]);
+    const now = await repository.currentAssignments('singing', schedule, TODAY);
+    const told = await repository.toldAssignments('singing', schedule, TODAY);
+    expect(diffAssignments(now, told)).toEqual([]);
   });
 
   it('records what was told and forgets it again', async () => {
     const member = await insertMember(db, 'Paula');
-    const entry = { date: '2026-12-06', service: 'Dimineata', kind: 'preaching' as const, role: 'Predică' };
+    const entry = { date: '2026-12-06', service: 'Dimineata', kind: 'preaching' as const, role: 'Predică', roleKey: 'rt:1' };
     const later = { ...entry, date: '2026-12-13' };
     await repository.recordChanges('preaching', 99, [{ memberId: member, added: [entry, later], removed: [] }]);
     await repository.recordChanges('preaching', 99, [{ memberId: member, added: [], removed: [entry] }]);

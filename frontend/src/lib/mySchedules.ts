@@ -1,5 +1,5 @@
 /** Mirrors backend/src/services/mySchedules.ts. Keep the names identical. */
-export type MyScheduleEntry = { date: string; service: string; kind: 'preaching' | 'singing'; role: string };
+export type MyScheduleEntry = { date: string; service: string; kind: 'preaching' | 'singing'; role: string; roleKey: string };
 
 export type MonthGroup = { month: string; entries: MyScheduleEntry[] };
 

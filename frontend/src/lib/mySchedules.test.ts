@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatEntryDay, groupByMonth, type MyScheduleEntry } from './mySchedules.ts';
 
-const entry = (date: string): MyScheduleEntry => ({ date, service: 'Dimineata', kind: 'preaching', role: 'Predică' });
+const entry = (date: string): MyScheduleEntry => ({ date, service: 'Dimineata', kind: 'preaching', role: 'Predică', roleKey: 'rt:1' });
 
 test('groupByMonth keeps order and groups by month', () => {
   const out = groupByMonth([entry('2026-12-06'), entry('2026-12-20'), entry('2027-01-03')]);

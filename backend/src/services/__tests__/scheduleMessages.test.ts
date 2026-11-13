@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emailFor, pushFor, smsFor } from '../scheduleMessages';
 import { MyScheduleEntry } from '../mySchedules';
 
-const e = (date: string, role = 'Predică', service = 'Dimineata'): MyScheduleEntry => ({ date, service, kind: 'preaching', role });
+const e = (date: string, role = 'Predică', service = 'Dimineata'): MyScheduleEntry => ({ date, service, kind: 'preaching', role, roleKey: role });
 const added = (...entries: MyScheduleEntry[]) => ({ memberId: 7, added: entries, removed: [] });
 
 describe('emailFor', () => {

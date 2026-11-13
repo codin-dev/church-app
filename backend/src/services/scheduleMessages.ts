@@ -51,7 +51,7 @@ export function pushFor(kind: ScheduleKind, change: MemberChange, firstPublish: 
   };
 }
 
-const keyOf = (entry: MyScheduleEntry) => `${entry.kind}|${entry.date}|${entry.service}|${entry.role}`;
+const keyOf = (entry: MyScheduleEntry) => `${entry.kind}|${entry.date}|${entry.service}|${entry.roleKey}`;
 
 /** One short SMS for everything that changed for one person (possibly several changes merged); '' when it all cancels out. */
 export function smsFor(changes: MemberChange[]): string {

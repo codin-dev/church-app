@@ -4,13 +4,13 @@ vi.mock('../../config/database', () => ({ pool: { query: vi.fn() } }));
 import { MySchedulesService, sortEntries, toSingingEntries } from '../mySchedules';
 
 const base = {
-  slot_id: 1, slot_date: '2026-12-06', service_label: 'Dimineata', group_name: 'Trupa A',
+  slot_id: 1, slot_date: '2026-12-06', group_id: 3, service_label: 'Dimineata', group_name: 'Trupa A',
   via: 'group' as const, is_floating: false, service_restriction: null, overridden: false,
 };
 
 describe('toSingingEntries', () => {
   it('keeps a regular group member', () => {
-    expect(toSingingEntries([base])).toEqual([{ date: '2026-12-06', service: 'Dimineata', kind: 'singing', role: 'Cântări – Trupa A' }]);
+    expect(toSingingEntries([base])).toEqual([{ date: '2026-12-06', service: 'Dimineata', kind: 'singing', role: 'Cântări – Trupa A', roleKey: 'g:3' }]);
   });
 
   it('drops the other service for a floating singer with a restriction', () => {
@@ -36,16 +36,16 @@ describe('toSingingEntries', () => {
 
 describe('sortEntries', () => {
   it('sorts by date, then service', () => {
-    const e = (date: string, service: string) => ({ date, service, kind: 'preaching' as const, role: 'Predică' });
+    const e = (date: string, service: string) => ({ date, service, kind: 'preaching' as const, role: 'Predică', roleKey: 'rt:1' });
     expect(sortEntries([e('2026-12-13', 'Dimineata'), e('2026-12-06', 'Seara'), e('2026-12-06', 'Dimineata')]))
       .toEqual([e('2026-12-06', 'Dimineata'), e('2026-12-06', 'Seara'), e('2026-12-13', 'Dimineata')]);
   });
 });
 
 describe('MySchedulesService', () => {
-  const preaching = { date: '2026-12-13', service: 'Dimineata', kind: 'preaching' as const, role: 'Predică' };
+  const preaching = { date: '2026-12-13', service: 'Dimineata', kind: 'preaching' as const, role: 'Predică', roleKey: 'rt:1' };
   const singingRow = {
-    slot_id: 4, slot_date: '2026-12-06', service_label: 'Seara', group_name: 'Trupa B',
+    slot_id: 4, slot_date: '2026-12-06', group_id: 4, service_label: 'Seara', group_name: 'Trupa B',
     via: 'group' as const, is_floating: false, service_restriction: null, overridden: false,
   };
   const makeRepository = () => ({

@@ -31,7 +31,7 @@ export class ScheduleNotificationRepository {
 
   private async currentPreaching(scheduleId: number, fromDate: string): Promise<Map<number, MyScheduleEntry[]>> {
     const result = await pool.query<EntryRow>(
-      `SELECT ss.member_id, to_char(ss.slot_date, 'YYYY-MM-DD') AS date, ss.service_label AS service, 'preaching' AS kind, srt.name AS role
+      `SELECT ss.member_id, to_char(ss.slot_date, 'YYYY-MM-DD') AS date, ss.service_label AS service, 'preaching' AS kind, srt.name AS role, 'rt:' || srt.id AS "roleKey"
        FROM schedule_slots ss
        JOIN schedules s ON s.id = ss.schedule_id AND s.status = 'published'
        JOIN schedule_role_types srt ON srt.id = ss.role_type_id
@@ -52,18 +52,18 @@ export class ScheduleNotificationRepository {
          JOIN singing_groups g ON g.id = sl.singing_group_id
          WHERE sl.schedule_id = $1 AND sl.slot_date >= $2::date
        ), candidates AS (
-         SELECT gm.member_id, f.id AS slot_id, f.slot_date, f.service_label, f.group_name, 'group' AS via,
+         SELECT gm.member_id, f.id AS slot_id, f.slot_date, f.singing_group_id AS group_id, f.service_label, f.group_name, 'group' AS via,
                 COALESCE(gm.is_floating, false) AS is_floating, gm.service_restriction,
                 EXISTS (SELECT 1 FROM singing_group_slot_overrides o WHERE o.slot_id = f.id AND o.original_member_id = gm.member_id) AS overridden
          FROM future f JOIN singing_group_members gm ON gm.singing_group_id = f.singing_group_id
          UNION ALL
-         SELECT o.replacement_member_id, f.id, f.slot_date, f.service_label, f.group_name, 'replacement', false, NULL, false
+         SELECT o.replacement_member_id, f.id, f.slot_date, f.singing_group_id, f.service_label, f.group_name, 'replacement', false, NULL, false
          FROM future f JOIN singing_group_slot_overrides o ON o.slot_id = f.id AND o.replacement_member_id IS NOT NULL
          UNION ALL
-         SELECT e.member_id, f.id, f.slot_date, f.service_label, f.group_name, 'extra', false, NULL, false
+         SELECT e.member_id, f.id, f.slot_date, f.singing_group_id, f.service_label, f.group_name, 'extra', false, NULL, false
          FROM future f JOIN singing_group_slot_extras e ON e.slot_id = f.id
        )
-       SELECT c.member_id, c.slot_id, to_char(c.slot_date, 'YYYY-MM-DD') AS slot_date, c.service_label, c.group_name,
+       SELECT c.member_id, c.slot_id, to_char(c.slot_date, 'YYYY-MM-DD') AS slot_date, c.group_id, c.service_label, c.group_name,
               c.via, c.is_floating, c.service_restriction, c.overridden
        FROM candidates c
        JOIN members m ON m.id = c.member_id AND m.deleted = false AND m.member_status = 'active'
@@ -82,7 +82,7 @@ export class ScheduleNotificationRepository {
 
   async toldAssignments(kind: ScheduleKind, scheduleId: number, fromDate: string): Promise<Map<number, MyScheduleEntry[]>> {
     const result = await pool.query<EntryRow>(
-      `SELECT member_id, to_char(slot_date, 'YYYY-MM-DD') AS date, service_label AS service, schedule_kind AS kind, role
+      `SELECT member_id, to_char(slot_date, 'YYYY-MM-DD') AS date, service_label AS service, schedule_kind AS kind, role, role_key AS "roleKey"
        FROM schedule_notification_log
        WHERE schedule_kind = $1 AND schedule_id = $2 AND slot_date >= $3::date
        ORDER BY slot_date, service_label`,
@@ -99,14 +99,14 @@ export class ScheduleNotificationRepository {
         for (const entry of removed) {
           await client.query(
             `DELETE FROM schedule_notification_log
-             WHERE schedule_kind = $1 AND schedule_id = $2 AND member_id = $3 AND slot_date = $4::date AND service_label = $5 AND role = $6`,
-            [kind, scheduleId, memberId, entry.date, entry.service, entry.role]);
+             WHERE schedule_kind = $1 AND schedule_id = $2 AND member_id = $3 AND slot_date = $4::date AND service_label = $5 AND role_key = $6`,
+            [kind, scheduleId, memberId, entry.date, entry.service, entry.roleKey]);
         }
         for (const entry of added) {
           await client.query(
-            `INSERT INTO schedule_notification_log (schedule_kind, schedule_id, member_id, slot_date, service_label, role)
-             VALUES ($1, $2, $3, $4::date, $5, $6) ON CONFLICT DO NOTHING`,
-            [kind, scheduleId, memberId, entry.date, entry.service, entry.role]);
+            `INSERT INTO schedule_notification_log (schedule_kind, schedule_id, member_id, slot_date, service_label, role_key, role)
+             VALUES ($1, $2, $3, $4::date, $5, $6, $7) ON CONFLICT DO NOTHING`,
+            [kind, scheduleId, memberId, entry.date, entry.service, entry.roleKey, entry.role]);
         }
       }
       await client.query('COMMIT');

@@ -21,7 +21,7 @@ const MODULE_OF: Record<ScheduleKind, ModuleKey> = { preaching: 'schedules', sin
 
 const logger = new Logger('ScheduleReconcile');
 
-const keyOf = (entry: MyScheduleEntry) => `${entry.date}|${entry.service}|${entry.role}`;
+const keyOf = (entry: MyScheduleEntry) => `${entry.date}|${entry.service}|${entry.roleKey}`;
 
 export function diffAssignments(current: Map<number, MyScheduleEntry[]>, told: Map<number, MyScheduleEntry[]>): MemberChange[] {
   const changes: MemberChange[] = [];

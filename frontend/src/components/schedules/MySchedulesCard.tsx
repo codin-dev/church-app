@@ -36,7 +36,7 @@ export default function MySchedulesCard() {
             <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-brand-ink">{group.month}</h3>
             <ul className="flex flex-col gap-2">
               {group.entries.map(entry => (
-                <li key={`${entry.date}-${entry.service}-${entry.role}`} className="rounded-xl border border-line px-4 py-3">
+                <li key={`${entry.date}-${entry.service}-${entry.roleKey}`} className="rounded-xl border border-line px-4 py-3">
                   <p className="text-lg font-semibold text-slate-900 first-letter:uppercase">{formatEntryDay(entry.date)}</p>
                   <p className="text-base text-slate-700">{entry.role} · {entry.service}</p>
                 </li>

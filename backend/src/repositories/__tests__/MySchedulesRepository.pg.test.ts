@@ -56,7 +56,7 @@ describe.skipIf(!binDir)('MySchedulesRepository', () => {
     await slot(published, '2026-12-20', other);
 
     expect(await new MySchedulesRepository().preachingEntries(ana, TODAY)).toEqual([
-      { date: '2026-12-06', service: 'Dimineata', kind: 'preaching', role: 'Predică' },
+      { date: '2026-12-06', service: 'Dimineata', kind: 'preaching', role: 'Predică', roleKey: `rt:${role}` },
     ]);
   });
 
