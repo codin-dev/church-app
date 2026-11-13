@@ -112,7 +112,7 @@ export class PushSubscriptionRepository {
     const result = await pool.query<{ user_id: number }>(
       `SELECT DISTINCT u.id AS user_id
        FROM members m
-       JOIN users u ON u.member_id = m.id
+       JOIN users u ON u.member_id = m.id AND u.notify_push = true
        JOIN push_subscriptions ps ON ps.user_id = u.id
        WHERE ${MEMBER_FILTER_SQL}`,
       filterParams(filters)
