@@ -38,6 +38,9 @@ describe('WebAuthnService credential id handling (@simplewebauthn v13)', () => {
           ],
         };
       }
+      if (sql.includes('UPDATE webauthn_challenges') && sql.includes('RETURNING challenge')) {
+        return { rows: [{ challenge: 'chal' }] };
+      }
       if (sql.includes('FROM webauthn_challenges')) {
         return {
           rows: [{ id: 1, challenge: 'chal', expires_at: futureDate(), used: false }],
@@ -104,7 +107,8 @@ describe('WebAuthnService credential id handling (@simplewebauthn v13)', () => {
     });
 
     await service.verifyRegistration(42, { response: {} } as never);
-    const login = await service.verifyAuthentication({ id: CREDENTIAL_ID } as never);
+    const clientDataJSON = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge: 'chal' })).toString('base64url');
+    const login = await service.verifyAuthentication({ id: CREDENTIAL_ID, response: { clientDataJSON } } as never);
 
     const lookup = poolQuery.mock.calls.find(
       ([sql]) =>

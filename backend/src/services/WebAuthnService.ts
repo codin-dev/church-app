@@ -363,30 +363,10 @@ export class WebAuthnService {
 
     const credential = credentialResult.rows[0];
 
-    // Retrieve challenge
-    const challengeResult = await pool.query(
-      `SELECT id, challenge, expires_at, used
-       FROM webauthn_challenges
-       WHERE type = 'authentication'
-       ORDER BY created_at DESC
-       LIMIT 1`
-    );
-
-    if (challengeResult.rows.length === 0) {
-      throw new UnauthorizedError('Challenge invalid');
-    }
-
-    const challengeData = challengeResult.rows[0];
-
-    if (challengeData.used) {
-      throw new UnauthorizedError('Challenge deja folosit');
-    }
-
-    if (new Date() > new Date(challengeData.expires_at)) {
-      throw new UnauthorizedError('Challenge expirat');
-    }
-
-    const expectedChallenge = challengeData.challenge;
+    // The challenge this browser signed, spent here in one statement: it must be one the server issued for a
+    // sign-in, unused and unexpired. (The latest challenge of anyone was used before, so concurrent sign-ins
+    // broke each other.) A failed check below leaves it spent, so it never works twice.
+    const expectedChallenge = await this.spendAuthenticationChallenge(response);
 
     // Verify authentication response
     let verification: VerifiedAuthenticationResponse;
@@ -421,9 +401,6 @@ export class WebAuthnService {
       [verification.authenticationInfo.newCounter, credential.id]
     );
 
-    // Mark challenge as used
-    await pool.query(`UPDATE webauthn_challenges SET used = true WHERE id = $1`, [challengeData.id]);
-
     logger.info('Authentication successful', {
       userId: credential.user_id,
       credentialId: credential.credential_id,
@@ -434,6 +411,26 @@ export class WebAuthnService {
       userId: credential.user_id,
       credentialId: credential.credential_id,
     };
+  }
+
+  /** The challenge inside the signed client data, marked used; refused when the server did not issue it for a sign-in */
+  private async spendAuthenticationChallenge(response: AuthenticationResponseJSON): Promise<string> {
+    let challenge: unknown;
+    try {
+      challenge = JSON.parse(Buffer.from(response.response.clientDataJSON, 'base64url').toString('utf8')).challenge;
+    } catch {
+      challenge = undefined;
+    }
+    if (typeof challenge !== 'string' || challenge === '') throw new UnauthorizedError('Challenge invalid');
+
+    const spent = await pool.query(
+      `UPDATE webauthn_challenges SET used = true
+       WHERE challenge = $1 AND type = 'authentication' AND used = false AND expires_at > CURRENT_TIMESTAMP
+       RETURNING challenge`,
+      [challenge]
+    );
+    if (spent.rows.length === 0) throw new UnauthorizedError('Challenge invalid, expirat sau deja folosit');
+    return spent.rows[0].challenge;
   }
 
   /**

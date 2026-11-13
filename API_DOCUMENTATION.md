@@ -58,6 +58,20 @@ Change current user's password (requires authentication).
 }
 ```
 
+Every other session of the account ends. The response carries new tokens for the device that made the change
+(`data.accessToken`, `data.refreshToken`); its old tokens stop working. Resetting a password with a reset link
+(`POST /auth/reset-password`) ends every session.
+
+### POST /auth/logout
+Ends the session of a refresh token on the server (no access token needed).
+
+**Body:**
+```json
+{
+  "refreshToken": "..."
+}
+```
+
 ### GET /auth/me
 Get current user information (requires authentication).
 

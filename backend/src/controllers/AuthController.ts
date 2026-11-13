@@ -60,14 +60,24 @@ export class AuthController {
       const { oldPassword, newPassword } = req.body;
       const userId = req.user!.id;
 
-      await this.authService.changePassword(userId, oldPassword, newPassword);
+      // The other sessions end; this device continues with the new tokens
+      const tokens = await this.authService.changePassword(userId, oldPassword, newPassword, {
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      });
 
       res.json({
         success: true,
         message: 'Parola a fost schimbată cu succes',
+        data: tokens,
       });
     }
   );
+
+  logout = asyncHandler(async (req: Request, res: Response) => {
+    await this.authService.logout(req.body.refreshToken);
+    res.json({ success: true });
+  });
 
   me = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({

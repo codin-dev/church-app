@@ -8,6 +8,7 @@ import { Logger } from '../utils/logger';
 import { EmailService } from './EmailService';
 import { pool } from '../config/database';
 import { inTransaction } from '../access/transaction';
+import { invalidateAccess } from '../access/accessCache';
 import { AccessAuditRepository } from '../repositories/AccessAuditRepository';
 import { leaderRolePendingFor, roleNoteFor, setPasswordAndGrantPendingRole } from './TemporaryPassword';
 import type { ServantActor } from './ServantLeadership';
@@ -130,6 +131,31 @@ export class AuthService {
     );
 
     logger.warn('All refresh tokens revoked for user', { userId, reason });
+  }
+
+  /**
+   * Ends every session of the account: its refresh tokens are revoked and access tokens issued before now are
+   * refused (`authenticate` checks `sessions_revoked_at`). With `keepThisDevice` the time is cut to the whole
+   * second, so the tokens issued right after it for the device that asked are accepted (a token's issue time is
+   * in whole seconds).
+   */
+  private async endAllSessions(userId: number, reason: string, keepThisDevice = false): Promise<void> {
+    await this.revokeAllUserTokens(userId, reason);
+    await pool.query(
+      keepThisDevice
+        ? `UPDATE users SET sessions_revoked_at = date_trunc('second', NOW()) WHERE id = $1`
+        : 'UPDATE users SET sessions_revoked_at = NOW() WHERE id = $1',
+      [userId]
+    );
+    invalidateAccess(userId);
+  }
+
+  /** Signing out ends the session of this refresh token on the server, not only in the browser */
+  async logout(refreshToken: string): Promise<void> {
+    await pool.query(
+      'UPDATE refresh_tokens SET revoked_at = CURRENT_TIMESTAMP WHERE token_hash = $1 AND revoked_at IS NULL',
+      [this.hashToken(refreshToken)]
+    );
   }
 
   /**
@@ -329,8 +355,9 @@ export class AuthService {
   async changePassword(
     userId: number,
     oldPassword: string,
-    newPassword: string
-  ): Promise<void> {
+    newPassword: string,
+    metadata?: RefreshTokenMetadata
+  ): Promise<{ accessToken: string; refreshToken: string }> {
     const user = await this.userRepository.findById(userId);
 
     if (!user) {
@@ -357,6 +384,13 @@ export class AuthService {
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await setPasswordAndGrantPendingRole(userId, hashedPassword);
 
+    // Whoever else holds a session (a lost phone, a stolen token) is signed out; this device gets new tokens
+    await this.endAllSessions(userId, 'Password changed', true);
+    const { roles, permissions } = await this.userRepository.getUserRolesAndPermissions(userId);
+    const accessToken = this.generateAccessToken(userId, user.email, roles, permissions);
+    const refreshToken = this.generateRefreshToken(userId);
+    await this.storeRefreshToken(userId, refreshToken, metadata);
+
     logger.info('Password changed successfully', { userId });
 
     void pool.query(
@@ -368,6 +402,8 @@ export class AuthService {
     )).catch(() => {
       logger.error('Password change notification could not be sent');
     });
+
+    return { accessToken, refreshToken };
   }
 
   /** An invitation is the same link, valid longer and worded as an invitation to choose a password. */
@@ -443,6 +479,8 @@ export class AuthService {
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await setPasswordAndGrantPendingRole(tokenData.user_id, hashedPassword);
+    // A reset is how someone takes their account back: every session ends
+    await this.endAllSessions(tokenData.user_id, 'Password reset');
 
     logger.info('Password reset successfully', { userId: tokenData.user_id });
   }

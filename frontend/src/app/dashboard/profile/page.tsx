@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
+import { endSession, storeSessionTokens } from '@/lib/authSession';
 import { isValidE164, normalizeRomanianPhone, getPhoneValidationError } from '@/lib/phoneValidator';
 import { useWebAuthn, type WebAuthnCredential } from '@/hooks/useWebAuthn';
 import { PushNotificationsSection } from '@/components/pwa/PushNotificationsSection';
@@ -238,6 +239,9 @@ export default function ProfilePage() {
       });
 
       if (response.success) {
+        // The other sessions were ended; this device continues with the tokens the server just issued
+        const tokens = response.data as { accessToken?: string; refreshToken?: string } | undefined;
+        if (tokens?.accessToken && tokens.refreshToken) storeSessionTokens(tokens.accessToken, tokens.refreshToken);
         setPasswordSuccess(true);
         setPasswordData({ oldPassword: '', newPassword: '', confirmPassword: '' });
         setShowPasswordForm(false);
@@ -252,9 +256,8 @@ export default function ProfilePage() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+  const handleLogout = async () => {
+    await endSession();
     window.location.href = '/login';
   };
 
@@ -738,7 +741,7 @@ export default function ProfilePage() {
               Parolă Schimbată cu Succes
             </h3>
             <p className="text-slate-700 mb-6">
-              Parola dumneavoastră a fost schimbată cu succes. Doriți să vă deconectați acum pentru a testa noua parolă sau să rămâneți autentificat?
+              Parola dumneavoastră a fost schimbată cu succes. Ați fost deconectat de pe celelalte dispozitive. Doriți să vă deconectați și de aici, pentru a testa noua parolă, sau să rămâneți autentificat?
             </p>
             <div className="flex gap-3">
               <button

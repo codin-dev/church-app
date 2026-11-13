@@ -33,6 +33,22 @@ export function storeSessionTokens(accessToken: string, refreshToken: string): v
   localStorage.setItem('refreshToken', refreshToken);
 }
 
+/**
+ * Signing out: the server ends this session (its refresh token stops working), then the tokens are forgotten
+ * here. The server call is best effort, so signing out works offline too.
+ */
+export async function endSession(): Promise<void> {
+  const refreshToken = read('refreshToken');
+  if (refreshToken) {
+    await fetch(`${API_BASE}/auth/logout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    }).catch(() => undefined);
+  }
+  clearStoredTokens();
+}
+
 /** Removes the stored session tokens (what logout does), without navigating anywhere. */
 export function clearStoredTokens(): void {
   localStorage.removeItem('accessToken');
