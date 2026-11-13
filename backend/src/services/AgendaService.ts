@@ -2,7 +2,7 @@ import { randomBytes } from 'crypto';
 import { AgendaCategory, AgendaEventRow, AgendaEventValues, AgendaPerson, AgendaRepository } from '../repositories/AgendaRepository';
 import { NotFoundError, ValidationError } from '../utils/errors';
 import { hasPermission } from '../access/checks';
-import { isModuleOn } from '../middleware/requireModule';
+import { isModuleOn } from '../modules/moduleState';
 import { REMINDER_HOUR, addDays, localNow, reminderAlreadyCovered } from './agendaDates';
 import { buildIcsFeed } from './agendaIcs';
 import { AgendaChange, agendaNotifications } from './agendaNotifications';

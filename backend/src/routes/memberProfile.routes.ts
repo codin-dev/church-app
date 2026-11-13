@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { param } from 'express-validator';
+import { body, param } from 'express-validator';
 import { MemberProfileController } from '../controllers/MemberProfileController';
 import { authenticate } from '../middleware/auth';
 import { validate } from '../middleware/validation';
@@ -9,6 +9,14 @@ const memberProfileController = new MemberProfileController();
 
 // Protected routes - require authentication
 router.get('/me', authenticate, memberProfileController.getProfile);
+router.get('/me/schedules', authenticate, memberProfileController.getMySchedules);
+router.get('/me/notifications', authenticate, memberProfileController.getNotificationPreferences);
+router.put(
+  '/me/notifications',
+  authenticate,
+  validate(['email', 'push', 'sms'].map(field => body(field).isBoolean({ strict: true }).withMessage('Alegerea nu este validă'))),
+  memberProfileController.saveNotificationPreferences
+);
 router.get(
   '/me/children/:memberId',
   authenticate,

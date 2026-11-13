@@ -6,6 +6,7 @@ import { endSession, storeSessionTokens } from '@/lib/authSession';
 import { isValidE164, normalizeRomanianPhone, getPhoneValidationError } from '@/lib/phoneValidator';
 import { useWebAuthn, type WebAuthnCredential } from '@/hooks/useWebAuthn';
 import { PushNotificationsSection } from '@/components/pwa/PushNotificationsSection';
+import NotificationPreferencesSection from '@/components/notifications/NotificationPreferencesSection';
 import { Cloud, KeyRound, Pencil, QrCode, ShieldCheck, Smartphone, Trash2, type LucideIcon } from 'lucide-react';
 
 interface MemberProfile {
@@ -576,6 +577,8 @@ export default function ProfilePage() {
               </div>
             )}
           </div>
+
+          <NotificationPreferencesSection />
 
           <PushNotificationsSection />
 

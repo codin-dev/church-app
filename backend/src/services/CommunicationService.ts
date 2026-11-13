@@ -37,6 +37,7 @@ export class CommunicationService {
          AND member_status = 'active'
          AND email IS NOT NULL
          AND BTRIM(email) <> ''
+         AND NOT EXISTS (SELECT 1 FROM users u WHERE u.member_id = members.id AND u.is_active = true AND u.notify_email = false)
          AND ($1::text IS NULL OR gender = $1)
          AND ($2::boolean IS NULL OR is_registered_member = $2)
          AND ($3::int IS NULL OR birth_date <= CURRENT_DATE - ($3 * INTERVAL '1 year'))
@@ -55,6 +56,7 @@ export class CommunicationService {
          AND member_status = 'active'
          AND email IS NOT NULL
          AND BTRIM(email) <> ''
+         AND NOT EXISTS (SELECT 1 FROM users u WHERE u.member_id = members.id AND u.is_active = true AND u.notify_email = false)
          AND ($1::text IS NULL OR gender = $1)
          AND ($2::boolean IS NULL OR is_registered_member = $2)
          AND ($3::int IS NULL OR birth_date <= CURRENT_DATE - ($3 * INTERVAL '1 year'))
@@ -96,6 +98,7 @@ export class CommunicationService {
        WHERE id = ANY($1::int[])
          AND deleted = false
          AND member_status = 'active'
+         AND NOT EXISTS (SELECT 1 FROM users u WHERE u.member_id = members.id AND u.is_active = true AND u.notify_email = false)
          AND ($2::text IS NULL OR gender = $2)
          AND ($3::boolean IS NULL OR is_registered_member = $3)
          AND ($4::int IS NULL OR birth_date <= CURRENT_DATE - ($4 * INTERVAL '1 year'))

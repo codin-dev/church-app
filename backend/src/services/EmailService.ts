@@ -6,6 +6,8 @@ import { EmailSettings, EmailSettingsService } from './EmailSettingsService';
 import { verificationEmail, type VerificationPurpose } from '../utils/verificationMessages';
 import { displayChurchName } from '../utils/churchName';
 
+export const NOTIFICATION_FOOTER = 'Puteți schimba oricând cum primiți anunțurile din Profilul Meu → Notificări.';
+
 const logger = new Logger('EmailService');
 
 export interface EmailRecipient {
@@ -145,6 +147,12 @@ export class EmailService {
     }
 
     return { sent, failed, skipped, failedEmails };
+  }
+
+  /** A notification the person can switch off; always ends with where to change that. */
+  async sendNotificationEmail(to: string, subject: string, text: string): Promise<void> {
+    const body = `${text}\n\n${NOTIFICATION_FOOTER}`;
+    await this.send(to, subject, body, `<p>${escapeHtml(body).replace(/\n/g, '<br>')}</p>`);
   }
 
   async sendPasswordChangedEmail(to: string, userName: string): Promise<void> {
