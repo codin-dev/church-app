@@ -1,14 +1,16 @@
 import { ScheduleRepository, Schedule, ScheduleSlot, ScheduleListItem, MemberUnavailability, ScheduleRoleType } from '../repositories/ScheduleRepository';
 import { generateSchedule, GenerationInput, UnavailabilityEntry } from '../utils/scheduleGenerator';
 import { formatDateISO } from '../utils/dateUtils';
-import { pushNotifications } from './pushNotifications';
+import { ValidationError } from '../utils/errors';
+import { ScheduleChangeHooks, scheduleChangeHooks } from './scheduleChangeHooks';
+
+export const PUBLISHED_SCHEDULE_REGENERATE_MESSAGE = 'Programarea este publicată. Treceți-o în ciornă înainte de a o genera din nou.';
 
 export class ScheduleService {
-  private scheduleRepository: ScheduleRepository;
-
-  constructor() {
-    this.scheduleRepository = new ScheduleRepository();
-  }
+  constructor(
+    private scheduleRepository: ScheduleRepository = new ScheduleRepository(),
+    private hooks: ScheduleChangeHooks = scheduleChangeHooks,
+  ) {}
 
   async listSchedules(): Promise<ScheduleListItem[]> {
     return this.scheduleRepository.findAll();
@@ -37,6 +39,8 @@ export class ScheduleService {
     if (!schedule) {
       throw new Error('Schedule not found');
     }
+    // People were already told their dates; regenerating would silently change them all
+    if (schedule.status === 'published') throw new ValidationError(PUBLISHED_SCHEDULE_REGENERATE_MESSAGE);
 
     const config = schedule.config as {
       days: { dayOfWeek: number; services: string[] }[];
@@ -136,7 +140,9 @@ export class ScheduleService {
   }
 
   async updateSlot(slotId: number, memberId: number | null): Promise<void> {
-    return this.scheduleRepository.updateSlot(slotId, memberId);
+    const after = await this.hooks.touching({ kind: 'preachingSlot', id: slotId });
+    await this.scheduleRepository.updateSlot(slotId, memberId);
+    after();
   }
 
   async updateStatus(id: number, status: string): Promise<void> {
@@ -144,12 +150,14 @@ export class ScheduleService {
       return this.scheduleRepository.updateStatus(id, status);
     }
     if (await this.scheduleRepository.publish(id)) {
-      pushNotifications.schedulePublished(id);
+      this.hooks.published('preaching', id);
     }
   }
 
   async deleteSchedule(id: number): Promise<void> {
-    return this.scheduleRepository.delete(id);
+    const after = await this.hooks.deleting('preaching', id);
+    await this.scheduleRepository.delete(id);
+    after();
   }
 
   async getRoleTypes(): Promise<ScheduleRoleType[]> {

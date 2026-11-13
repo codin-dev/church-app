@@ -16,13 +16,17 @@ import {
   GroupInput,
 } from '../utils/singingGroupGenerator';
 import { formatDateISO } from '../utils/dateUtils';
+import { ValidationError } from '../utils/errors';
+import { ScheduleChangeHooks, scheduleChangeHooks } from './scheduleChangeHooks';
+import { PUBLISHED_SCHEDULE_REGENERATE_MESSAGE } from './ScheduleService';
 
 export class SingingGroupService {
-  private repo: SingingGroupRepository;
   private scheduleRepo: ScheduleRepository;
 
-  constructor() {
-    this.repo = new SingingGroupRepository();
+  constructor(
+    private repo: SingingGroupRepository = new SingingGroupRepository(),
+    private hooks: ScheduleChangeHooks = scheduleChangeHooks,
+  ) {
     this.scheduleRepo = new ScheduleRepository();
   }
 
@@ -57,7 +61,10 @@ export class SingingGroupService {
     isFloating: boolean;
     serviceRestriction: string | null;
   }): Promise<SingingGroupMember> {
-    return this.repo.addMember(data);
+    const after = await this.hooks.rosterChanging({ groupId: data.groupId });
+    const member = await this.repo.addMember(data);
+    after();
+    return member;
   }
 
   async updateMember(id: number, data: {
@@ -65,11 +72,15 @@ export class SingingGroupService {
     isFloating: boolean;
     serviceRestriction: string | null;
   }): Promise<void> {
-    return this.repo.updateMember(id, data);
+    const after = await this.hooks.rosterChanging({ membershipId: id });
+    await this.repo.updateMember(id, data);
+    after();
   }
 
   async removeMember(id: number): Promise<void> {
-    return this.repo.removeMember(id);
+    const after = await this.hooks.rosterChanging({ membershipId: id });
+    await this.repo.removeMember(id);
+    after();
   }
 
   // ========== Schedules CRUD ==========
@@ -98,17 +109,23 @@ export class SingingGroupService {
   }
 
   async updateScheduleStatus(id: number, status: string): Promise<void> {
-    return this.repo.updateScheduleStatus(id, status);
+    const after = await this.hooks.statusChanging('singing', id, status);
+    await this.repo.updateScheduleStatus(id, status);
+    after();
   }
 
   async deleteSchedule(id: number): Promise<void> {
-    return this.repo.deleteSchedule(id);
+    const after = await this.hooks.deleting('singing', id);
+    await this.repo.deleteSchedule(id);
+    after();
   }
 
   // ========== Slot Operations ==========
 
   async updateSlotGroup(slotId: number, groupId: number): Promise<void> {
-    return this.repo.updateSlotGroup(slotId, groupId);
+    const after = await this.hooks.touching({ kind: 'singingSlot', id: slotId });
+    await this.repo.updateSlotGroup(slotId, groupId);
+    after();
   }
 
   async createManualOverride(_scheduleId: number, data: {
@@ -116,24 +133,34 @@ export class SingingGroupService {
     originalMemberId: number;
     replacementMemberId: number | null;
   }): Promise<SingingGroupSlotOverride> {
-    return this.repo.createManualOverride({
+    const after = await this.hooks.touching({ kind: 'singingSlot', id: data.slotId });
+    const override = await this.repo.createManualOverride({
       slotId: data.slotId,
       originalMemberId: data.originalMemberId,
       replacementMemberId: data.replacementMemberId,
       reason: 'Înlocuire manuală',
     });
+    after();
+    return override;
   }
 
   async deleteOverride(overrideId: number): Promise<void> {
-    return this.repo.deleteOverride(overrideId);
+    const after = await this.hooks.touching({ kind: 'singingOverride', id: overrideId });
+    await this.repo.deleteOverride(overrideId);
+    after();
   }
 
   async addSlotExtra(slotId: number, memberId: number) {
-    return this.repo.addSlotExtra(slotId, memberId);
+    const after = await this.hooks.touching({ kind: 'singingSlot', id: slotId });
+    const extra = await this.repo.addSlotExtra(slotId, memberId);
+    after();
+    return extra;
   }
 
   async deleteSlotExtra(extraId: number): Promise<void> {
-    return this.repo.deleteSlotExtra(extraId);
+    const after = await this.hooks.touching({ kind: 'singingExtra', id: extraId });
+    await this.repo.deleteSlotExtra(extraId);
+    after();
   }
 
   // ========== Generation ==========
@@ -144,6 +171,7 @@ export class SingingGroupService {
     if (!schedule) {
       throw new Error('Singing group schedule not found');
     }
+    if (schedule.status === 'published') throw new ValidationError(PUBLISHED_SCHEDULE_REGENERATE_MESSAGE);
 
     // 2. Load all groups
     const allGroups = await this.repo.findAllGroups();

@@ -4,6 +4,18 @@ import type { MemberChange, ScheduleKind } from '../services/scheduleReconcile';
 
 type EntryRow = MyScheduleEntry & { member_id: number };
 
+/** A row whose change may concern a published schedule. */
+export type ScheduleTouch = { kind: 'preachingSlot' | 'singingSlot' | 'singingOverride' | 'singingExtra'; id: number };
+
+const PUBLISHED_SCHEDULE_OF: Record<ScheduleTouch['kind'], string> = {
+  preachingSlot: `SELECT s.id FROM schedule_slots x JOIN schedules s ON s.id = x.schedule_id WHERE x.id = $1 AND s.status = 'published'`,
+  singingSlot: `SELECT s.id FROM singing_group_slots x JOIN singing_group_schedules s ON s.id = x.schedule_id WHERE x.id = $1 AND s.status = 'published'`,
+  singingOverride: `SELECT s.id FROM singing_group_slot_overrides o JOIN singing_group_slots x ON x.id = o.slot_id
+                    JOIN singing_group_schedules s ON s.id = x.schedule_id WHERE o.id = $1 AND s.status = 'published'`,
+  singingExtra: `SELECT s.id FROM singing_group_slot_extras e JOIN singing_group_slots x ON x.id = e.slot_id
+                 JOIN singing_group_schedules s ON s.id = x.schedule_id WHERE e.id = $1 AND s.status = 'published'`,
+};
+
 function groupByMember(rows: EntryRow[]): Map<number, MyScheduleEntry[]> {
   const map = new Map<number, MyScheduleEntry[]>();
   for (const { member_id, ...entry } of rows) map.set(member_id, [...(map.get(member_id) || []), entry]);
@@ -108,6 +120,21 @@ export class ScheduleNotificationRepository {
 
   async forgetSchedule(kind: ScheduleKind, scheduleId: number): Promise<void> {
     await pool.query('DELETE FROM schedule_notification_log WHERE schedule_kind = $1 AND schedule_id = $2', [kind, scheduleId]);
+  }
+
+  /** The published schedule a row belongs to, or null (draft, or no such row). */
+  async publishedScheduleIdFor(target: ScheduleTouch): Promise<number | null> {
+    return (await pool.query<{ id: number }>(PUBLISHED_SCHEDULE_OF[target.kind], [target.id])).rows[0]?.id ?? null;
+  }
+
+  async scheduleStatus(kind: ScheduleKind, scheduleId: number): Promise<string | null> {
+    const table = kind === 'preaching' ? 'schedules' : 'singing_group_schedules';
+    return (await pool.query<{ status: string }>(`SELECT status FROM ${table} WHERE id = $1`, [scheduleId])).rows[0]?.status ?? null;
+  }
+
+  async groupIdOfMembership(membershipId: number): Promise<number | null> {
+    return (await pool.query<{ group_id: number }>(
+      'SELECT singing_group_id AS group_id FROM singing_group_members WHERE id = $1', [membershipId])).rows[0]?.group_id ?? null;
   }
 
   /** Published singing schedules with future slots of this group (a roster change concerns them). */
