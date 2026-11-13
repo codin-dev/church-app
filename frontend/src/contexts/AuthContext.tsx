@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { api, clearStoredTokens } from '@/lib/api';
-import { AUTH_LOGOUT_EVENT, refreshOnce, storeSessionTokens } from '@/lib/authSession';
+import { AUTH_LOGOUT_EVENT, endSession, refreshOnce, storeSessionTokens } from '@/lib/authSession';
 import { forgetPushOnThisDevice } from '@/lib/pwa/push';
 import { User } from '@/types';
 import { jwtDecode } from 'jwt-decode';
@@ -149,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
-    clearStoredTokens();
+    void endSession();
     setUser(null);
   };
 

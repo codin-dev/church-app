@@ -53,6 +53,13 @@ router.post(
 
 router.get('/me', authenticate, authController.me);
 
+// Ends the session of the refresh token given (the browser forgets its tokens too)
+router.post(
+  '/logout',
+  validate([body('refreshToken').isString().notEmpty().withMessage('Token lipsă')]),
+  authController.logout
+);
+
 router.post(
   '/forgot-password',
   validate([
