@@ -71,7 +71,7 @@ export class PushSubscriptionRepository {
     const result = await pool.query<PushSubscriptionRow>(
       `SELECT ps.id, ps.user_id, ps.endpoint, ps.p256dh, ps.auth
        FROM push_subscriptions ps
-       JOIN users u ON u.id = ps.user_id AND u.is_active = true
+       JOIN users u ON u.id = ps.user_id AND u.is_active = true AND u.notify_push = true
        WHERE ps.user_id = ANY($1::int[])`,
       [userIds]
     );
