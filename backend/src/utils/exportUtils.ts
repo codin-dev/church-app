@@ -3,6 +3,7 @@ import { createObjectCsvWriter } from 'csv-writer';
 import path from 'path';
 import fs from 'fs/promises';
 import { Logger } from './logger';
+import { neutralizeRecords } from './csvCell';
 
 const logger = new Logger('ExportUtils');
 
@@ -69,7 +70,8 @@ export class ExportUtils {
       header: columns.map(col => ({ id: col.key, title: col.header })),
     });
 
-    await csvWriter.writeRecords(data);
+    // Member-typed text must not open as a formula in a spreadsheet; csv-writer does the quoting
+    await csvWriter.writeRecords(neutralizeRecords(data));
 
     logger.info('CSV file exported', { filePath, rows: data.length });
 

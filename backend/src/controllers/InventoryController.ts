@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from '../types';
 import { InventoryService } from '../services/InventoryService';
 import { asyncHandler } from '../middleware/errorHandler';
 import { Logger } from '../utils/logger';
+import { toCsv } from '../utils/csvCell';
 import {
   CreateInventoryItemData,
   UpdateInventoryItemData,
@@ -86,7 +87,7 @@ export class InventoryController {
       item.notes || '',
     ]);
 
-    const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+    const csv = toCsv([headers, ...rows]);
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="inventar.csv"');
