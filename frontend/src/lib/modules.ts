@@ -1,5 +1,5 @@
 /** Parts of the application a church can switch off. Keep in sync with backend/src/modules/modules.ts. */
-export const MODULE_KEYS = ['baptism_requests', 'projects', 'schedules', 'songs', 'inventory', 'committees'] as const;
+export const MODULE_KEYS = ['baptism_requests', 'projects', 'schedules', 'songs', 'inventory', 'committees', 'agenda'] as const;
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];
 
@@ -12,6 +12,7 @@ export const MODULE_LABELS: Record<ModuleKey, { title: string; description: stri
   songs: { title: 'Cântări', description: 'Biblioteca de cântări, listele pentru serviciu, trupele și programările lor.' },
   inventory: { title: 'Inventar', description: 'Obiectele bisericii.' },
   committees: { title: 'Comitete', description: 'Comitetele și membrii lor.' },
+  agenda: { title: 'Agenda', description: 'Calendarul întâlnirilor și vizitelor conducerii, cu mementouri și legătură cu calendarul telefonului.' },
 };
 
 /** Path prefixes (pages, not API) of each module, public pages included. */
@@ -22,6 +23,7 @@ const MODULE_PATHS: Record<ModuleKey, readonly string[]> = {
   songs: ['/dashboard/songs', '/dashboard/cantari', '/dashboard/service-playlist'],
   inventory: ['/dashboard/inventory'],
   committees: ['/dashboard/committees', '/dashboard/settings/committee-roles'],
+  agenda: ['/dashboard/agenda'],
 };
 
 /** The module a page belongs to, or null for pages that are always on (settings, profile, members...). */
