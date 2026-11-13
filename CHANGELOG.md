@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-11-13
+
 - Security: the SMS provider's key (Twilio, SMSO) and the AI assistant's key are now stored encrypted, with the same key as the email password (`EMAIL_SETTINGS_ENCRYPTION_KEY`, already in the recovery kit). Keys saved by an earlier version are encrypted at the first start after the update; nothing to do. If that encryption key is ever lost, enter the SMS and AI keys again in Settings.
 - Security: changing your password signs you out on every other device (the one you changed it on stays signed in), and resetting a forgotten password signs out everywhere. Signing out now ends the session on the server too. Several people signing in with a passkey at the same time no longer break each other's sign-in.
 - Security: the public baptism and membership forms accept a few requests an hour from one network and refuse overly long fields, and their confirmation email goes to an address at most once a day. The general request limit is no longer skipped by a made-up `Authorization` header. „Revendică contul” sends its code only to an email or phone number of an active member; the page now says so. Signing in gives the same message for an unknown login and a wrong password, and „Am uitat parola” answers at once whether or not the address has an account.
