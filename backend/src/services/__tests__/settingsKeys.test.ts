@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { poolQuery, clientQuery } = vi.hoisted(() => ({ poolQuery: vi.fn(), clientQuery: vi.fn() }));
+const { poolQuery, clientQuery } = vi.hoisted(() => {
+  process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'ab'.repeat(32);
+  return { poolQuery: vi.fn(), clientQuery: vi.fn() };
+});
 vi.mock('../../config/database', () => ({
   pool: { query: poolQuery, connect: vi.fn(async () => ({ query: clientQuery, release: vi.fn() })) },
 }));

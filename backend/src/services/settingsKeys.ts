@@ -1,4 +1,5 @@
 import { ValidationError } from '../utils/errors';
+import { sealSecret } from '../utils/secretBox';
 import { isModuleKey } from '../modules/modules';
 import { hasContrastAgainstWhite, isHexColor } from '../utils/colorContrast';
 
@@ -66,6 +67,15 @@ export function trimSecrets<T extends Record<string, string | undefined>>(settin
     if (typeof trimmed[key] === 'string') trimmed[key] = trimmed[key]!.trim();
   }
   return trimmed as T;
+}
+
+/** Secret settings as stored: encrypted (see utils/secretBox) */
+export function sealSecretSettings<T extends Record<string, string | undefined>>(settings: T): T {
+  const sealed: Record<string, string | undefined> = { ...settings };
+  for (const key of SECRET_SETTING_KEYS) {
+    if (typeof sealed[key] === 'string') sealed[key] = sealSecret(sealed[key]!);
+  }
+  return sealed as T;
 }
 
 /** Internal: never sent to a browser and never written through PUT /settings */
