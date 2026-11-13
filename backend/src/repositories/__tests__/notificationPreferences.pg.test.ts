@@ -12,6 +12,7 @@ vi.mock('../../config/database', () => ({
 import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
 import { insertMember, insertUser } from '../../test/pgFixtures';
 import { NotificationPreferencesService } from '../../services/NotificationPreferencesService';
+import { NotificationRecipientsRepository } from '../NotificationRecipientsRepository';
 
 const pg = new ThrowawayPostgres();
 let db: Client;
@@ -46,5 +47,21 @@ describe.skipIf(!binDir)('notification preferences', () => {
     const user = await insertUser(db, 'd@example.test', await insertMember(db, 'Ioana', '0712345679'));
     const saved = await new NotificationPreferencesService().save(user, { email: false, push: true, sms: true });
     expect(saved).toMatchObject({ email: false, push: true, sms: true, promptAnswered: true });
+  });
+
+  it('lists recipients with their active account and leaves out members without one', async () => {
+    const withAccount = await insertMember(db, 'Radu', '0711111111');
+    const noAccount = await insertMember(db, 'Vlad');
+    const inactive = await insertMember(db, 'Sorin');
+    const account = await insertUser(db, 'r1@example.test', withAccount);
+    await db.query('UPDATE users SET notify_sms = true WHERE id = $1', [account]);
+    const off = await insertUser(db, 's@example.test', inactive);
+    await db.query('UPDATE users SET is_active = false WHERE id = $1', [off]);
+
+    const map = await new NotificationRecipientsRepository().forMembers([withAccount, noAccount, inactive]);
+    expect([...map.keys()]).toEqual([withAccount]);
+    expect(map.get(withAccount)).toEqual({ memberId: withAccount, phone: '0711111111', accounts: [
+      { userId: account, email: 'r1@example.test', email_on: true, push_on: true, sms_on: true },
+    ] });
   });
 });
