@@ -53,7 +53,7 @@ describe('scheduleChangeHooks', () => {
   it('published queues a reconcile', () => {
     const { reconciler, hooks } = setup();
     hooks.published('preaching', 3);
-    expect(reconciler.inBackground).toHaveBeenCalledWith('preaching', 3);
+    expect(reconciler.inBackground).toHaveBeenCalledWith('preaching', 3, { publish: true });
   });
 
   it('announces a schedule only when it really became published', async () => {
@@ -64,6 +64,6 @@ describe('scheduleChangeHooks', () => {
     lookup.scheduleStatus.mockResolvedValue('draft');
     (await hooks.statusChanging('singing', 5, 'published'))();
     (await hooks.statusChanging('singing', 5, 'draft'))();
-    expect(reconciler.inBackground.mock.calls).toEqual([['singing', 5]]);
+    expect(reconciler.inBackground.mock.calls).toEqual([['singing', 5, { publish: true }]]);
   });
 });

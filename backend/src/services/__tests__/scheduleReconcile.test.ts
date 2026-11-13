@@ -50,11 +50,17 @@ describe('reconciler', () => {
     return { repository, notifier, reconciler };
   }
 
-  it('sends then records, marking first-time members', async () => {
+  it('sends then records, marking first-time members on a publish', async () => {
     const { notifier, repository, reconciler } = setup(new Map([[7, [e('2026-12-06')]]]));
-    await reconciler.reconcile('preaching', 3);
+    await reconciler.reconcile('preaching', 3, { publish: true });
     expect(notifier.send).toHaveBeenCalledWith('preaching', [{ memberId: 7, added: [e('2026-12-06')], removed: [] }], new Set([7]));
     expect(repository.recordChanges).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats someone newly added by an edit after publish as a change, not a first publish', async () => {
+    const { notifier, reconciler } = setup(new Map([[7, [e('2026-12-06')]]]));
+    await reconciler.reconcile('preaching', 3);
+    expect(notifier.send).toHaveBeenCalledWith('preaching', expect.anything(), new Set());
   });
 
   it('serialises two reconciles of the same schedule so a date is announced once', async () => {

@@ -13,7 +13,7 @@ export type ScheduleKind = 'preaching' | 'singing';
 export type MemberChange = { memberId: number; added: MyScheduleEntry[]; removed: MyScheduleEntry[] };
 
 export interface ScheduleChangeSender {
-  /** firstPublishFor: members who had not been told anything about this schedule before. */
+  /** firstPublishFor: on a publish run, members who had not been told anything about this schedule before; empty on edits. */
   send(kind: ScheduleKind, changes: MemberChange[], firstPublishFor: Set<number>): Promise<void>;
 }
 
@@ -39,6 +39,9 @@ export function diffAssignments(current: Map<number, MyScheduleEntry[]>, told: M
 
 type ReconcileRepository = Pick<ScheduleNotificationRepository, 'currentAssignments' | 'toldAssignments' | 'recordChanges' | 'forgetSchedule'>;
 
+/** publish: this run is the schedule being published (first SMS go out at once); every other run is a change. */
+export type ReconcileOptions = { publish?: boolean };
+
 export type ReconcilerDeps = {
   repository: ReconcileRepository;
   notifier: ScheduleChangeSender;
@@ -50,19 +53,19 @@ export function createReconciler(deps: ReconcilerDeps) {
   // One chain per schedule: two quick edits never both announce the same date.
   const chains = new Map<string, Promise<void>>();
 
-  async function tell(kind: ScheduleKind, scheduleId: number, current: Map<number, MyScheduleEntry[]>): Promise<MemberChange[]> {
+  async function tell(kind: ScheduleKind, scheduleId: number, current: Map<number, MyScheduleEntry[]>, publish: boolean): Promise<MemberChange[]> {
     const told = await deps.repository.toldAssignments(kind, scheduleId, deps.today());
     const changes = diffAssignments(current, told);
     if (changes.length === 0) return changes;
-    const firstPublishFor = new Set(changes.filter(c => !told.has(c.memberId)).map(c => c.memberId));
+    const firstPublishFor = new Set(publish ? changes.filter(c => !told.has(c.memberId)).map(c => c.memberId) : []);
     await deps.notifier.send(kind, changes, firstPublishFor);
     return changes;
   }
 
-  async function reconcile(kind: ScheduleKind, scheduleId: number): Promise<MemberChange[]> {
+  async function reconcile(kind: ScheduleKind, scheduleId: number, options: ReconcileOptions = {}): Promise<MemberChange[]> {
     if (!(await deps.moduleOn(MODULE_OF[kind]))) return [];
     const current = await deps.repository.currentAssignments(kind, scheduleId, deps.today());
-    const changes = await tell(kind, scheduleId, current);
+    const changes = await tell(kind, scheduleId, current, options.publish === true);
     if (changes.length > 0) await deps.repository.recordChanges(kind, scheduleId, changes);
     return changes;
   }
@@ -70,7 +73,7 @@ export function createReconciler(deps: ReconcilerDeps) {
   /** After a published schedule was deleted: everyone's future dates are gone. */
   async function afterDelete(kind: ScheduleKind, scheduleId: number): Promise<void> {
     try {
-      if (await deps.moduleOn(MODULE_OF[kind])) await tell(kind, scheduleId, new Map());
+      if (await deps.moduleOn(MODULE_OF[kind])) await tell(kind, scheduleId, new Map(), false);
     } finally {
       await deps.repository.forgetSchedule(kind, scheduleId);
     }
@@ -89,8 +92,8 @@ export function createReconciler(deps: ReconcilerDeps) {
     reconcile,
     afterDelete,
     /** Runs in the background, after any earlier run for the same schedule; never fails the caller. */
-    inBackground(kind: ScheduleKind, scheduleId: number): void {
-      queue(kind, scheduleId, () => reconcile(kind, scheduleId));
+    inBackground(kind: ScheduleKind, scheduleId: number, options: ReconcileOptions = {}): void {
+      queue(kind, scheduleId, () => reconcile(kind, scheduleId, options));
     },
     afterDeleteInBackground(kind: ScheduleKind, scheduleId: number): void {
       queue(kind, scheduleId, () => afterDelete(kind, scheduleId));

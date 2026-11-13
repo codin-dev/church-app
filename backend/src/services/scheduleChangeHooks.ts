@@ -45,14 +45,14 @@ export function createScheduleChangeHooks(deps: {
     },
 
     published(kind: ScheduleKind, scheduleId: number): void {
-      deps.reconciler.inBackground(kind, scheduleId);
+      deps.reconciler.inBackground(kind, scheduleId, { publish: true });
     },
 
     statusChanging(kind: ScheduleKind, scheduleId: number, status: string): Promise<() => void> {
       return guarded('status', async () => {
         if (status !== 'published') return NOTHING;
         const before = await deps.lookup.scheduleStatus(kind, scheduleId);
-        return before === 'published' ? NOTHING : () => deps.reconciler.inBackground(kind, scheduleId);
+        return before === 'published' ? NOTHING : () => deps.reconciler.inBackground(kind, scheduleId, { publish: true });
       });
     },
 
