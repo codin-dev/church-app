@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Security: the backend uses newer versions of three libraries it pulls in indirectly (`glob`, `minimatch`, `uuid`), which closes the open dependency advisories; `npm audit` reports none. Nothing changes for users.
+
 ## [0.2.3] - 2026-11-13
 
 - Security: the SMS provider's key (Twilio, SMSO) and the AI assistant's key are now stored encrypted, with the same key as the email password (`EMAIL_SETTINGS_ENCRYPTION_KEY`, already in the recovery kit). Keys saved by an earlier version are encrypted at the first start after the update; nothing to do. If that encryption key is ever lost, enter the SMS and AI keys again in Settings.
