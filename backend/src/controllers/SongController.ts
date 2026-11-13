@@ -8,6 +8,7 @@ import { CreateSongData, UpdateSongData } from '../repositories/SongRepository';
 import { songToChordPro, songsToChordPro, generateChordProFilename } from '../utils/chordProExport';
 import { generateSongPdf, generatePdfFilename } from '../utils/songPdfExport';
 import { parseChordPro, validateChordPro } from '../utils/chordProParser';
+import { toCsv } from '../utils/csvCell';
 
 const logger = new Logger('SongController');
 
@@ -91,7 +92,7 @@ export class SongController {
       song.notes || '',
     ]);
 
-    const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+    const csv = toCsv([headers, ...rows]);
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="cantari-${new Date().toISOString().split('T')[0]}.csv"`);

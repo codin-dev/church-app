@@ -9,6 +9,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 ## [Unreleased]
 
 - Security: the backend uses newer versions of three libraries it pulls in indirectly (`glob`, `minimatch`, `uuid`), which closes the open dependency advisories; `npm audit` reports none. Nothing changes for users.
+- Security: the CSV exports (members, families, the full member export, inventory, songs) no longer let text a member typed, such as an address starting with `=`, open as a formula in Excel or LibreOffice; such a cell now starts with `'` and shows as text. Quotes inside a value no longer break the inventory and songs CSV. Phone numbers and plain numbers are unchanged.
 
 ## [0.2.3] - 2026-11-13
 
