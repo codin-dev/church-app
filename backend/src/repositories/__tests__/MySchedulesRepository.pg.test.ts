@@ -58,6 +58,12 @@ describe.skipIf(!binDir)('MySchedulesRepository', () => {
     expect(await new MySchedulesRepository().preachingEntries(ana, TODAY)).toEqual([
       { date: '2026-12-06', service: 'Dimineata', kind: 'preaching', role: 'Predică', roleKey: `rt:${role}` },
     ]);
+    expect((await new MySchedulesRepository().preachingEntries(ana, '2026-09-01', TODAY)).map(e => e.date)).toEqual(['2026-11-15']);
+    const both = { preaching: true, singing: true };
+    expect(await new MySchedulesRepository().servedBefore(ana, TODAY, both)).toBe(true);
+    expect(await new MySchedulesRepository().servedBefore(ana, TODAY, { preaching: false, singing: true })).toBe(false);
+    expect(await new MySchedulesRepository().servedBefore(ana, '2026-11-15', both)).toBe(false);
+    expect(await new MySchedulesRepository().servedBefore(other, TODAY, both)).toBe(false);
   });
 
   it('returns group, replacement and extra singing candidates from published schedules only', async () => {
@@ -87,6 +93,12 @@ describe.skipIf(!binDir)('MySchedulesRepository', () => {
     ]);
     expect((await repository.singingCandidates(replacement, TODAY)).map(r => [r.slot_date, r.via])).toEqual([['2026-12-13', 'replacement']]);
     expect((await repository.singingCandidates(extra, TODAY)).map(r => [r.slot_date, r.via])).toEqual([['2026-12-06', 'extra']]);
+    expect(await repository.singingCandidates(singer, '2026-09-01', TODAY)).toEqual([]);
+    expect((await repository.singingCandidates(singer, TODAY, '2026-12-10')).map(r => r.slot_date)).toEqual(['2026-12-06']);
+    const singingOnly = { preaching: false, singing: true };
+    for (const memberId of [singer, replacement, extra]) expect(await repository.servedBefore(memberId, '2026-12-14', singingOnly)).toBe(true);
+    expect(await repository.servedBefore(replacement, '2026-12-13', singingOnly)).toBe(false);
+    expect(await repository.servedBefore(singer, '2026-12-06', singingOnly)).toBe(false);
   });
 
   it('finds the member behind an account, or none', async () => {
