@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-11-14
+
 - The "Programările mele" card on the home page now also shows to people who served at least once before, with a short message when nothing is coming up, and an "Anterioare" section (closed at first) with the person's dates of the last 3 months.
 
 ## [0.2.5] - 2026-11-14
