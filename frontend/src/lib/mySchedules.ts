@@ -1,6 +1,9 @@
 /** Mirrors backend/src/services/mySchedules.ts. Keep the names identical. */
 export type MyScheduleEntry = { date: string; service: string; kind: 'preaching' | 'singing'; role: string; roleKey: string };
 
+/** Mirrors MyScheduleHistory in backend/src/services/mySchedules.ts. */
+export type MyScheduleHistory = { past: MyScheduleEntry[]; servedBefore: boolean };
+
 export type MonthGroup = { month: string; entries: MyScheduleEntry[] };
 
 const dayFormatter = new Intl.DateTimeFormat('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });

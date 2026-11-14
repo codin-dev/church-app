@@ -10,6 +10,7 @@ const memberProfileController = new MemberProfileController();
 // Protected routes - require authentication
 router.get('/me', authenticate, memberProfileController.getProfile);
 router.get('/me/schedules', authenticate, memberProfileController.getMySchedules);
+router.get('/me/schedules/history', authenticate, memberProfileController.getMyScheduleHistory);
 router.get('/me/notifications', authenticate, memberProfileController.getNotificationPreferences);
 router.put(
   '/me/notifications',
