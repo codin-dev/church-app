@@ -8,6 +8,11 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-11-14
+
+- Members now see on their home page a "Programările mele" card with their own upcoming dates in published preaching, exhortation and singing schedules (read-only). Staff who serve see it too.
+- Members choose how they hear from the app (email, phone notifications, SMS, or nothing): once, the next time they log in, and any time in Profilul Meu → Notificări. Email and phone notifications start on, SMS starts off. People in a published preaching, exhortation or singing schedule are now told their own dates when it is published and when a change affects them; SMS for changes are grouped over about 5 minutes into one message. A published schedule can no longer be regenerated without moving it back to draft. Bulk email and bulk push from Comunicare skip members who turned that channel off.
+
 ## [0.2.4] - 2026-11-13
 
 - The agenda can now be switched off in Settings → Modules, like the other modules; its events are kept and come back when it is switched on again. While it is off, reminders are not sent and the phone calendar link stops updating.

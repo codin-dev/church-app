@@ -71,7 +71,7 @@ export class PushSubscriptionRepository {
     const result = await pool.query<PushSubscriptionRow>(
       `SELECT ps.id, ps.user_id, ps.endpoint, ps.p256dh, ps.auth
        FROM push_subscriptions ps
-       JOIN users u ON u.id = ps.user_id AND u.is_active = true
+       JOIN users u ON u.id = ps.user_id AND u.is_active = true AND u.notify_push = true
        WHERE ps.user_id = ANY($1::int[])`,
       [userIds]
     );
@@ -112,7 +112,7 @@ export class PushSubscriptionRepository {
     const result = await pool.query<{ user_id: number }>(
       `SELECT DISTINCT u.id AS user_id
        FROM members m
-       JOIN users u ON u.member_id = m.id
+       JOIN users u ON u.member_id = m.id AND u.notify_push = true
        JOIN push_subscriptions ps ON ps.user_id = u.id
        WHERE ${MEMBER_FILTER_SQL}`,
       filterParams(filters)

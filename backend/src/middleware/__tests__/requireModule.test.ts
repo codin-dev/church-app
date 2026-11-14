@@ -12,7 +12,8 @@ vi.mock('../../config/database', () => ({
 import { MODULE_KEYS, MODULE_ROUTE_PREFIXES, ModuleKey } from '../../modules/modules';
 import { CacheProviderFactory } from '../../services/cache';
 import { SettingsService } from '../../services/SettingsService';
-import { isModuleOn, mountModuleGates, requireModule } from '../requireModule';
+import { isModuleOn } from '../../modules/moduleState';
+import { mountModuleGates, requireModule } from '../requireModule';
 
 let store: Record<string, string>;
 

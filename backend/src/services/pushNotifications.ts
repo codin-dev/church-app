@@ -1,5 +1,4 @@
-import { PushMessage, PushService } from './PushService';
-import { ScheduleRepository } from '../repositories/ScheduleRepository';
+import { PushService } from './PushService';
 import { Logger } from '../utils/logger';
 
 /**
@@ -9,11 +8,6 @@ import { Logger } from '../utils/logger';
 
 const logger = new Logger('PushNotifications');
 const pushService = new PushService();
-const scheduleRepository = new ScheduleRepository();
-
-const dayFormatter = new Intl.DateTimeFormat('ro-RO', {
-  weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
-});
 
 function inBackground(name: string, task: () => Promise<unknown>): void {
   void task().catch(error => logger.error(`Push notification failed: ${name}`, error as Error));
@@ -29,11 +23,6 @@ function coolingDown(kind: string, now = Date.now()): boolean {
   if (last !== undefined && now - last < REQUEST_PUSH_COOLDOWN_MS) return true;
   lastRequestPush.set(kind, now);
   return false;
-}
-
-function formatDay(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-').map(Number);
-  return dayFormatter.format(new Date(Date.UTC(year, month - 1, day)));
 }
 
 export const pushNotifications = {
@@ -56,28 +45,5 @@ export const pushNotifications = {
       url: '/dashboard/baptism-requests',
       tag: 'baptism-requests',
     }));
-  },
-
-  /** Tells every assigned member when they serve in a schedule that was just published. */
-  schedulePublished(scheduleId: number): void {
-    inBackground('schedulePublished', async () => {
-      const assignments = await scheduleRepository.findAssignments(scheduleId);
-      const byMember = new Map<number, string[]>();
-      for (const slot of assignments) {
-        const line = `${slot.role_type_name} – ${formatDay(slot.slot_date)} (${slot.service_label})`;
-        byMember.set(slot.member_id, [...(byMember.get(slot.member_id) || []), line]);
-      }
-      const messages = new Map<number, PushMessage>();
-      for (const [memberId, lines] of byMember) {
-        const more = lines.length > 3 ? `\n…și încă ${lines.length - 3}` : '';
-        messages.set(memberId, {
-          title: 'Ați fost programat să slujiți',
-          body: lines.slice(0, 3).join('\n') + more,
-          url: '/dashboard',
-          tag: `schedule-${scheduleId}`,
-        });
-      }
-      await pushService.sendToMembers(messages);
-    });
   },
 };
