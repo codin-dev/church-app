@@ -1,17 +1,18 @@
 # ============================================================
 # Security Scanning Workflow
 # ============================================================
-# Runs automated security checks on every push and PR.
+# Runs automated security checks on PRs, weekly and by hand.
 # Blocks merging if critical vulnerabilities are found.
 # ============================================================
 
 name: Security Scan
 
-# Minutes budget (private repo on GitHub Free: 2000 min/month): PRs are scanned; a push is scanned only on main
-# (dev changes arrive through PRs that were already scanned); the schedule is weekly, not daily.
+# Minutes budget (private repo on GitHub Free: 2000 min/month): every PR gets the cheap checks (npm audit, Gitleaks).
+# No push trigger: main and dev only change through PRs that were already scanned.
+# CodeQL runs weekly and by hand only (in a private repo without Advanced Security its results are not uploaded and
+# never block a PR, so running it on every PR spent minutes for nothing). The Docker image scan runs on the release
+# PR into main and weekly. The schedule is weekly, not daily.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main, dev]
   schedule:
@@ -104,6 +105,7 @@ jobs:
     name: CodeQL Analysis
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    if: github.event_name != 'pull_request'
     permissions:
       security-events: write
       actions: read
@@ -133,7 +135,8 @@ jobs:
     name: Docker Image Scan
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: github.event_name != 'pull_request'
+    # Once per release (the PR into main) and weekly; not on every feature PR
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
 
     steps:
       - name: Checkout code
