@@ -50,19 +50,39 @@ export function toSingingEntries(rows: SingingCandidateRow[]): MyScheduleEntry[]
 
 type MySchedulesSource = Pick<MySchedulesRepository, 'memberIdForUser' | 'preachingEntries' | 'singingCandidates'>;
 
-/** The caller's own upcoming dates; each part only while its module is on. */
+/** How far back "Anterioare" on the member's own card goes. */
+export const PAST_MONTHS = 3;
+
+/** The same calendar day `months` months earlier (YYYY-MM-DD). */
+export function monthsBefore(isoDate: string, months: number): string {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1 - months, day)).toISOString().slice(0, 10);
+}
+
+/** The caller's own dates in published schedules; each part only while its module is on. */
 export class MySchedulesService {
   constructor(
     private repository: MySchedulesSource = new MySchedulesRepository(),
     private moduleOn: (key: ModuleKey) => Promise<boolean> = isModuleOn,
   ) {}
 
+  /** From today on, soonest first. */
   async list(userId: number, today: string = localNow().date): Promise<MyScheduleEntry[]> {
+    return this.collect(userId, today, null);
+  }
+
+  /** The last PAST_MONTHS months before today, most recent first. */
+  async listPast(userId: number, today: string = localNow().date): Promise<MyScheduleEntry[]> {
+    return (await this.collect(userId, monthsBefore(today, PAST_MONTHS), today)).reverse();
+  }
+
+  private async collect(userId: number, from: string, before: string | null): Promise<MyScheduleEntry[]> {
     const memberId = await this.repository.memberIdForUser(userId);
     if (memberId === null) return [];
+    const range = (before === null ? [from] : [from, before]) as [string, string?];
     const [preaching, singing] = await Promise.all([
-      (await this.moduleOn('schedules')) ? this.repository.preachingEntries(memberId, today) : [],
-      (await this.moduleOn('songs')) ? this.repository.singingCandidates(memberId, today).then(toSingingEntries) : [],
+      (await this.moduleOn('schedules')) ? this.repository.preachingEntries(memberId, ...range) : [],
+      (await this.moduleOn('songs')) ? this.repository.singingCandidates(memberId, ...range).then(toSingingEntries) : [],
     ]);
     return sortEntries([...preaching, ...singing]);
   }

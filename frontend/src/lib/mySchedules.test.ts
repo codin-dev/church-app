@@ -13,3 +13,8 @@ test('groupByMonth keeps order and groups by month', () => {
 test('formatEntryDay reads in Romanian without shifting the day', () => {
   assert.equal(formatEntryDay('2026-12-06'), 'duminică, 6 decembrie');
 });
+
+test('groupByMonth also keeps a most-recent-first order', () => {
+  const out = groupByMonth([entry('2026-11-08'), entry('2026-10-25'), entry('2026-10-04')]);
+  assert.deepEqual(out.map(g => [g.month, g.entries.length]), [['noiembrie 2026', 1], ['octombrie 2026', 2]]);
+});

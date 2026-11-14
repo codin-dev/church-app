@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../config/database', () => ({ pool: { query: vi.fn() } }));
 
-import { MySchedulesService, sortEntries, toSingingEntries } from '../mySchedules';
+import { MySchedulesService, monthsBefore, sortEntries, toSingingEntries } from '../mySchedules';
 
 const base = {
   slot_id: 1, slot_date: '2026-12-06', group_id: 3, service_label: 'Dimineata', group_name: 'Trupa A',
@@ -85,5 +85,20 @@ describe('MySchedulesService', () => {
 
   it('merges both kinds sorted by date', async () => {
     expect((await service.list(5, '2026-12-01')).map(e => e.date)).toEqual(['2026-12-06', '2026-12-13']);
+  });
+
+  it('lists the past three months before today, most recent first', async () => {
+    const older = { ...preaching, date: '2026-10-04' };
+    repository.preachingEntries.mockResolvedValue([older, preaching]);
+    repository.singingCandidates.mockResolvedValue([]);
+    expect((await service.listPast(5, '2027-01-10')).map(e => e.date)).toEqual(['2026-12-13', '2026-10-04']);
+    expect(repository.preachingEntries).toHaveBeenCalledWith(7, '2026-10-10', '2027-01-10');
+    expect(repository.singingCandidates).toHaveBeenCalledWith(7, '2026-10-10', '2027-01-10');
+  });
+});
+
+describe('monthsBefore', () => {
+  it('goes back whole months, across a year', () => {
+    expect(monthsBefore('2027-01-10', 3)).toBe('2026-10-10');
   });
 });

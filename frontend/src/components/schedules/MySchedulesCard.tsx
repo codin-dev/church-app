@@ -1,23 +1,33 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CalendarClock } from 'lucide-react';
+import { CalendarClock, ChevronDown } from 'lucide-react';
 import { mySchedulesApi } from '@/lib/api/mySchedules';
-import { formatEntryDay, groupByMonth, type MyScheduleEntry } from '@/lib/mySchedules';
+import { notificationPreferencesApi } from '@/lib/api/notificationPreferences';
+import type { MyScheduleEntry } from '@/lib/mySchedules';
+import ScheduleEntryList from './ScheduleEntryList';
 
-/** Home page card: the person's own upcoming dates, read-only. Renders nothing when there are none. */
+type Loaded = { upcoming: MyScheduleEntry[]; past: MyScheduleEntry[] };
+
+/**
+ * Home page card: the person's own dates, read-only. Shown to every account linked to a member,
+ * also when there is nothing coming up; the last months sit under "Anterioare", closed at first.
+ */
 export default function MySchedulesCard() {
-  const [entries, setEntries] = useState<MyScheduleEntry[]>([]);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    mySchedulesApi.list()
-      .then(list => { if (!cancelled) setEntries(list); })
+    Promise.all([notificationPreferencesApi.get(), mySchedulesApi.list(), mySchedulesApi.listPast()])
+      .then(([preferences, upcoming, past]) => {
+        if (!cancelled && preferences?.hasMember) setLoaded({ upcoming, past });
+      })
       .catch(() => { /* the card is optional: stay hidden on errors */ });
     return () => { cancelled = true; };
   }, []);
 
-  if (entries.length === 0) return null;
+  if (!loaded) return null;
+  const { upcoming, past } = loaded;
 
   return (
     <section aria-labelledby="my-schedules-title" className="bg-white rounded-2xl shadow-sm p-6 border border-line mb-6">
@@ -30,21 +40,24 @@ export default function MySchedulesCard() {
           <p className="text-sm text-slate-600">Când sunteți programat să slujiți</p>
         </div>
       </div>
-      <div className="flex flex-col gap-5">
-        {groupByMonth(entries).map(group => (
-          <div key={group.month}>
-            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-brand-ink">{group.month}</h3>
-            <ul className="flex flex-col gap-2">
-              {group.entries.map(entry => (
-                <li key={`${entry.date}-${entry.service}-${entry.roleKey}`} className="rounded-xl border border-line px-4 py-3">
-                  <p className="text-lg font-semibold text-slate-900 first-letter:uppercase">{formatEntryDay(entry.date)}</p>
-                  <p className="text-base text-slate-700">{entry.role} · {entry.service}</p>
-                </li>
-              ))}
-            </ul>
+      {upcoming.length > 0 ? (
+        <ScheduleEntryList entries={upcoming} />
+      ) : (
+        <p className="rounded-xl bg-slate-50 px-4 py-3 text-base text-slate-700">
+          Nu sunteți programat în perioada următoare. Când veți fi programat, data va apărea aici.
+        </p>
+      )}
+      {past.length > 0 && (
+        <details className="group mt-5 border-t border-line pt-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-base font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
+            <span>Anterioare <span className="font-normal text-slate-600">(ultimele 3 luni)</span></span>
+            <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="mt-3">
+            <ScheduleEntryList entries={past} muted />
           </div>
-        ))}
-      </div>
+        </details>
+      )}
     </section>
   );
 }
