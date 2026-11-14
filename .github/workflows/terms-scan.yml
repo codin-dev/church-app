@@ -2,9 +2,8 @@
 # its people, its domain). The list is never in the repo: it comes from the FORBIDDEN_TERMS secret.
 name: Forbidden terms scan
 
+# No push trigger: main and dev only change through PRs, which are already scanned.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
