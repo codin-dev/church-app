@@ -3,24 +3,23 @@
 import { useEffect, useState } from 'react';
 import { CalendarClock, ChevronDown } from 'lucide-react';
 import { mySchedulesApi } from '@/lib/api/mySchedules';
-import { notificationPreferencesApi } from '@/lib/api/notificationPreferences';
 import type { MyScheduleEntry } from '@/lib/mySchedules';
 import ScheduleEntryList from './ScheduleEntryList';
 
 type Loaded = { upcoming: MyScheduleEntry[]; past: MyScheduleEntry[] };
 
 /**
- * Home page card: the person's own dates, read-only. Shown to every account linked to a member,
- * also when there is nothing coming up; the last months sit under "Anterioare", closed at first.
+ * Home page card: the person's own dates, read-only. Shown to people with a date ahead or who served
+ * at least once before, also when nothing is coming up; the last months sit under "Anterioare", closed at first.
  */
 export default function MySchedulesCard() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([notificationPreferencesApi.get(), mySchedulesApi.list(), mySchedulesApi.listPast()])
-      .then(([preferences, upcoming, past]) => {
-        if (!cancelled && preferences?.hasMember) setLoaded({ upcoming, past });
+    Promise.all([mySchedulesApi.list(), mySchedulesApi.history()])
+      .then(([upcoming, { past, servedBefore }]) => {
+        if (!cancelled && (upcoming.length > 0 || servedBefore)) setLoaded({ upcoming, past });
       })
       .catch(() => { /* the card is optional: stay hidden on errors */ });
     return () => { cancelled = true; };

@@ -49,4 +49,26 @@ export class MySchedulesRepository {
     );
     return result.rows;
   }
+
+  /**
+   * Whether the member was ever in a published schedule before `beforeDate` (only the kinds asked for).
+   * Used only to decide whether the home page card shows, so a group membership counts without the finer singing rules.
+   */
+  async servedBefore(memberId: number, beforeDate: string, kinds: { preaching: boolean; singing: boolean }): Promise<boolean> {
+    const result = await pool.query<{ served: boolean }>(
+      `SELECT (
+         ($3::boolean AND EXISTS (
+           SELECT 1 FROM schedule_slots ss JOIN schedules s ON s.id = ss.schedule_id AND s.status = 'published'
+           WHERE ss.member_id = $1 AND ss.slot_date < $2::date))
+         OR ($4::boolean AND EXISTS (
+           SELECT 1 FROM singing_group_slots sl JOIN singing_group_schedules s ON s.id = sl.schedule_id AND s.status = 'published'
+           WHERE sl.slot_date < $2::date AND (
+             EXISTS (SELECT 1 FROM singing_group_members gm WHERE gm.singing_group_id = sl.singing_group_id AND gm.member_id = $1)
+             OR EXISTS (SELECT 1 FROM singing_group_slot_overrides o WHERE o.slot_id = sl.id AND o.replacement_member_id = $1)
+             OR EXISTS (SELECT 1 FROM singing_group_slot_extras e WHERE e.slot_id = sl.id AND e.member_id = $1))))
+       ) AS served`,
+      [memberId, beforeDate, kinds.preaching, kinds.singing]
+    );
+    return result.rows[0]?.served === true;
+  }
 }

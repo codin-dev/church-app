@@ -52,6 +52,7 @@ describe('MySchedulesService', () => {
     memberIdForUser: vi.fn(async () => 7 as number | null),
     preachingEntries: vi.fn(async () => [preaching]),
     singingCandidates: vi.fn(async () => [singingRow]),
+    servedBefore: vi.fn(async () => false),
   });
   let repository: ReturnType<typeof makeRepository>;
   let moduleOn: ReturnType<typeof vi.fn>;
@@ -91,9 +92,27 @@ describe('MySchedulesService', () => {
     const older = { ...preaching, date: '2026-10-04' };
     repository.preachingEntries.mockResolvedValue([older, preaching]);
     repository.singingCandidates.mockResolvedValue([]);
-    expect((await service.listPast(5, '2027-01-10')).map(e => e.date)).toEqual(['2026-12-13', '2026-10-04']);
+    const history = await service.history(5, '2027-01-10');
+    expect(history.past.map(e => e.date)).toEqual(['2026-12-13', '2026-10-04']);
+    expect(history.servedBefore).toBe(true);
     expect(repository.preachingEntries).toHaveBeenCalledWith(7, '2026-10-10', '2027-01-10');
     expect(repository.singingCandidates).toHaveBeenCalledWith(7, '2026-10-10', '2027-01-10');
+    expect(repository.servedBefore).not.toHaveBeenCalled();
+  });
+
+  it('with nothing recent, asks whether the person ever served, for the kinds whose module is on', async () => {
+    repository.preachingEntries.mockResolvedValue([]);
+    repository.singingCandidates.mockResolvedValue([]);
+    repository.servedBefore.mockResolvedValue(true);
+    moduleOn.mockImplementation(async (key: string) => key !== 'songs');
+    expect(await service.history(5, '2027-01-10')).toEqual({ past: [], servedBefore: true });
+    expect(repository.servedBefore).toHaveBeenCalledWith(7, '2027-01-10', { preaching: true, singing: false });
+  });
+
+  it('history is empty for an account without a member', async () => {
+    repository.memberIdForUser.mockResolvedValue(null);
+    expect(await service.history(5, '2027-01-10')).toEqual({ past: [], servedBefore: false });
+    expect(repository.servedBefore).not.toHaveBeenCalled();
   });
 });
 

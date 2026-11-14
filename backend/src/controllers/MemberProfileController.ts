@@ -32,8 +32,8 @@ export class MemberProfileController {
     res.json({ success: true, data: await this.mySchedules.list(req.user!.id) });
   });
 
-  getMyPastSchedules = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    res.json({ success: true, data: await this.mySchedules.listPast(req.user!.id) });
+  getMyScheduleHistory = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await this.mySchedules.history(req.user!.id) });
   });
 
   getNotificationPreferences = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
