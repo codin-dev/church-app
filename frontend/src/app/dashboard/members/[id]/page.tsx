@@ -10,11 +10,14 @@ import { ClipboardList, FileText, Mail, Printer, TriangleAlert } from 'lucide-re
 import { useAuth } from '@/contexts/AuthContext';
 import HistorySection from '@/components/history/HistorySection';
 import MemberTagsCard from '@/components/members/tags/MemberTagsCard';
+import UpdateRequestButton from '@/components/members/updateRequest/UpdateRequestButton';
 
 export default function MemberDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { hasRole, hasPermission } = useAuth();
+  // Bumped after an update request, so the tags card shows the tag it put on
+  const [tagsVersion, setTagsVersion] = useState(0);
   const [member, setMember] = useState<Member | null>(null);
   const [families, setFamilies] = useState<MemberFamily[]>([]);
   const [loading, setLoading] = useState(true);
@@ -251,6 +254,15 @@ export default function MemberDetailPage() {
             <Printer className="inline h-4 w-4 -mt-0.5 mr-1.5" aria-hidden="true" />
             {printingSheet ? 'Se generează...' : 'Printează fișa'}
           </button>
+          {hasPermission('edit_members') && (
+            <UpdateRequestButton
+              memberId={member.id}
+              memberName={member.full_name}
+              phone={member.phone_number}
+              email={member.email}
+              onSent={() => setTagsVersion(version => version + 1)}
+            />
+          )}
           {hasPermission('issue_letters') && (
             <Link
               href={`/dashboard/letters/new?memberId=${member.id}`}
@@ -513,7 +525,7 @@ export default function MemberDetailPage() {
         </div>
 
         <div className="space-y-6">
-          <MemberTagsCard memberId={member.id} memberName={member.full_name} />
+          <MemberTagsCard key={tagsVersion} memberId={member.id} memberName={member.full_name} />
 
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
             <h2 className="text-xl font-semibold mb-4">Status</h2>
