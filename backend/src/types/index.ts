@@ -15,6 +15,8 @@ export interface User {
   password: string;
   member_id: number | null;
   is_active: boolean;
+  /** 'pending' until an approver accepts an account activated online. */
+  approval_status: 'pending' | 'approved';
   created_at: Date;
   updated_at: Date;
 }
