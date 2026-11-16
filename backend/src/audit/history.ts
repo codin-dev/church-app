@@ -257,18 +257,27 @@ export function describeLink(link: Record<string, unknown> | null, names: NameLo
 const TAG_LABEL = 'Etichetă';
 const isTagRow = (row: AuditRow) => row.action.startsWith('tag_');
 
+/** A tag deleted straight in the database (not through the app) leaves no name to show */
+const DELETED_TAG = 'etichetă ștearsă';
+
+function tagName(row: AuditRow): string {
+  const tag = row.changes.tag ?? { from: null, to: null };
+  return ((row.action === 'tag_added' ? tag.to : tag.from) as string | null) ?? DELETED_TAG;
+}
+
 /** «a pus eticheta „X”», «a scos eticheta „X”», or one phrase for several tags changed at once. */
 function describeTags(tagRows: AuditRow[]): string {
   if (tagRows.length > 1) return 'a schimbat etichetele';
-  const tag = tagRows[0].changes.tag ?? { from: null, to: null };
-  return tagRows[0].action === 'tag_added' ? `a pus eticheta „${tag.to}”` : `a scos eticheta „${tag.from}”`;
+  const name = tagName(tagRows[0]);
+  const tag = name === DELETED_TAG ? `o ${DELETED_TAG}` : `eticheta „${name}”`;
+  return tagRows[0].action === 'tag_added' ? `a pus ${tag}` : `a scos ${tag}`;
 }
 
 function rowChanges(row: AuditRow, names: NameLookup): FieldChangeDto[] {
   const entries = Object.entries(row.changes ?? {});
   if (row.action.startsWith('tag_')) {
-    const tag = row.changes.tag ?? { from: null, to: null };
-    return [{ field: `tag-${row.id}`, label: TAG_LABEL, from: (tag.from as string | null) ?? null, to: (tag.to as string | null) ?? null }];
+    const added = row.action === 'tag_added';
+    return [{ field: `tag-${row.id}`, label: TAG_LABEL, from: added ? null : tagName(row), to: added ? tagName(row) : null }];
   }
   if (row.action.startsWith('link_')) {
     const link = row.changes.link ?? { from: null, to: null };
@@ -323,6 +332,7 @@ function describe(rows: AuditRow[], view: HistoryView, names: NameLookup): strin
       : `a modificat familia ${name}`;
   } else {
     what = view === 'family' ? 'a schimbat legăturile din familie' : 'a schimbat legăturile de familie';
+    if (tagRows.length > 0) what += ' și etichetele';
   }
   const how = first.source ? SOURCE_TEXT[first.source] : undefined;
   return how ? `${actor} ${what} ${how}` : `${actor} ${what}`;

@@ -244,4 +244,18 @@ describe('member tags in the history', () => {
     expect(entry.text).toBe('Secretar a schimbat etichetele');
     expect(entry.changes.map(c => [c.from, c.to])).toEqual([['A', null], [null, 'B']]);
   });
+
+  it('words a tag whose name is gone, deleted outside the app', () => {
+    const [entry] = toHistoryEntries([tagRow(1, 'tag_removed', null, null)], 'member', names);
+    expect(entry.text).toBe('Secretar a scos o etichetă ștearsă');
+    expect(entry.changes).toEqual([{ field: 'tag-1', label: 'Etichetă', from: 'etichetă ștearsă', to: null }]);
+  });
+
+  it('names both the family links and the tags when a merge moves them together', () => {
+    const [entry] = toHistoryEntries([
+      row({ id: 2, action: 'link_added', source: 'diagnostics', changes: { link: { from: null, to: link('parent', 2, 1) } } }),
+      row({ id: 1, action: 'tag_added', source: 'diagnostics', changes: { tag: { from: null, to: 'Vizită' } } }),
+    ], 'member', names);
+    expect(entry.text).toMatch(/^Secretar a schimbat legăturile de familie și etichetele/);
+  });
 });

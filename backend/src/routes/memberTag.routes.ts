@@ -3,6 +3,7 @@ import { body, param } from 'express-validator';
 import { MemberTagController } from '../controllers/MemberTagController';
 import { validate } from '../middleware/validation';
 import { authenticate, authorize } from '../middleware/auth';
+import { MAX_DB_ID } from '../utils/parseTagIds';
 
 /**
  * Member tags, mounted at the API root: /member-tags and /members/:id/tags.
@@ -12,7 +13,7 @@ import { authenticate, authorize } from '../middleware/auth';
 const router = Router();
 const controller = new MemberTagController();
 
-const idParam = param('id').isInt({ min: 1 }).withMessage('Id invalid');
+const idParam = param('id').isInt({ min: 1, max: MAX_DB_ID }).withMessage('Id invalid');
 const nameBody = body('name').isString().withMessage('Numele etichetei este obligatoriu');
 
 router.get('/member-tags', authenticate, authorize('view_members'), controller.list);
@@ -28,7 +29,7 @@ router.put(
   validate([
     idParam,
     body('tagIds').isArray({ max: 200 }).withMessage('Lista de etichete este invalidă'),
-    body('tagIds.*').isInt({ min: 1 }).withMessage('Etichetă invalidă'),
+    body('tagIds.*').isInt({ min: 1, max: MAX_DB_ID }).withMessage('Etichetă invalidă'),
   ]),
   controller.setForMember
 );

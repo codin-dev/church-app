@@ -86,4 +86,12 @@ describe('member tag routes', () => {
     expect((await call('PUT', '/members/5/tags', { tagIds: ['x'] })).status).toBe(400);
     expect((await call('PUT', '/members/5/tags', {})).status).toBe(400);
   });
+
+  it('refuses ids above what the database can hold, instead of failing', async () => {
+    asUser(['view_members', 'edit_members', 'manage_members']);
+    expect((await call('PUT', '/members/5/tags', { tagIds: [3000000000] })).status).toBe(400);
+    expect((await call('PUT', '/members/3000000000/tags', { tagIds: [1] })).status).toBe(400);
+    expect((await call('GET', '/members/3000000000/tags')).status).toBe(400);
+    expect((await call('DELETE', '/member-tags/3000000000')).status).toBe(400);
+  });
 });

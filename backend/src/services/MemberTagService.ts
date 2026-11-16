@@ -44,7 +44,8 @@ export class MemberTagService {
   async create(name: string, actor: AuditActor): Promise<MemberTag> {
     const clean = this.validName(name);
     await this.refuseDuplicate(clean, null);
-    const id = await withAuditActor(actor, client => this.repository.create(clean, tagNameKey(clean), actor.userId, client));
+    const id = await this.duplicateAsMessage(clean,
+      () => withAuditActor(actor, client => this.repository.create(clean, tagNameKey(clean), actor.userId, client)));
     return toTag((await this.repository.findById(id))!);
   }
 
@@ -52,7 +53,8 @@ export class MemberTagService {
     await this.existing(id);
     const clean = this.validName(name);
     await this.refuseDuplicate(clean, id);
-    await withAuditActor(actor, client => this.repository.rename(id, clean, tagNameKey(clean), client));
+    await this.duplicateAsMessage(clean,
+      () => withAuditActor(actor, client => this.repository.rename(id, clean, tagNameKey(clean), client)));
     return toTag((await this.repository.findById(id))!);
   }
 
@@ -111,6 +113,17 @@ export class MemberTagService {
   private async refuseDuplicate(name: string, exceptId: number | null): Promise<void> {
     const same = await this.repository.findByNameKey(tagNameKey(name));
     if (same && same.id !== exceptId) throw new ValidationError(`Există deja eticheta „${same.name}”`);
+  }
+
+  /** Someone else saved the same name between the check and the write: the unique index refuses it, say so in words. */
+  private async duplicateAsMessage<T>(name: string, write: () => Promise<T>): Promise<T> {
+    try {
+      return await write();
+    } catch (error) {
+      if ((error as { code?: string }).code !== '23505') throw error;
+      await this.refuseDuplicate(name, null);
+      throw error;
+    }
   }
 
   private async existing(id: number): Promise<MemberTagRow> {

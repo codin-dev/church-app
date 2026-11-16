@@ -11,6 +11,10 @@ describe('parseTagIds', () => {
     expect(parseTagIds('abc,7')).toEqual([7]);
   });
 
+  it('ignores ids above what the database can hold', () => {
+    expect(parseTagIds('2147483647,2147483648,9999999999')).toEqual([2147483647]);
+  });
+
   it('means no filter when the parameter is missing or empty', () => {
     expect(parseTagIds(undefined)).toBeUndefined();
     expect(parseTagIds('')).toBeUndefined();

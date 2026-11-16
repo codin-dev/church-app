@@ -12,6 +12,7 @@ vi.mock('../../config/database', () => ({
 import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
 import { insertMember, insertUser } from '../../test/pgFixtures';
 import { MemberTagService } from '../MemberTagService';
+import { MemberTagRepository } from '../../repositories/MemberTagRepository';
 import { ValidationError } from '../../utils/errors';
 
 const pg = new ThrowawayPostgres();
@@ -47,6 +48,18 @@ describe.skipIf(!binDir)('MemberTagService', () => {
   it('refuses a name that differs from an existing one only by case or diacritics', async () => {
     await expect(service.create('necesita ACTUALIZARE', actor))
       .rejects.toThrow(new ValidationError('Există deja eticheta „Necesită actualizare”'));
+  });
+
+  it('gives the duplicate message when another person created the same name a moment earlier', async () => {
+    // The check runs before the other person's tag exists; the insert then meets it
+    const check = vi.spyOn(MemberTagRepository.prototype, 'findByNameKey').mockResolvedValueOnce(null);
+    await expect(service.create('Necesită actualizare', actor))
+      .rejects.toThrow(new ValidationError('Există deja eticheta „Necesită actualizare”'));
+    const other = await service.create('Vizită', actor);
+    check.mockResolvedValueOnce(null);
+    await expect(service.rename(other.id, 'necesita actualizare', actor))
+      .rejects.toThrow(new ValidationError('Există deja eticheta „Necesită actualizare”'));
+    check.mockRestore();
   });
 
   it('renames the built-in tag but not onto an existing name', async () => {
