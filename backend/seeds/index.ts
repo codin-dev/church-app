@@ -16,6 +16,7 @@ import { registryModule } from './modules/registry';
 import { inventoryModule } from './modules/inventory';
 import { projectsModule } from './modules/projects';
 import { communicationModule } from './modules/communication';
+import { memberTagsModule } from './modules/memberTags';
 
 /**
  * The seed modules, in dependency order (a module may use the `ctx.ids`
@@ -39,4 +40,5 @@ export const modules: SeedModule[] = [
   inventoryModule,
   projectsModule,
   communicationModule,
+  memberTagsModule,
 ];
