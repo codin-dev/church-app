@@ -11,6 +11,8 @@ export type PendingClaim = {
   memberEmail: string | null;
   memberPhone: string | null;
   requestedAt: string;
+  /** False when the member left, died or was deleted after the claim: approval is refused then. */
+  memberActive: boolean;
 };
 
 const PLACEHOLDER_EMAIL = /@temp\.(invalid|church\.ro)$/i;
@@ -43,4 +45,14 @@ export function formatRequestedAt(iso: string): string {
   }).formatToParts(new Date(iso));
   const part = (type: string) => parts.find(p => p.type === type)?.value ?? '';
   return `${part('day')} ${part('month')} ${part('year')}, ${part('hour')}:${part('minute')}`;
+}
+
+/**
+ * What the account will log in with. An email the member file does not have is flagged: approval writes it into
+ * an empty file and sends it the welcome email, so it must belong to the member, not to whoever holds an old number.
+ */
+export function loginLabel(claim: PendingClaim): { text: string; newEmail: boolean } {
+  if (PLACEHOLDER_EMAIL.test(claim.login)) return { text: 'numărul de telefon confirmat', newEmail: false };
+  const fileEmail = claim.memberEmail?.trim().toLowerCase() ?? '';
+  return { text: claim.login, newEmail: claim.login.trim().toLowerCase() !== fileEmail };
 }

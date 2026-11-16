@@ -1,12 +1,12 @@
 // Run with: node --test src/lib/accountClaims.test.ts (Node 22.18+ strips the types itself)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { channelLabel, formatRequestedAt, otherContacts, type PendingClaim } from './accountClaims.ts';
+import { channelLabel, formatRequestedAt, loginLabel, otherContacts, type PendingClaim } from './accountClaims.ts';
 
 const claim = (over: Partial<PendingClaim> = {}): PendingClaim => ({
   userId: 9, memberId: 42, memberName: 'Florescu Ana', channel: 'phone', contact: '+40722000001',
   login: '40722000001@temp.invalid', memberEmail: 'ana@example.ro', memberPhone: '0722 000 001',
-  requestedAt: '2026-11-16T09:05:00.000Z', ...over,
+  requestedAt: '2026-11-16T09:05:00.000Z', memberActive: true, ...over,
 });
 
 test('channelLabel names the channel in Romanian', () => {
@@ -29,4 +29,16 @@ test('otherContacts skips empty fields and placeholder emails', () => {
 
 test('formatRequestedAt reads in Romanian, in Romanian time', () => {
   assert.equal(formatRequestedAt('2026-11-16T09:05:00.000Z'), '16 noiembrie 2026, 11:05');
+});
+
+test('loginLabel says a placeholder login is the phone number', () => {
+  assert.deepEqual(loginLabel(claim()), { text: 'numărul de telefon confirmat', newEmail: false });
+});
+
+test('loginLabel flags an email the member file does not have', () => {
+  assert.deepEqual(loginLabel(claim({ login: 'altcineva@example.com' })), { text: 'altcineva@example.com', newEmail: true });
+});
+
+test('loginLabel does not flag the email already in the file, whatever its case', () => {
+  assert.deepEqual(loginLabel(claim({ login: 'ana@example.ro', memberEmail: ' Ana@Example.ro ' })), { text: 'ana@example.ro', newEmail: false });
 });

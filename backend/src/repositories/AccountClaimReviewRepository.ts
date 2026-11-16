@@ -14,6 +14,8 @@ export type PendingClaim = {
   memberEmail: string | null;
   memberPhone: string | null;
   requestedAt: string;
+  /** False when the member left, died or was deleted after the claim: approval is refused then. */
+  memberActive: boolean;
 };
 
 /** A pending claim locked for approval or rejection. */
@@ -24,13 +26,16 @@ export type LockedClaim = {
   login: string;
   memberEmail: string | null;
   churchPosition: string | null;
+  /** The member file is still an active, not deleted member (as the claim required). */
+  memberActive: boolean;
 };
 
 export class AccountClaimReviewRepository {
   async listPending(): Promise<PendingClaim[]> {
     const { rows } = await pool.query(
       `SELECT u.id, u.member_id, m.full_name, u.claim_channel, u.claim_contact, u.email AS login,
-              m.email AS member_email, m.phone_number, u.claim_requested_at
+              m.email AS member_email, m.phone_number, u.claim_requested_at,
+              (m.deleted = false AND m.member_status = 'active') AS member_active
        FROM users u
        JOIN members m ON m.id = u.member_id
        WHERE u.approval_status = 'pending'
@@ -46,13 +51,15 @@ export class AccountClaimReviewRepository {
       memberEmail: row.member_email,
       memberPhone: row.phone_number,
       requestedAt: new Date(row.claim_requested_at).toISOString(),
+      memberActive: row.member_active,
     }));
   }
 
   /** Locks the account while it is pending; null when it is not (approved, rejected, or never a claim). */
   async lockPending(client: PoolClient, userId: number): Promise<LockedClaim | null> {
     const { rows } = await client.query(
-      `SELECT u.id, u.member_id, u.email AS login, m.full_name, m.email AS member_email, m.church_position
+      `SELECT u.id, u.member_id, u.email AS login, m.full_name, m.email AS member_email, m.church_position,
+              (m.deleted = false AND m.member_status = 'active') AS member_active
        FROM users u
        JOIN members m ON m.id = u.member_id
        WHERE u.id = $1 AND u.approval_status = 'pending'
@@ -68,6 +75,7 @@ export class AccountClaimReviewRepository {
       login: row.login,
       memberEmail: row.member_email,
       churchPosition: row.church_position,
+      memberActive: row.member_active,
     };
   }
 

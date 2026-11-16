@@ -64,7 +64,7 @@ describe.skipIf(!binDir)('AccountClaimReviewService', () => {
     expect(list).toEqual([{
       userId: pending, memberId: member, memberName: 'Florescu Ana', channel: 'phone', contact: '+40722000001',
       login: 'ana@example.ro', memberEmail: 'ana@example.ro', memberPhone: '0722000001',
-      requestedAt: new Date('2026-11-16T09:00:00Z').toISOString(),
+      requestedAt: new Date('2026-11-16T09:00:00Z').toISOString(), memberActive: true,
     }]);
   });
 
@@ -137,6 +137,26 @@ describe.skipIf(!binDir)('AccountClaimReviewService', () => {
     await new AccountClaimReviewService().reject(approver, pending);
 
     expect((await db.query('SELECT 1 FROM users WHERE member_id = $1', [member])).rows).toHaveLength(0);
+  });
+
+  it('approve refuses a member who is no longer active, and reject still clears the request', async () => {
+    const { member, approver, pending } = await fixture();
+    await db.query(`UPDATE members SET member_status = 'deceased' WHERE id = $1`, [member]);
+    const service = new AccountClaimReviewService();
+
+    await expect(service.approve(approver, pending))
+      .rejects.toThrow('Membrul nu mai este activ în evidență. Respinge cererea.');
+    expect(await userRow(pending)).toEqual({ is_active: false, approval_status: 'pending' });
+
+    await service.reject(approver, pending);
+    expect((await db.query('SELECT 1 FROM users WHERE id = $1', [pending])).rows).toHaveLength(0);
+  });
+
+  it('approve refuses a deleted member', async () => {
+    const { member, approver, pending } = await fixture();
+    await db.query(`UPDATE members SET deleted = true WHERE id = $1`, [member]);
+    await expect(new AccountClaimReviewService().approve(approver, pending))
+      .rejects.toThrow('Membrul nu mai este activ în evidență. Respinge cererea.');
   });
 
   it('refuses an account that was never a claim', async () => {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { accountClaimReviewApi } from '@/lib/accountClaimReviewApi';
-import { channelLabel, formatRequestedAt, otherContacts, type PendingClaim } from '@/lib/accountClaims';
+import { channelLabel, formatRequestedAt, loginLabel, otherContacts, type PendingClaim } from '@/lib/accountClaims';
 
 export default function AccountClaimsPage() {
   const [claims, setClaims] = useState<PendingClaim[]>([]);
@@ -59,6 +59,7 @@ export default function AccountClaimsPage() {
           <ul className="divide-y divide-slate-200">
             {claims.map(claim => {
               const others = otherContacts(claim);
+              const login = loginLabel(claim);
               return (
                 <li key={claim.userId} className="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-2 text-base text-slate-700">
@@ -73,12 +74,25 @@ export default function AccountClaimsPage() {
                       <span className="font-medium">Alte date de contact din fișă:</span>{' '}
                       {others.length ? others.join(', ') : 'niciuna'}
                     </p>
+                    <p>
+                      <span className="font-medium">Se va autentifica cu:</span> {login.text}
+                      {login.newEmail && (
+                        <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-sm font-medium text-amber-900">
+                          email nou, nu e în fișă: verifică-l cu persoana
+                        </span>
+                      )}
+                    </p>
                     <p><span className="font-medium">Cerută la:</span> {formatRequestedAt(claim.requestedAt)}</p>
+                    {!claim.memberActive && (
+                      <p className="rounded-xl bg-red-50 px-3 py-2 font-medium text-red-800">
+                        Membrul nu mai este activ în evidență. Respinge cererea.
+                      </p>
+                    )}
                   </div>
                   <div className="flex gap-2 sm:flex-col">
                     <button
                       onClick={() => decide(claim, 'approve')}
-                      disabled={busyId !== null}
+                      disabled={busyId !== null || !claim.memberActive}
                       className="min-h-12 flex-1 rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand-deep disabled:opacity-50"
                     >
                       Aprobă

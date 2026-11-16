@@ -9,6 +9,7 @@ import { Logger } from '../utils/logger';
 
 const logger = new Logger('AccountClaimReviewService');
 const NOT_PENDING = 'Cererea nu mai este în așteptare.';
+const MEMBER_NOT_ACTIVE = 'Membrul nu mai este activ în evidență. Respinge cererea.';
 
 /**
  * Approval of accounts activated online (see AccountClaimService). Approval finishes what the claim
@@ -28,6 +29,8 @@ export class AccountClaimReviewService {
     const claim = await withAuditActor({ userId: actorId, source: 'account_claim' }, async client => {
       const locked = await this.repository.lockPending(client, userId);
       if (!locked) throw new ValidationError(NOT_PENDING);
+      // The member may have left, died or been deleted since the claim: the account must not open then.
+      if (!locked.memberActive) throw new ValidationError(MEMBER_NOT_ACTIVE);
       await this.repository.markApproved(client, userId);
       await assignClaimRoles(client, userId, locked.churchPosition);
       // A member file that shares a relative's email keeps it; only an empty one takes the new address.
