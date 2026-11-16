@@ -6,6 +6,20 @@ export interface EventFilters {
   eventType?: EventType;
 }
 
+const DATE_FIELDS = ['event_date', 'blessing_child_birthdate'] as const;
+
+/**
+ * The event form sends "" for the fields of the other event types; Postgres rejects "" for DATE
+ * columns, so an empty date becomes NULL. Text fields keep "" so that clearing one still saves.
+ */
+function withoutEmptyDates(eventData: Partial<Event>): Partial<Event> {
+  const cleaned: Partial<Event> = { ...eventData };
+  for (const field of DATE_FIELDS) {
+    if ((cleaned[field] as unknown) === '') cleaned[field] = undefined;
+  }
+  return cleaned;
+}
+
 export class EventRepository {
   async findAll(filters: EventFilters = {}): Promise<Event[]> {
     const conditions: string[] = [];
@@ -62,7 +76,7 @@ export class EventRepository {
       ordination_role,
       funeral_deceased_name,
       officiating_ministers,
-    } = eventData;
+    } = withoutEmptyDates(eventData);
 
     const result = await pool.query(
       `INSERT INTO events (
@@ -97,6 +111,7 @@ export class EventRepository {
     if (!existingEvent) {
       throw new Error('Event not found');
     }
+    eventData = withoutEmptyDates(eventData);
 
     const result = await pool.query(
       `UPDATE events SET
