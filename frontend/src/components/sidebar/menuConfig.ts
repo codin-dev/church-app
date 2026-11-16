@@ -35,6 +35,7 @@ import {
   Users,
   UsersRound,
   Wrench,
+  MessageSquareText,
 } from 'lucide-react';
 
 export interface MenuItem {
@@ -134,6 +135,7 @@ export function buildMenuCategories(leaderOfThePlural = 'pastorilor'): MenuCateg
         { href: '/dashboard/settings/sms', label: 'SMS', icon: Smartphone, permission: 'manage_settings' },
         { href: '/dashboard/settings/legal-documents', label: 'Documente Legale', icon: FileLock, permission: 'manage_settings' },
         { href: '/dashboard/settings/certificate-models', label: 'Modele adeverințe', icon: FilePen, permission: 'approve_certificates' },
+        { href: '/dashboard/settings/update-request-models', label: 'Modele cerere actualizare date', icon: MessageSquareText, permission: 'manage_members' },
         { href: '/dashboard/settings/letter-models', label: 'Modele scrisori', icon: Mail, permission: 'manage_letter_templates' },
         { href: '/dashboard/settings/member-tags', label: 'Etichete membri', icon: Tag, permission: 'manage_members' },
         { href: '/dashboard/settings/servant-types', label: 'Tipuri de slujitori', icon: UserCog, permission: 'manage_settings' },
