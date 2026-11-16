@@ -76,3 +76,6 @@ frontend/test-results/.last-run.json
 
 # Data dumps at the repo root
 /*.sql
+
+# Local agent worktrees
+.claude/worktrees/
