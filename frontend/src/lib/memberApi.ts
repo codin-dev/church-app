@@ -15,6 +15,8 @@ export const memberApi = {
     sortBy?: string;
     sortOrder?: 'ASC' | 'DESC';
     includeRoles?: boolean;
+    /** Members having any of these tags */
+    tags?: number[];
   }): Promise<ApiResponse<{ members: Member[]; pagination: { total: number; page: number; totalPages: number; limit: number } }>> => {
     const queryParams = new URLSearchParams();
     if (params?.page) queryParams.append('page', params.page.toString());
@@ -28,6 +30,7 @@ export const memberApi = {
     if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
     if (params?.sortOrder) queryParams.append('sortOrder', params.sortOrder);
     if (params?.includeRoles) queryParams.append('includeRoles', 'true');
+    if (params?.tags && params.tags.length > 0) queryParams.append('tags', params.tags.join(','));
 
     return api.get(`/members?${queryParams.toString()}`);
   },
