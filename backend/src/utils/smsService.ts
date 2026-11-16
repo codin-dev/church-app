@@ -113,6 +113,13 @@ export class SMSService {
     }
   }
 
+  /** True when sendMessage can deliver: a configured provider, or the console in development. */
+  async isReady(): Promise<boolean> {
+    await this.initialize();
+    if (process.env.NODE_ENV === 'development') return true;
+    return !!this.provider && this.provider.isConfigured();
+  }
+
   async sendMessage(phoneNumber: string, message: string): Promise<boolean> {
     await this.initialize();
     if (!this.provider) return false;
