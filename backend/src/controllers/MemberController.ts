@@ -7,6 +7,7 @@ import { AuthService } from '../services/AuthService';
 import { asyncHandler } from '../middleware/errorHandler';
 import { AuthenticatedRequest } from '../types';
 import { actorOf } from './servantActor';
+import { parseTagIds } from '../utils/parseTagIds';
 
 export class MemberController {
   private memberService: MemberService;
@@ -51,6 +52,7 @@ export class MemberController {
         memberStatus: memberStatus as 'active' | 'transfer' | 'excluded' | 'deceased' | 'manual' | 'all' | undefined,
         memberSinceFrom: memberSinceFrom as string,
         memberSinceTo: memberSinceTo as string,
+        tagIds: parseTagIds(req.query.tags),
       };
 
       const result = await this.memberService.getMembers(

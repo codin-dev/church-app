@@ -18,6 +18,7 @@ import healthRoutes from './routes/health.routes';
 import systemRoutes from './routes/system.routes';
 import authRoutes from './routes/auth.routes';
 import memberRoutes from './routes/member.routes';
+import memberTagRoutes from './routes/memberTag.routes';
 import familyRoutes from './routes/family.routes';
 import registrationRoutes from './routes/registration.routes';
 import baptismRequestRoutes from './routes/baptismRequest.routes';
@@ -148,6 +149,8 @@ mountModuleGates(app);
 
 // Regular routes (protected by lenient apiLimiter or skipped if authenticated)
 app.use(`${config.server.apiPrefix}/members`, memberRoutes);
+// /member-tags and /members/:id/tags
+app.use(config.server.apiPrefix, memberTagRoutes);
 app.use(`${config.server.apiPrefix}/families`, familyRoutes);
 app.use(`${config.server.apiPrefix}/registrations`, registrationRoutes);
 app.use(`${config.server.apiPrefix}/baptism-requests`, baptismRequestRoutes);

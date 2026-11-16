@@ -70,7 +70,7 @@ describe.skipIf(!binDir)('MemberTagService', () => {
     await service.setMemberTags(dan, [tag.id], actor);
     expect(await service.remove(tag.id, actor)).toEqual({ removedFrom: 2 });
     for (const member of [ana, dan]) {
-      expect((await tagHistory(member)).at(-1)).toEqual({
+      expect((await tagHistory(member)).slice(-1)[0]).toEqual({
         action: 'tag_removed', actor_name: 'Secretar Exemplu', changes: { tag: { from: 'Vizită', to: null } },
       });
     }
