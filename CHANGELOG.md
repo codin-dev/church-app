@@ -8,6 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- An account activated online now waits for approval before it can log in: the secretary, the pastor and admins get a notification and approve or reject it on the new "Cereri de activare" page, so an old phone number or email in a member file no longer opens that member's account to someone else.
 - Editing an event (for example a baptism) no longer fails with "Eroare la salvarea evenimentului" when the date fields of the other event types are empty.
 
 ## [0.2.6] - 2026-11-14
