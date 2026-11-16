@@ -254,8 +254,22 @@ export function describeLink(link: Record<string, unknown> | null, names: NameLo
   return `Familia ${familyName(names, link.family_id)}: ${memberName(names, link.member_id, withIds)} — ${type}${other ? `: ${other}` : ''}`;
 }
 
+const TAG_LABEL = 'Etichetă';
+const isTagRow = (row: AuditRow) => row.action.startsWith('tag_');
+
+/** «a pus eticheta „X”», «a scos eticheta „X”», or one phrase for several tags changed at once. */
+function describeTags(tagRows: AuditRow[]): string {
+  if (tagRows.length > 1) return 'a schimbat etichetele';
+  const tag = tagRows[0].changes.tag ?? { from: null, to: null };
+  return tagRows[0].action === 'tag_added' ? `a pus eticheta „${tag.to}”` : `a scos eticheta „${tag.from}”`;
+}
+
 function rowChanges(row: AuditRow, names: NameLookup): FieldChangeDto[] {
   const entries = Object.entries(row.changes ?? {});
+  if (row.action.startsWith('tag_')) {
+    const tag = row.changes.tag ?? { from: null, to: null };
+    return [{ field: `tag-${row.id}`, label: TAG_LABEL, from: (tag.from as string | null) ?? null, to: (tag.to as string | null) ?? null }];
+  }
   if (row.action.startsWith('link_')) {
     const link = row.changes.link ?? { from: null, to: null };
     const describeBoth = (withIds: boolean) => [
@@ -292,13 +306,16 @@ function describe(rows: AuditRow[], view: HistoryView, names: NameLookup): strin
   const actor = first.actor_name
     ?? (first.source === 'account_claim' ? 'Membrul' : first.source === 'migration' ? 'Sistemul' : 'Autor necunoscut');
   const song = rows.find(r => r.entity_type === 'song');
-  const member = rows.find(r => r.entity_type === 'member' && !r.action.startsWith('link_'));
+  const member = rows.find(r => r.entity_type === 'member' && !r.action.startsWith('link_') && !isTagRow(r));
   const family = rows.find(r => r.entity_type === 'family' && !r.action.startsWith('link_'));
+  const tagRows = rows.filter(isTagRow);
   let what: string;
   if (song) {
     what = SONG_ACTIONS[song.action] ?? 'a modificat cântarea';
   } else if (member) {
     what = MEMBER_ACTIONS[member.action] ?? 'a modificat fișa';
+  } else if (tagRows.length === rows.length) {
+    what = describeTags(tagRows);
   } else if (family) {
     const name = familyName(names, family.entity_id);
     what = family.action === 'created' ? `a creat familia ${name}`

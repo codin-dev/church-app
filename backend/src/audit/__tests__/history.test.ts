@@ -222,3 +222,26 @@ describe('song history', () => {
     ]);
   });
 });
+
+describe('member tags in the history', () => {
+  const tagRow = (id: number, action: string, from: string | null, to: string | null) =>
+    row({ id, action, changes: { tag: { from, to } } });
+
+  it('words a tag put on the member', () => {
+    const [entry] = toHistoryEntries([tagRow(1, 'tag_added', null, 'Vizită')], 'member', names);
+    expect(entry.text).toBe('Secretar a pus eticheta „Vizită”');
+    expect(entry.changes).toEqual([{ field: 'tag-1', label: 'Etichetă', from: null, to: 'Vizită' }]);
+  });
+
+  it('words a tag taken off the member', () => {
+    const [entry] = toHistoryEntries([tagRow(1, 'tag_removed', 'Vizită', null)], 'member', names);
+    expect(entry.text).toBe('Secretar a scos eticheta „Vizită”');
+  });
+
+  it('words several tag changes made at once', () => {
+    const [entry] = toHistoryEntries(
+      [tagRow(2, 'tag_added', null, 'B'), tagRow(1, 'tag_removed', 'A', null)], 'member', names);
+    expect(entry.text).toBe('Secretar a schimbat etichetele');
+    expect(entry.changes.map(c => [c.from, c.to])).toEqual([['A', null], [null, 'B']]);
+  });
+});
