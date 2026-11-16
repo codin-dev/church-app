@@ -166,11 +166,12 @@ export default function ClaimAccountPage() {
       <main className="min-h-screen bg-slate-50 px-4 py-10 sm:py-16">
         <section className="mx-auto max-w-xl rounded-3xl bg-white p-7 text-center shadow-xl shadow-slate-200/70 sm:p-10">
           <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-700" aria-hidden="true">✓</div>
-          <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-emerald-700">Cont activat</p>
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-slate-900">Bine ai venit!</h1>
+          <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-emerald-700">Cerere trimisă</p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-slate-900">Mulțumim!</h1>
           <p className="mt-4 text-lg leading-7 text-slate-600">
-            Contul tău a fost activat cu succes. Te poți autentifica folosind adresa:
+            Cererea de activare a fost trimisă. Vei putea intra în cont după ce secretarul bisericii o aprobă.
           </p>
+          <p className="mt-4 text-lg leading-7 text-slate-600">După aprobare, te vei autentifica folosind adresa:</p>
           <p className="mt-5 break-words rounded-2xl bg-slate-50 px-5 py-4 font-bold text-slate-950">{accountEmail}</p>
           {channel === 'phone' && /@temp\.(invalid|church\.ro)$/i.test(accountEmail) && (
             <p className="mt-3 text-sm leading-6 text-slate-600">Te poți autentifica și cu numărul de telefon pe care l-ai confirmat. Dacă vrei să folosești emailul tău, roagă secretariatul bisericii să-l adauge în cont.</p>

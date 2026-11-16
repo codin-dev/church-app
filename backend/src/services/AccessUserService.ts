@@ -126,6 +126,8 @@ export class AccessUserService {
   async reactivate(actorId: number, userId: number): Promise<void> {
     const user = await this.requireUser(userId);
     if (user.isActive) return;
+    // An account activated online is opened only from the approvers' list.
+    if (user.pendingApproval) throw new ValidationError('Contul așteaptă aprobarea. Aprobă-l din «Cereri de activare».');
     await this.inTransaction(userId, async client => {
       await this.deps.users.setActive(client, userId, true);
       await this.deps.audit.insert(client, { actorUserId: actorId, action: 'user_reactivated', targetUserId: userId });

@@ -34,6 +34,11 @@ vi.mock('../EmailService', () => ({
   EmailService: class {},
 }));
 
+const { accountClaimRequested } = vi.hoisted(() => ({ accountClaimRequested: vi.fn() }));
+vi.mock('../pushNotifications', () => ({
+  pushNotifications: { accountClaimRequested },
+}));
+
 import { AccountClaimService } from '../AccountClaimService';
 import { isPlaceholderEmail } from '../../access/format';
 
@@ -94,15 +99,21 @@ describe('AccountClaimService eligibility', () => {
     const parent = { ...member, email: null };
     const child = { id: 43, full_name: 'Ioana Florescu', email: null, church_position: null, is_registered_member: false, matches_application: true };
     const spouse = { ...member, id: 44, full_name: 'Maria Florescu', email: null };
-    const state = { rows: [] as unknown[], accounts: [] as number[] };
+    const state = { rows: [] as unknown[], accounts: [] as number[], pending: [] as number[] };
     const eligibility = () => new AccountClaimService().checkClaimEligibility('a'.repeat(64));
 
     beforeEach(() => {
       state.accounts = [];
+      state.pending = [];
       client.query.mockImplementation(async (sql: string) => {
         if (sql.includes('SELECT channel, contact')) return { rows: [{ channel: 'phone', contact: '+40722000001' }] };
         if (sql.includes('SELECT m.id, m.full_name')) return { rows: state.rows };
-        if (sql.includes('WHERE member_id = ANY')) return { rows: state.accounts.map(member_id => ({ member_id })) };
+        if (sql.includes('WHERE member_id = ANY')) {
+          return { rows: [
+            ...state.accounts.map(member_id => ({ member_id, approval_status: 'approved' })),
+            ...state.pending.map(member_id => ({ member_id, approval_status: 'pending' })),
+          ] };
+        }
         return { rows: [] };
       });
     });
@@ -113,6 +124,14 @@ describe('AccountClaimService eligibility', () => {
 
       state.accounts = [42];
       await expect(eligibility()).rejects.toThrow('este deja folosit de un cont');
+    });
+
+    it('tells a second claimant that the account already waits for approval', async () => {
+      state.rows = [parent];
+      state.pending = [42];
+      await expect(eligibility()).rejects.toThrow(
+        'Există deja o cerere de activare pentru acest cont. Așteaptă aprobarea secretarului bisericii.'
+      );
     });
 
     it('still lets the parent in when the dependent already has an account', async () => {
@@ -263,20 +282,47 @@ describe('AccountClaimService account from a verified contact', () => {
     expect(client.query.mock.calls.map(([sql]) => String(sql))).toContain('ROLLBACK');
   });
 
-  it('gives Member only, even for a leader, and logs the withheld leader role as automatic inside the transaction', async () => {
+  const consentGiven = { consentGiven: true, ipAddress: '127.0.0.1', privacyPolicyVersion: '1', termsVersion: '1' };
+
+  function serviceWithEmail() {
     const service = new AccountClaimService();
-    (service as unknown as { emailService: object }).emailService = { sendAccountWelcomeEmail: vi.fn().mockResolvedValue(undefined) };
+    const sendAccountWelcomeEmail = vi.fn().mockResolvedValue(undefined);
+    (service as unknown as { emailService: object }).emailService = { sendAccountWelcomeEmail };
+    return { service, sendAccountWelcomeEmail };
+  }
 
-    await service.createAccountFromVerifiedContact('a'.repeat(64), 'parola-sigura', {
-      consentGiven: true, ipAddress: '127.0.0.1', privacyPolicyVersion: '1', termsVersion: '1',
-    } as never);
+  it('creates the account inactive and pending, with the claim contact', async () => {
+    const result = await serviceWithEmail().service.createAccountFromVerifiedContact('a'.repeat(64), 'parola-sigura', consentGiven);
 
-    const sqls = client.query.mock.calls.map(([sql]) => String(sql));
-    const roleInserts = client.query.mock.calls.filter(([sql]) => String(sql).includes('INSERT INTO user_roles')).map(([, p]) => p);
-    expect(roleInserts).toEqual([[77, 40]]);
-    const audit = client.query.mock.calls.find(([sql]) => String(sql).includes('access_audit_log'));
-    expect(audit?.[1]).toEqual([77, JSON.stringify({ automatic: true, reason: 'self_claim', position: 'Pastor', leaderRoleWithheld: true })]);
-    expect(sqls.indexOf(String(audit?.[0]))).toBeLessThan(sqls.indexOf('COMMIT'));
+    expect(result).toEqual({ email: 'Member@Example.ro', pending: true });
+    const insert = client.query.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO users'));
+    expect(String(insert?.[0])).toContain("is_active, approval_status, claim_channel, claim_contact, claim_requested_at");
+    expect(String(insert?.[0])).toContain("false, 'pending'");
+    expect(insert?.[1]).toEqual(['Member@Example.ro', expect.any(String), 42, 'email', 'member@example.ro']);
+  });
+
+  it('does not assign roles or send the welcome email on claim', async () => {
+    const { service, sendAccountWelcomeEmail } = serviceWithEmail();
+    await service.createAccountFromVerifiedContact('a'.repeat(64), 'parola-sigura', consentGiven);
+
+    expect(client.query.mock.calls.some(([sql]) => String(sql).includes('INSERT INTO user_roles'))).toBe(false);
+    expect(sendAccountWelcomeEmail).not.toHaveBeenCalled();
+  });
+
+  it('notifies approvers of a new claim once it is saved', async () => {
+    await serviceWithEmail().service.createAccountFromVerifiedContact('a'.repeat(64), 'parola-sigura', consentGiven);
+    expect(accountClaimRequested).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not notify approvers when the claim fails', async () => {
+    const base = client.query.getMockImplementation()!;
+    client.query.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.includes('INSERT INTO users')) throw Object.assign(new Error('duplicate key'), { code: '23505' });
+      return base(sql, params);
+    });
+    await expect(serviceWithEmail().service.createAccountFromVerifiedContact('a'.repeat(64), 'parola-sigura', consentGiven))
+      .rejects.toThrow();
+    expect(accountClaimRequested).not.toHaveBeenCalled();
   });
 
   describe('phone claim for a member without email', () => {
@@ -303,19 +349,19 @@ describe('AccountClaimService account from a verified contact', () => {
       await expect(newService().checkClaimEligibility('a'.repeat(64))).resolves.toMatchObject({ needsEmail: true });
     });
 
-    it('uses the email the person gives for the account and the member file', async () => {
+    it('uses the email the person gives for the account, leaving the member file for the approval', async () => {
       phoneMember();
       const result = await newService().createAccountFromVerifiedContact('a'.repeat(64), 'parola-sigura', consent as never, ' Ana@Example.ro ');
-      expect(result).toEqual({ email: 'ana@example.ro' });
+      expect(result).toEqual({ email: 'ana@example.ro', pending: true });
       const insert = client.query.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO users'));
       expect(insert?.[1]?.[0]).toBe('ana@example.ro');
-      expect(client.query).toHaveBeenCalledWith(expect.stringContaining('UPDATE members SET email'), ['ana@example.ro', 42]);
+      expect(client.query.mock.calls.some(([sql]) => String(sql).includes('UPDATE members SET email'))).toBe(false);
     });
 
     it('keeps the placeholder out of the member file when no email is given', async () => {
       phoneMember();
       const result = await newService().createAccountFromVerifiedContact('a'.repeat(64), 'parola-sigura', consent as never);
-      expect(result).toEqual({ email: '40712345678@temp.invalid' });
+      expect(result).toEqual({ email: '40712345678@temp.invalid', pending: true });
       expect(client.query.mock.calls.some(([sql]) => String(sql).includes('UPDATE members SET email'))).toBe(false);
     });
 

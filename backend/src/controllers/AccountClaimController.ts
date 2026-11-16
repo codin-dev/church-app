@@ -24,7 +24,7 @@ export class AccountClaimController {
 
       res.status(201).json({
         success: true,
-        message: 'Cont activat cu succes!',
+        message: 'Cererea de activare a fost trimisă. Vei putea intra în cont după ce secretarul bisericii o aprobă.',
         data: result,
       });
     }

@@ -54,6 +54,9 @@ All accounts use the same local password: `Local-Dev-2026!`
 
 The password is defined in `backend/seeds/accounts.ts` and is valid only on the local database.
 
+One more account, `40722000999@temp.invalid` (phone `0722 000 999`), was activated online and waits in
+**Cereri de activare** (`/dashboard/account-claims`): log in as `secretar@local.test` to approve or reject it.
+
 ## What data exists
 
 All the data is fictitious and identical on every run (calendar dates move with the day of the run). Names in quotes below are seed values and stay in Romanian.

@@ -43,6 +43,8 @@ export interface UserListItemDto {
   email: string;
   hasRealEmail: boolean;
   isActive: boolean;
+  /** Activated online and waiting for approval in «Cereri de activare». */
+  pendingApproval: boolean;
   lastLoginAt: string | null;
   memberId: number | null;
   phone: string | null;

@@ -104,8 +104,20 @@ export const accountsModule: SeedModule = {
       );
     }
 
+    // One account activated online that waits in «Cereri de activare» (invented member, placeholder login).
+    const claimant = choose(['wife', 'husband', 'single'], 25, 70);
+    const { rows: claimRows } = await client.query(
+      `UPDATE members SET phone_number = '0722 000 999' WHERE id = $1 RETURNING id`, [claimant]
+    );
+    await client.query(
+      `INSERT INTO users (email, password, member_id, is_active, approval_status, claim_channel, claim_contact,
+         claim_requested_at, gdpr_consent_given, gdpr_consent_date, gdpr_consent_ip, privacy_policy_version, terms_version)
+       VALUES ('40722000999@temp.invalid', $1, $2, false, 'pending', 'phone', '+40722000999', $3, true, $4, '127.0.0.1', '1.0', '1.0')`,
+      [hash, claimRows[0].id, addDays(today, -1), addDays(today, -1)]
+    );
+
     ids.users = userIds;
     ids.testAccountMembers = memberIds;
-    log(`users: ${userIds.length} conturi de test, ${NOTIFICATIONS.length} notificări, ${ACCESS_AUDIT.length} intrări în jurnalul de acces`);
+    log(`users: ${userIds.length} conturi de test, ${NOTIFICATIONS.length} notificări, ${ACCESS_AUDIT.length} intrări în jurnalul de acces, 1 cerere de activare`);
   },
 };
