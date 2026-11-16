@@ -5,12 +5,14 @@ import { Logger } from '../utils/logger';
 import { pool } from '../config/database';
 import { MemberStatus } from '../types';
 import { familyRole } from '../utils/familyRole';
+import { MemberTagService } from './MemberTagService';
 
 const logger = new Logger('ReportService');
 
 export class ReportService {
   private memberRepository: MemberRepository;
   private familyRepository: FamilyRepository;
+  private memberTags = new MemberTagService();
 
   constructor() {
     this.memberRepository = new MemberRepository();
@@ -475,6 +477,7 @@ export class ReportService {
 
     // Get all family relationships for these members
     const memberIds = members.map(m => m.id);
+    const tagsByMember = await this.memberTags.tagsForMembers(memberIds);
     const familyRelationshipsQuery = await pool.query(
       `SELECT
         fr.member_id,
@@ -602,11 +605,13 @@ export class ReportService {
 
         // Notes
         observatii: member.notes || '',
+
+        etichete: (tagsByMember.get(member.id) ?? []).map(tag => tag.name).join(', '),
       };
     });
 
-    // Use shared column definitions
-    const columns = this.getEnhancedExportColumns();
+    // The shared columns, plus the tags: export only, the import template has no tags column
+    const columns = [...this.getEnhancedExportColumns(), { header: 'Etichete', key: 'etichete', width: 30 }];
 
     const fileName = `membri_export_complet_${Date.now()}`;
 

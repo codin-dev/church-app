@@ -16,6 +16,8 @@ export interface MemberFilters {
   memberSinceFrom?: string;
   memberSinceTo?: string;
   memberStatus?: MemberStatus | 'all'; // Default to 'active' if not specified
+  /** Members having any of these tags */
+  tagIds?: number[];
 }
 
 export interface PaginationParams {
@@ -187,6 +189,14 @@ export class MemberRepository {
     if (filters.memberSinceTo) {
       conditions.push(`member_since <= $${paramIndex}`);
       params.push(filters.memberSinceTo);
+      paramIndex++;
+    }
+
+    if (filters.tagIds && filters.tagIds.length > 0) {
+      conditions.push(
+        `EXISTS (SELECT 1 FROM member_tag_assignments a WHERE a.member_id = members.id AND a.tag_id = ANY($${paramIndex}::int[]))`
+      );
+      params.push(filters.tagIds);
       paramIndex++;
     }
 

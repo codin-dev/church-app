@@ -13,6 +13,7 @@ import MembersFilters, { DEFAULT_MEMBER_FILTERS, MemberFilters } from '@/compone
 import MembersMobileList from '@/components/members/MembersMobileList';
 import MembersTable, { MemberSortField, SortDirection } from '@/components/members/MembersTable';
 import DeleteMemberModal from '@/components/members/DeleteMemberModal';
+import TagPicker from '@/components/members/tags/TagPicker';
 
 const PAGE_SIZE = 20;
 
@@ -28,12 +29,14 @@ export default function MembersPage() {
   const [totalMembers, setTotalMembers] = useState(0);
   const [memberToDelete, setMemberToDelete] = useState<Member | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [tagTarget, setTagTarget] = useState<Member | null>(null);
   const [filters, setFilters] = useState<MemberFilters>(DEFAULT_MEMBER_FILTERS);
   const [sortField, setSortField] = useState<MemberSortField>('full_name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   // Check if user can delete members (admin only)
   const canDelete = hasPermission('delete_members');
+  const onEditTags = hasPermission('edit_members') ? setTagTarget : undefined;
 
   // Debounce search input
   useEffect(() => {
@@ -65,6 +68,10 @@ export default function MembersPage() {
 
       if (filters.status) {
         params.memberStatus = filters.status;
+      }
+
+      if (filters.tagIds.length > 0) {
+        params.tags = filters.tagIds;
       }
 
       params.sortBy = sortField;
@@ -168,12 +175,14 @@ export default function MembersPage() {
               isNew={isNewMember}
               canDelete={canDelete}
               onDelete={setMemberToDelete}
+              onEditTags={onEditTags}
             />
             <MembersTable
               members={members}
               isNew={isNewMember}
               canDelete={canDelete}
               onDelete={setMemberToDelete}
+              onEditTags={onEditTags}
               sortField={sortField}
               sortDirection={sortDirection}
               onSort={handleSort}
@@ -199,6 +208,19 @@ export default function MembersPage() {
           deleting={deleting}
           onCancel={() => setMemberToDelete(null)}
           onConfirm={handleDeleteConfirm}
+        />
+      )}
+
+      {tagTarget && (
+        <TagPicker
+          memberId={tagTarget.id}
+          memberName={tagTarget.full_name}
+          initial={tagTarget.tags ?? []}
+          onClose={() => setTagTarget(null)}
+          onSaved={(tags) => {
+            setMembers(current => current.map(m => (m.id === tagTarget.id ? { ...m, tags } : m)));
+            setTagTarget(null);
+          }}
         />
       )}
     </div>

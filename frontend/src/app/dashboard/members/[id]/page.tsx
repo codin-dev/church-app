@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { ClipboardList, FileText, Mail, Printer, TriangleAlert } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import HistorySection from '@/components/history/HistorySection';
+import MemberTagsCard from '@/components/members/tags/MemberTagsCard';
 
 export default function MemberDetailPage() {
   const params = useParams();
@@ -512,6 +513,8 @@ export default function MemberDetailPage() {
         </div>
 
         <div className="space-y-6">
+          <MemberTagsCard memberId={member.id} memberName={member.full_name} />
+
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
             <h2 className="text-xl font-semibold mb-4">Status</h2>
             <div className="space-y-3">

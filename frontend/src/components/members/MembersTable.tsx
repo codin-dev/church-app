@@ -7,6 +7,7 @@ import { Member } from '@/types';
 import { NewRecordBadge } from '@/components/ui/NewRecordBadge';
 import SortableHeader, { listThClass } from '@/components/ui/SortableHeader';
 import MemberActionsMenu from './MemberActionsMenu';
+import TagChips from './tags/TagChips';
 import { MemberStatusBadge, dependentLabel, formatPhone, getInitials, phoneHref } from './memberDisplay';
 
 export type MemberSortField = 'full_name' | 'phone_number' | 'is_registered_member';
@@ -17,6 +18,7 @@ interface MembersTableProps {
   isNew: (createdAt?: string) => boolean;
   canDelete: boolean;
   onDelete: (member: Member) => void;
+  onEditTags?: (member: Member) => void;
   sortField: MemberSortField;
   sortDirection: SortDirection;
   onSort: (field: MemberSortField) => void;
@@ -27,7 +29,7 @@ interface MembersTableProps {
  * Desktop (lg): initials, email under the phone when present, inline edit button.
  */
 export default function MembersTable({
-  members, isNew, canDelete, onDelete, sortField, sortDirection, onSort,
+  members, isNew, canDelete, onDelete, onEditTags, sortField, sortDirection, onSort,
 }: MembersTableProps) {
   const router = useRouter();
 
@@ -73,6 +75,7 @@ export default function MembersTable({
                       <NewRecordBadge isNew={memberIsNew} className="shrink-0" />
                     </div>
                     {dependentLabel(member) && <p className="text-xs text-slate-500">{dependentLabel(member)}</p>}
+                    <div className="mt-1"><TagChips tags={member.tags} max={3} /></div>
                   </div>
                 </div>
               </td>
@@ -106,7 +109,7 @@ export default function MembersTable({
                   >
                     <Pencil className="h-5 w-5" aria-hidden="true" />
                   </Link>
-                  <MemberActionsMenu member={member} canDelete={canDelete} onDelete={onDelete} />
+                  <MemberActionsMenu member={member} canDelete={canDelete} onDelete={onDelete} onEditTags={onEditTags} />
                 </div>
               </td>
             </tr>

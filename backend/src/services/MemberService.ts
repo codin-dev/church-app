@@ -18,6 +18,7 @@ import { invalidateAccess } from '../access/accessCache';
 import { MemberLeaderGuard } from './MemberLeaderGuard';
 import { blockAccountsOfMember, reactivateAccountsOfMember } from './memberStatusAccounts';
 import type { ServantActor } from './ServantLeadership';
+import { MemberTagService } from './MemberTagService';
 
 const logger = new Logger('MemberService');
 
@@ -29,6 +30,7 @@ export class MemberService {
   private authService: AuthService;
   private accessUsers: AccessUserService;
   private leaderGuard = new MemberLeaderGuard();
+  private memberTags = new MemberTagService();
 
   constructor() {
     this.memberRepository = new MemberRepository();
@@ -118,8 +120,10 @@ export class MemberService {
       }));
     }
 
+    // Tags are for the staff reading this list; the Profil reads a member another way
+    const tags = await this.memberTags.tagsForMembers(members.map(m => m.id));
     return {
-      members: membersWithRoles,
+      members: membersWithRoles.map(member => ({ ...member, tags: tags.get(member.id) ?? [] })),
       pagination: {
         page,
         limit,

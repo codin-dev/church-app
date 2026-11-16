@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from './import-export.module.css';
+import TagFilter from '@/components/members/tags/TagFilter';
 import { Download, FolderOpen, Search, Upload } from 'lucide-react';
 import { API_BASE } from '@/lib/apiBase';
 import { useAuth } from '@/contexts/AuthContext';
@@ -25,6 +26,7 @@ export default function MemberImportExportPage() {
     memberStatus: 'active',
     minAge: '',
     maxAge: '',
+    tagIds: [] as number[],
   });
 
   // Template Download
@@ -77,6 +79,7 @@ export default function MemberImportExportPage() {
       if (filters.memberStatus) params.append('memberStatus', filters.memberStatus);
       if (filters.minAge) params.append('minAge', filters.minAge);
       if (filters.maxAge) params.append('maxAge', filters.maxAge);
+      if (filters.tagIds.length > 0) params.append('tags', filters.tagIds.join(','));
 
       const token = localStorage.getItem('accessToken');
       const response = await fetch(
@@ -512,6 +515,10 @@ export default function MemberImportExportPage() {
                     max="120"
                     className={styles.filterInput}
                   />
+                </div>
+
+                <div className={styles.filterItem}>
+                  <TagFilter id="export-filterTags" value={filters.tagIds} onChange={(tagIds) => setFilters({ ...filters, tagIds })} />
                 </div>
               </div>
             </div>

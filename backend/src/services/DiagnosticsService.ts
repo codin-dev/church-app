@@ -476,6 +476,15 @@ export class DiagnosticsService {
         [keepMemberId, removeMemberId]
       );
 
+      // The kept member gets the removed record's tags it does not already have (each move is in the history)
+      await client.query(
+        `INSERT INTO member_tag_assignments (member_id, tag_id, assigned_by)
+         SELECT $1, tag_id, assigned_by FROM member_tag_assignments WHERE member_id = $2
+         ON CONFLICT DO NOTHING`,
+        [keepMemberId, removeMemberId]
+      );
+      await client.query('DELETE FROM member_tag_assignments WHERE member_id = $1', [removeMemberId]);
+
       // Count transferred relationships
       const relationshipsCount = await client.query(
         'SELECT COUNT(*) as count FROM family_relationships WHERE member_id = $1 OR related_member_id = $1',

@@ -50,6 +50,20 @@ export interface Member {
   updated_at?: string;
   created_by?: number;
   updated_by?: number;
+  /** Only in the members list, for the staff; never on the member's own Profil */
+  tags?: TagRef[];
+}
+
+/** A tag as put on a member */
+export interface TagRef {
+  id: number;
+  name: string;
+}
+
+/** A church-wide member tag; systemKey marks the built-in ones (renamable, not deletable) */
+export interface MemberTag extends TagRef {
+  systemKey: string | null;
+  memberCount: number;
 }
 
 export interface RegistrationRequest {
