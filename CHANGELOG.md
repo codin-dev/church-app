@@ -9,6 +9,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 ## [Unreleased]
 
 - The dashboard shows how many account activations wait for approval ("Cereri Activare", a link to the list), and lists them under "Activitate Recentă"; the rows there now open their list.
+- Groundwork for the central songs library: an install can log its people in to it. Hidden and off unless `SONGS_HUB=on` is set.
 
 ## [0.2.7] - 2026-11-17
 

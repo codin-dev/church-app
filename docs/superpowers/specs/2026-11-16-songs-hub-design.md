@@ -90,6 +90,11 @@ biserica-c.exemplu.ro  (church-app, OIDC provider) ─┘
 - church-app stores the client **before** the call (discovery answers only once a client exists) and removes it if the
   call fails. The hub checks the code, fetches `<issuer>/.well-known/openid-configuration`, stores the tenant and
   answers `200 { "hub_name": "…" }`. Any 4xx means the code was refused.
+- The hub is a confidential OIDC client: authorization code flow with PKCE (`S256`), `state` and `nonce`, ID tokens
+  signed with ES256, and the fixed redirect URIs above.
+- To receive refresh tokens the hub must request the `offline_access` scope together with `prompt=consent`.
+- Every authorization runs the confirm step in church-app: the provider never reuses an earlier provider session
+  (its lifetime is 600 s), so each login is confirmed with the current church-app session.
 
 ## Platform admin
 

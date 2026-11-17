@@ -557,6 +557,82 @@ GET /reports/growth?startDate=2024-01-01&endDate=2024-12-31
 
 ---
 
+## Songs Hub Connection
+
+Administrator-only endpoints behind the feature flag. They answer `404` unless the backend runs with `SONGS_HUB=on`.
+
+### GET /songs-hub
+Connection status.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": { "connected": true, "hubName": "Biblioteca de cântări", "hubUrl": "https://hub.exemplu.ro", "connectedAt": "2026-11-17T09:00:00.000Z" }
+}
+```
+When no hub is connected: `"data": { "connected": false }`.
+
+### POST /songs-hub/connect
+Connects the church to the hub that issued the enrollment code. Only one hub can be connected at a time.
+
+**Request:**
+```json
+{ "code": "https://hub.exemplu.ro/e/AbCdEf0123456789_-xyz" }
+```
+
+**Response (200):** the status, as in `GET /songs-hub`.
+
+**Errors** (the messages are shown to the administrator, in Romanian):
+
+| Status | Message | When |
+|---|---|---|
+| 400 | `Codul de conectare nu este valid.` | The code is not an `https://<host>/e/<secret>` URL, or the host is internal |
+| 400 | `Biblioteca de cântări a refuzat codul. Cere un cod nou.` | The hub answered with a 4xx, or with an unusable body |
+| 409 | `Biserica este deja conectată la o bibliotecă de cântări.` | A hub is already connected |
+| 502 | `Biblioteca de cântări nu a putut fi contactată. Încearcă din nou.` | The hub did not answer, in time or at all |
+
+### DELETE /songs-hub
+Disconnects the hub and ends every session and token it holds. Returns the status (`connected: false`). Harmless when no hub is connected.
+
+---
+
+## OpenID Connect Provider
+
+Under `/oidc` the backend is a standard OpenID Connect provider (authorization code flow with PKCE) for the connected songs hub. The issuer is `<PUBLIC_URL>/api/v1/oidc`. The routes are mounted without the authentication middleware and answer `404` (`{"error":"not_found"}`) while no hub is connected. Only the client created by `POST /songs-hub/connect` is accepted.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /oidc/.well-known/openid-configuration` | Discovery document |
+| `GET /oidc/auth` | Authorization endpoint (browser) |
+| `POST /oidc/token` | Token endpoint (hub server) |
+| `GET /oidc/jwks` | Signing keys (ES256) |
+| `GET /oidc/me` | UserInfo: `sub`, `name` and the `songs` claim (the user's songs permissions; no email, no member data) |
+| `POST /oidc/token/revocation` | Token revocation |
+| `GET /oidc/session/end` | RP-initiated logout (browser) |
+
+Scopes: `openid`, `profile`, `songs`, `offline_access` (refresh tokens need `prompt=consent`). Every authorization goes through the confirm step below.
+
+**Rate limits** (per IP, one-minute window, `429` when exceeded): 30 requests per minute for the browser endpoints (`auth`, `session/end`, interaction), 600 per minute for the hub's server endpoints (discovery, `token`, `token/revocation`, `jwks`, `me`).
+
+### GET /oidc/interaction/:uid
+The provider sends the browser here after `/oidc/auth`. Redirects (303) to the frontend page `/oidc/continue/:uid`.
+
+### POST /oidc/interaction/:uid/confirm
+Confirms the login with the current church-app session. Requires `Authorization: Bearer`, and the interaction cookie the browser received at `/oidc/auth` (send credentials).
+
+**Response (200):** `{ "redirectTo": "https://hub.exemplu.ro/auth/callback?code=...&state=..." }`
+
+### POST /oidc/interaction/:uid/abort
+Cancels the login. No bearer token needed (the interaction cookie is). **Response (200):** `{ "redirectTo": "..." }` pointing at the hub with `error=access_denied`.
+
+**Error (both POST endpoints), 410:** the interaction expired, was started in another browser or is already finished.
+```json
+{ "error": "Cererea de conectare a expirat. Deschide din nou biblioteca de cântări." }
+```
+
+---
+
 ## Error Responses
 
 All endpoints return consistent error responses:
