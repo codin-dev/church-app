@@ -1,7 +1,9 @@
 'use client';
 
 import { useAuth } from '@/contexts/AuthContext';
-import { FileText, Info, ScrollText, User, UserPlus, Users, UsersRound } from 'lucide-react';
+import Link from 'next/link';
+import { FileText, Info, ScrollText, User, UserCheck, UserPlus, Users, UsersRound } from 'lucide-react';
+import { activityKind } from '@/lib/dashboardActivity';
 import AccentRule from '@/components/ui/AccentRule';
 import StatTile from '@/components/ui/StatTile';
 import { useState, useEffect } from 'react';
@@ -19,6 +21,7 @@ export default function DashboardPage() {
     pendingRegistrations: 0,
     pendingCertificates: 0,
     formerMembers: 0,
+    pendingAccountClaims: 0,
     reportsGenerated: 0,
   });
   const [activity, setActivity] = useState<any[]>([]);
@@ -55,12 +58,17 @@ export default function DashboardPage() {
     }
   };
 
-  const statCards = [
+  const canApproveClaims = hasPermission('approve_account_claims');
+  const statCards: { label: string; value: string; icon: typeof User; tile: string; href?: string }[] = [
     { label: 'Membri Înregistrați Activi', value: stats.registeredMembers.toString(), icon: User, tile: 'bg-brand-50 text-brand-ink' },
     { label: 'Aparținători Activi', value: stats.relatives.toString(), icon: UsersRound, tile: 'bg-brand-50 text-brand-ink' },
     { label: 'Foști Membri', value: stats.formerMembers.toString(), icon: Users, tile: 'bg-slate-100 text-slate-600' },
     { label: 'Cereri Înregistrare', value: stats.pendingRegistrations.toString(), icon: UserPlus, tile: 'bg-amber-50 text-amber-900' },
     { label: 'Cereri Adeverințe', value: stats.pendingCertificates.toString(), icon: ScrollText, tile: 'bg-amber-50 text-amber-900' },
+    ...(canApproveClaims ? [{
+      label: 'Cereri Activare', value: (stats.pendingAccountClaims ?? 0).toString(), icon: UserCheck,
+      tile: 'bg-amber-50 text-amber-900', href: '/dashboard/account-claims',
+    }] : []),
   ];
 
   if (loading) {
@@ -153,9 +161,9 @@ export default function DashboardPage() {
 
       <MySchedulesCard />
 
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-8">
+      <div className={`grid grid-cols-2 md:grid-cols-3 ${statCards.length > 5 ? 'xl:grid-cols-6' : 'xl:grid-cols-5'} gap-4 mb-8`}>
         {statCards.map((stat) => (
-          <StatTile key={stat.label} label={stat.label} value={stat.value} icon={stat.icon} tone={stat.tile} />
+          <StatTile key={stat.label} label={stat.label} value={stat.value} icon={stat.icon} tone={stat.tile} href={stat.href} />
         ))}
       </div>
 
@@ -169,28 +177,40 @@ export default function DashboardPage() {
           </p>
         ) : (
           <div className="space-y-3">
-            {activity.map((item, index) => (
-              <div key={index} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-600 border border-line" aria-hidden="true">
-                    {item.type === 'registration' ? <UserPlus className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
-                  </span>
-                  <div>
-                    <p className="text-sm font-medium text-slate-900">{item.description}</p>
-                    <p className="text-xs text-slate-500">
-                      {new Date(item.timestamp).toLocaleString('ro-RO')}
-                    </p>
+            {activity.map((item, index) => {
+              const kind = activityKind(item.type, hasPermission);
+              const row = (
+                <>
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-600 border border-line" aria-hidden="true">
+                      {item.type === 'registration' ? <UserPlus className="h-4 w-4" />
+                        : item.type === 'account_claim' ? <UserCheck className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
+                    </span>
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">{item.description}</p>
+                      <p className="text-xs text-slate-500">
+                        {new Date(item.timestamp).toLocaleString('ro-RO')}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
-                  item.type === 'registration'
-                    ? 'bg-brand-50 text-brand-ink border-brand-200'
-                    : 'bg-amber-50 text-amber-900 border-amber-100'
-                }`}>
-                  {item.type === 'registration' ? 'Înregistrare' : 'Adeverință'}
-                </span>
-              </div>
-            ))}
+                  <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                    item.type === 'certificate'
+                      ? 'bg-amber-50 text-amber-900 border-amber-100'
+                      : 'bg-brand-50 text-brand-ink border-brand-200'
+                  }`}>
+                    {kind.label}
+                  </span>
+                </>
+              );
+              const rowClass = 'flex items-center justify-between p-3 bg-slate-50 rounded-xl';
+              return kind.href ? (
+                <Link key={index} href={kind.href} className={`${rowClass} transition hover:bg-brand-50 focus:outline-none focus:ring-4 focus:ring-brand-100`}>
+                  {row}
+                </Link>
+              ) : (
+                <div key={index} className={rowClass}>{row}</div>
+              );
+            })}
           </div>
         )}
       </div>

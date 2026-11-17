@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- The dashboard shows how many account activations wait for approval ("Cereri Activare", a link to the list), and lists them under "Activitate Recentă"; the rows there now open their list.
+
 ## [0.2.7] - 2026-11-17
 
 - An account activated online now waits for approval before it can log in: the secretary, the pastor and admins get a notification and approve or reject it on the new "Cereri de activare" page, so an old phone number or email in a member file no longer opens that member's account to someone else.
