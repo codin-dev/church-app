@@ -1,4 +1,4 @@
-type ProviderModule = { default: typeof import('oidc-provider').default };
+type ProviderModule = typeof import('oidc-provider');
 type ProviderClass = ProviderModule['default'];
 
 // oidc-provider is ESM-only. tsc (module: commonjs) rewrites a literal
@@ -21,14 +21,19 @@ async function importModule(): Promise<ProviderModule> {
   }
 }
 
-let cached: Promise<ProviderClass> | undefined;
+let cached: Promise<ProviderModule> | undefined;
 
-export function loadProviderClass(): Promise<ProviderClass> {
+/** The whole module (the class, `interactionPolicy`, `errors`), loaded once */
+export function loadProviderModule(): Promise<ProviderModule> {
   if (!cached) {
-    cached = importModule().then((mod) => mod.default);
+    cached = importModule();
     cached.catch(() => {
       cached = undefined;
     });
   }
   return cached;
+}
+
+export async function loadProviderClass(): Promise<ProviderClass> {
+  return (await loadProviderModule()).default;
 }

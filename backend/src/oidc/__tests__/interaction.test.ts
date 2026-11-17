@@ -32,19 +32,24 @@ let server: Server | null = null;
 let db: Client;
 let base = '';
 
-/** A tiny cookie jar: keeps the last value of every cookie the server set, whatever its path */
+/** A tiny cookie jar that behaves like a browser: drops cleared cookies and sends a cookie only under its path */
 class Jar {
   readonly cookies = new Map<string, { value: string; path: string }>();
   take(res: Response) {
     for (const line of res.headers.getSetCookie()) {
-      const [pair, ...attrs] = line.split(';');
+      const [pair, ...attrs] = line.split(';').map((part) => part.trim());
       const [name, value] = pair.split('=');
-      const path = attrs.map((a) => a.trim()).find((a) => a.toLowerCase().startsWith('path='))?.slice(5) ?? '/';
-      this.cookies.set(name.trim(), { value, path });
+      const attr = (key: string) => attrs.find((a) => a.toLowerCase().startsWith(`${key}=`))?.slice(key.length + 1);
+      const expires = attr('expires');
+      if (!value || (expires && new Date(expires).getTime() <= Date.now())) this.cookies.delete(name);
+      else this.cookies.set(name, { value, path: attr('path') ?? '/' });
     }
   }
-  header(): string {
-    return [...this.cookies].map(([name, { value }]) => `${name}=${value}`).join('; ');
+  header(url: string): string {
+    const { pathname } = new URL(url);
+    return [...this.cookies]
+      .filter(([, { path }]) => path === '/' || pathname === path || pathname.startsWith(`${path}/`))
+      .map(([name, { value }]) => `${name}=${value}`).join('; ');
   }
 }
 
@@ -75,14 +80,18 @@ async function fresh() {
 }
 
 /** Starts an authorization request and returns the interaction uid, with its cookies in the jar */
+let lastVerifier = '';
+
 async function beginLogin(jar: Jar, extra: Record<string, string> = {}): Promise<string> {
   const verifier = randomBytes(32).toString('base64url');
+  lastVerifier = verifier;
   const params = new URLSearchParams({
     client_id: 'hub-1', response_type: 'code', scope: 'openid profile songs', redirect_uri: REDIRECT_URI,
     code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256',
     ...extra,
   });
-  const res = await fetch(`${base}/api/v1/oidc/auth?${params}`, { redirect: 'manual' });
+  const url = `${base}/api/v1/oidc/auth?${params}`;
+  const res = await fetch(url, { headers: { Cookie: jar.header(url) }, redirect: 'manual' });
   expect(res.status).toBe(303);
   jar.take(res);
   const match = /\/api\/v1\/oidc\/interaction\/([^/?]+)$/.exec(res.headers.get('location') ?? '');
@@ -90,9 +99,10 @@ async function beginLogin(jar: Jar, extra: Record<string, string> = {}): Promise
   return match![1];
 }
 
-function post(path: string, jar: Jar | null, token?: string) {
+/** `cookiesFor` sends the cookies of another path (to test a forged uid with a real interaction cookie) */
+function post(path: string, jar: Jar | null, token?: string, cookiesFor = path) {
   const headers: Record<string, string> = {};
-  if (jar) headers.Cookie = jar.header();
+  if (jar) headers.Cookie = jar.header(`${base}${cookiesFor}`);
   if (token) headers.Authorization = `Bearer ${token}`;
   return fetch(`${base}${path}`, { method: 'POST', headers, redirect: 'manual' });
 }
@@ -100,6 +110,33 @@ function post(path: string, jar: Jar | null, token?: string) {
 async function tokenFor(email: string): Promise<{ id: number; token: string }> {
   const id = await insertUser(db, email, null);
   return { id, token: jwt.sign({ userId: id, email, roles: [], permissions: [] }, config.jwt.secret) };
+}
+
+/** Confirms the interaction as the token's user and follows the resume; returns the code the hub receives */
+async function confirmAndResume(jar: Jar, uid: string, token: string): Promise<string> {
+  const confirm = await post(`/api/v1/oidc/interaction/${uid}/confirm`, jar, token);
+  expect(confirm.status).toBe(200);
+  const { redirectTo } = await confirm.json();
+  const resumed = await fetch(redirectTo, { headers: { Cookie: jar.header(redirectTo) }, redirect: 'manual' });
+  jar.take(resumed);
+  expect(resumed.status).toBe(303);
+  const code = new URL(resumed.headers.get('location')!).searchParams.get('code');
+  expect(code).toBeTruthy();
+  return code!;
+}
+
+async function idTokenSub(code: string, verifier: string): Promise<string> {
+  const res = await fetch(`${base}/api/v1/oidc/token`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Authorization: `Basic ${Buffer.from('hub-1:plain-secret').toString('base64')}`,
+    },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI, code_verifier: verifier }),
+  });
+  expect(res.status).toBe(200);
+  const { id_token: idToken } = await res.json();
+  return JSON.parse(Buffer.from(idToken.split('.')[1], 'base64url').toString()).sub;
 }
 
 describe.skipIf(!binDir)('OIDC interaction endpoints', () => {
@@ -150,9 +187,9 @@ describe.skipIf(!binDir)('OIDC interaction endpoints', () => {
   it('refuses a uid that is not the one of the interaction cookie', async () => {
     await fresh();
     const jar = new Jar();
-    await beginLogin(jar);
+    const uid = await beginLogin(jar);
     const { token } = await tokenFor('ana@example.com');
-    const res = await post('/api/v1/oidc/interaction/other-uid/confirm', jar, token);
+    const res = await post('/api/v1/oidc/interaction/other-uid/confirm', jar, token, `/api/v1/oidc/interaction/${uid}/confirm`);
     expect(res.status).toBe(410);
     expect(await res.json()).toEqual({ error: EXPIRED });
   });
@@ -176,7 +213,7 @@ describe.skipIf(!binDir)('OIDC interaction endpoints', () => {
     const uid = await beginLogin(jar, { scope: 'openid profile songs offline_access', prompt: 'consent' });
     const { token } = await tokenFor('ana@example.com');
     const { redirectTo } = await (await post(`/api/v1/oidc/interaction/${uid}/confirm`, jar, token)).json();
-    const resumed = await fetch(redirectTo, { headers: { Cookie: jar.header() }, redirect: 'manual' });
+    const resumed = await fetch(redirectTo, { headers: { Cookie: jar.header(redirectTo) }, redirect: 'manual' });
     expect(resumed.status).toBe(303);
     const location = new URL(resumed.headers.get('location')!);
     expect(`${location.origin}${location.pathname}`).toBe(REDIRECT_URI);
@@ -189,9 +226,31 @@ describe.skipIf(!binDir)('OIDC interaction endpoints', () => {
     const uid = await beginLogin(jar);
     const res = await post(`/api/v1/oidc/interaction/${uid}/abort`, jar);
     expect(res.status).toBe(200);
-    const resumed = await fetch((await res.json()).redirectTo, { headers: { Cookie: jar.header() }, redirect: 'manual' });
+    const { redirectTo } = await res.json();
+    const resumed = await fetch(redirectTo, { headers: { Cookie: jar.header(redirectTo) }, redirect: 'manual' });
     const location = new URL(resumed.headers.get('location')!);
     expect(location.searchParams.get('error')).toBe('access_denied');
     expect(location.searchParams.get('error_description')).toBe('Conectarea a fost anulată.');
+  });
+
+  it('asks for the confirm step again on a later authorization in the same browser', async () => {
+    await fresh();
+    const jar = new Jar();
+    const { token } = await tokenFor('ana@example.com');
+    await confirmAndResume(jar, await beginLogin(jar), token);
+    // beginLogin itself asserts the 303 to /api/v1/oidc/interaction/<uid>
+    const again = await beginLogin(jar);
+    expect(again).toBeTruthy();
+  });
+
+  it('gives the hub the person who confirmed now, not the one who confirmed earlier in that browser', async () => {
+    await fresh();
+    const jar = new Jar();
+    const a = await tokenFor('ana@example.com');
+    const b = await tokenFor('bogdan@example.com');
+    const codeA = await confirmAndResume(jar, await beginLogin(jar), a.token);
+    expect(await idTokenSub(codeA, lastVerifier)).toBe(String(a.id));
+    const codeB = await confirmAndResume(jar, await beginLogin(jar), b.token);
+    expect(await idTokenSub(codeB, lastVerifier)).toBe(String(b.id));
   });
 });

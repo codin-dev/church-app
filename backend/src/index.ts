@@ -205,14 +205,18 @@ app.use(errorHandler);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Deletes expired OIDC sessions, codes and tokens once a day; never keeps the process alive or stops it */
+/**
+ * Deletes expired OIDC sessions, codes and tokens a minute after startup, then once a day; never keeps the process
+ * alive or stops it
+ */
 function startOidcPurge(): void {
-  const timer = setInterval(() => {
+  const purge = () => {
     purgeExpiredOidcPayloads()
       .then((count) => { if (count > 0) logger.info(`Purged ${count} expired OIDC records`); })
       .catch((error) => logger.error('Purging expired OIDC records failed', error as Error));
-  }, DAY_MS);
-  timer.unref();
+  };
+  setTimeout(purge, 60_000).unref();
+  setInterval(purge, DAY_MS).unref();
 }
 
 const startServer = async () => {

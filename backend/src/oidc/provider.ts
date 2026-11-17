@@ -1,9 +1,9 @@
 import type Provider from 'oidc-provider';
-import type { Configuration, KoaContextWithOIDC } from 'oidc-provider';
+import type { Configuration, KoaContextWithOIDC, interactionPolicy as InteractionPolicy } from 'oidc-provider';
 import { publicUrlConfig } from '../config/publicUrl';
 import { Logger } from '../utils/logger';
 import { findOidcAccount } from './accounts';
-import { loadProviderClass } from './loadProvider';
+import { loadProviderModule } from './loadProvider';
 import { loadOidcKeys } from './oidcKeys';
 import { PgAdapter } from './PgAdapter';
 
@@ -27,6 +27,7 @@ export function oidcIssuer(env: Record<string, string | undefined> = process.env
  * so the grant receives every scope and claim the request asks for (already limited to the supported ones).
  */
 async function loadExistingGrant(ctx: KoaContextWithOIDC) {
+  // Safe to skip consent: PgAdapter's Client find only ever returns the single active row of oidc_clients
   const { oidc } = ctx;
   const client = oidc.client!;
   const accountId = oidc.account!.accountId;
@@ -43,7 +44,25 @@ async function loadExistingGrant(ctx: KoaContextWithOIDC) {
   return grant;
 }
 
-function configuration(keys: Awaited<ReturnType<typeof loadOidcKeys>>): Configuration {
+/**
+ * The provider keeps no login of its own: the login prompt fires on every authorization until the current
+ * interaction carries a login result, so the hub always gets the person signed in to church-app now.
+ */
+function alwaysConfirmPolicy(policy: typeof InteractionPolicy) {
+  const prompts = policy.base();
+  prompts.get('login')!.checks.add(new policy.Check(
+    'always_confirm',
+    'Every authorization is confirmed with the current church-app session',
+    'login_required',
+    (ctx) => (ctx.oidc.result?.login ? policy.Check.NO_NEED_TO_PROMPT : policy.Check.REQUEST_PROMPT),
+  ), 0);
+  return prompts;
+}
+
+function configuration(
+  keys: Awaited<ReturnType<typeof loadOidcKeys>>,
+  policy: typeof InteractionPolicy,
+): Configuration {
   return {
     adapter: PgAdapter,
     jwks: keys.jwks as Configuration['jwks'],
@@ -65,11 +84,14 @@ function configuration(keys: Awaited<ReturnType<typeof loadOidcKeys>>): Configur
     claims: { openid: ['sub'], profile: ['name'], songs: ['songs'] },
     // The hub reads name and songs from the ID token (also on every refresh), not only from userinfo
     conformIdTokenClaims: false,
-    ttl: { AccessToken: 300, IdToken: 300, RefreshToken: 2592000, Interaction: 600, Session: 2592000, Grant: 2592000 },
+    ttl: { AccessToken: 300, IdToken: 300, RefreshToken: 2592000, Interaction: 600, Session: 600, Grant: 2592000 },
     rotateRefreshToken: true,
     issueRefreshToken: (_ctx, client, code) =>
       client.grantTypeAllowed('refresh_token') && code.scopes.has('offline_access'),
-    interactions: { url: (_ctx, interaction) => `${OIDC_INTERACTION_PATH}/${interaction.uid}` },
+    interactions: {
+      policy: alwaysConfirmPolicy(policy),
+      url: (_ctx, interaction) => `${OIDC_INTERACTION_PATH}/${interaction.uid}`,
+    },
     loadExistingGrant,
     // On refresh the token's issue time is passed, so "revoke sessions" in church-app ends the hub login too
     findAccount: (_ctx, sub, token) => findOidcAccount(sub, token?.iat),
@@ -77,8 +99,8 @@ function configuration(keys: Awaited<ReturnType<typeof loadOidcKeys>>): Configur
 }
 
 async function build(issuer: string): Promise<Provider> {
-  const [ProviderClass, keys] = await Promise.all([loadProviderClass(), loadOidcKeys()]);
-  const provider = new ProviderClass(issuer, configuration(keys));
+  const [mod, keys] = await Promise.all([loadProviderModule(), loadOidcKeys()]);
+  const provider = new mod.default(issuer, configuration(keys, mod.interactionPolicy));
   // Behind the proxy: trust X-Forwarded-Proto/Host, so cookies are marked secure over HTTPS
   provider.proxy = true;
   provider.on('server_error', (_ctx, err) => logger.error('OIDC provider error', err));

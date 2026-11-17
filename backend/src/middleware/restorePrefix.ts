@@ -19,6 +19,8 @@ export function restorePrefix(prefix: string, logger: Pick<Logger, 'warn'> = new
   return (req, _res, next) => {
     if (!startsWithSegment(req.url, prefix) && !HEALTH_PATHS.some((path) => startsWithSegment(req.url, path))) {
       req.url = prefix + req.url;
+      // Libraries mounted below (oidc-provider) derive their mount path from originalUrl, so it gets the prefix too
+      req.originalUrl = prefix + req.originalUrl;
       if (!warned) {
         warned = true;
         logger.warn(`Coolify a tăiat prefixul ${prefix}. În Coolify, la Backend, alegeți „Path prefixes: Keep prefixes”.`);

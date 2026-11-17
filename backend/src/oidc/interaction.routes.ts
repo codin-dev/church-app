@@ -27,6 +27,20 @@ async function pendingInteraction(provider: Provider, req: Request<Params>, res:
   return details;
 }
 
+/**
+ * The provider keeps no login of its own: a provider session left in this browser (an earlier confirm, maybe by
+ * someone else) is ended and detached from the interaction, so the resume starts a fresh session for the person
+ * confirming now instead of oidc-provider's account-switch logout page. Hub tokens with offline_access are not touched.
+ */
+async function detachProviderSession(provider: Provider, details: Awaited<ReturnType<Provider['interactionDetails']>>) {
+  const sessionUid = details.session?.uid;
+  if (!sessionUid) return;
+  const session = await provider.Session.findByUid(sessionUid);
+  if (session) await session.destroy();
+  delete details.session;
+  await details.save(details.exp - Math.floor(Date.now() / 1000));
+}
+
 function respondWithError(err: unknown, res: Response, next: NextFunction): void {
   if (err instanceof InteractionGone || (err as Error)?.name === 'SessionNotFound') {
     res.status(410).json({ error: INTERACTION_EXPIRED });
@@ -48,7 +62,7 @@ export function createInteractionRouter(): Router {
   router.post('/:uid/confirm', authenticate, async (req: Request<Params>, res: Response, next: NextFunction) => {
     try {
       const provider = await getProvider();
-      await pendingInteraction(provider, req, res);
+      await detachProviderSession(provider, await pendingInteraction(provider, req, res));
       const accountId = String((req as unknown as AuthenticatedRequest).user!.id);
       // `consent: {}` resolves a consent prompt the hub requested (prompt=consent keeps offline_access);
       // the grant itself is built by loadExistingGrant, with no consent screen (first-party hub)

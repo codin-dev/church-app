@@ -15,6 +15,7 @@ vi.mock('../../config/database', () => ({
 
 import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
 import { setSavedDomain } from '../../config/publicUrl';
+import { restorePrefix } from '../../middleware/restorePrefix';
 import { mountOidc, oidcLimitFor } from '../mountOidc';
 import { OidcClientRepository } from '../OidcClientRepository';
 import { resetOidcKeysCache } from '../oidcKeys';
@@ -22,12 +23,13 @@ import { resetOidcKeysCache } from '../oidcKeys';
 const pg = new ThrowawayPostgres();
 let server: Server | null = null;
 
-/** The same order as index.ts: helmet, cors, the provider, then the body parsers */
+/** The same order as index.ts: helmet, cors, restorePrefix, the provider, then the body parsers */
 function buildApp() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors());
+  app.use(restorePrefix('/api/v1', { warn: () => undefined }));
   mountOidc(app);
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
@@ -106,6 +108,17 @@ describe.skipIf(!binDir)('OIDC provider mounting', () => {
     expect((await (await fetch(url)).json()).issuer).toBe('https://biserica.exemplu.ro/api/v1/oidc');
     setSavedDomain('alta.exemplu.ro');
     expect((await (await fetch(url)).json()).issuer).toBe('https://alta.exemplu.ro/api/v1/oidc');
+  });
+
+  it('builds its URLs under /api/v1/oidc when the proxy stripped the prefix', async () => {
+    await fresh();
+    await connectHub();
+    const base = await start();
+    const res = await fetch(`${base}/oidc/.well-known/openid-configuration`);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.token_endpoint).toBe(`${base}/api/v1/oidc/token`);
+    expect(body.authorization_endpoint).toBe(`${base}/api/v1/oidc/auth`);
   });
 
   it('still parses JSON on other routes', async () => {

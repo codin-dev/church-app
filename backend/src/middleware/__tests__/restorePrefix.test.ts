@@ -9,6 +9,8 @@ app.use(restorePrefix('/api/v1', { warn: vi.fn() }));
 // Mounted after restorePrefix, as in index.ts
 app.get(['/ready', '/live'], (req, res) => { res.json({ route: req.path }); });
 app.get('/api/v1/auth/login', (req, res) => { res.json({ route: 'login', url: req.originalUrl, q: req.query.a }); });
+// Mounted like oidc-provider: it derives its mount path from originalUrl minus the url it sees
+app.use('/api/v1/mounted', (req, res) => { res.json({ url: req.url, originalUrl: req.originalUrl }); });
 app.use((req, res) => { res.status(404).json({ route: 'none', url: req.url }); });
 
 let server: ReturnType<typeof app.listen>;
@@ -24,6 +26,11 @@ describe('restorePrefix', () => {
   it('routes a stripped path and keeps the query string', async () => {
     const body = await (await fetch(`${url}/auth/login?a=1`)).json();
     expect(body).toMatchObject({ route: 'login', q: '1' });
+  });
+
+  it('puts the prefix back in originalUrl too', async () => {
+    const body = await (await fetch(`${url}/mounted/x?a=1`)).json();
+    expect(body).toEqual({ url: '/x?a=1', originalUrl: '/api/v1/mounted/x?a=1' });
   });
 
   it('leaves a prefixed path alone', async () => {
