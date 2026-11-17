@@ -24,7 +24,7 @@ They depend on members and stay in church-app.
 | Default visibility | **Private.** Sharing is an explicit action. |
 | Code location | A **new, separate repository**, with its own releases and deploy. |
 | songs module in church-app | Removed; the "Cântări" menu becomes a link that logs into the hub automatically. |
-| Existing songs | Each church moves its songs into the hub, all **private**. |
+| Existing songs | Moved **once** by the author with a one-off script, all **private**; then one release removes the old module entirely. |
 | Churches without church-app | Not in the first version; local hub accounts come later. |
 
 ## Architecture
@@ -167,18 +167,29 @@ audit_log          as today's song history, plus tenant_id
 
 ## Moving existing songs
 
-church-app gets a "Mută cântările în bibliotecă" action for administrators. It sends the church's songs and
-categories (not past service playlists) to a hub import endpoint, authenticated with the church's client
-credentials. Everything lands as **private**. The action is idempotent (an external id per song), so running it
-twice does not duplicate songs. After a successful move, church-app's songs menu switches to the hub link.
+Only one install has songs today, so there is no gradual migration: church-app gets **no** "Mută cântările în
+bibliotecă" button and **no** import endpoint.
+
+1. The author takes a full backup first: the Coolify database backup plus a separate export of the songs.
+2. The author runs a **one-off script** that moves the songs and categories into the hub, all **private**. Past
+   service playlists are not moved. The script is not kept in the repository afterwards.
+3. The author checks the songs in the hub.
+4. Then **one** church-app release removes the old module (see "church-app changes"). There is no transition
+   period.
+
+Churches that buy church-app later never have the old module: they use the hub from the start.
 
 ## church-app changes
 
 1. OIDC provider, interaction page, signing keys, revocation hooks, enrollment settings page.
-2. Split the `songs` module key: singing groups and their schedules keep working; songs, categories and service
-   playlists leave.
-3. Migration action, then removal of songs code, routes, pages and (in a later release, after every church moved)
-   the songs tables.
+2. One release, after the songs were moved and checked:
+   - the "Cântări" menu becomes the hub link;
+   - all old songs code goes: pages, routes, services, the ChordPro editor, PDF export, the songs AI chat and
+     service playlists;
+   - a migration drops `songs`, `song_categories`, `service_playlists`, `service_playlist_songs` and the songs
+     audit leftovers.
+
+   Singing groups and their schedules stay.
 
 ## Security checklist
 
@@ -200,8 +211,8 @@ twice does not duplicate songs. After a successful move, church-app's songs menu
 3. Hub: songs and categories ported with `tenant_id` (editor, transpose, export, PDF, import, history).
 4. Hub: sharing, common library tab, copy, reports and hiding.
 5. Hub: service playlists.
-6. church-app: migration action; songs menu becomes the hub link; module split.
-7. church-app: remove songs code; later, drop the songs tables.
+6. One-off move script, then complete removal of the old songs module (one church-app release; see "Moving
+   existing songs").
 
 Later: local hub accounts for churches without church-app; "the original was updated" notice on copies.
 
@@ -225,6 +236,7 @@ repository. Documentation and tests use `cantari.exemplu.ro`.
 ## Resolved questions
 
 - AI chat: each church brings its own key (see above).
-- Migration: songs and categories only; past service playlists are not moved.
+- Migration: songs and categories only, moved once by a one-off script; past service playlists are not moved; the old
+  module is removed completely in one release.
 - Terms of use and data processing agreement: yes, prepared by the author.
 - Domain: chosen by the author, kept out of the repository.
