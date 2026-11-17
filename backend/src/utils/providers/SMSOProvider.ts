@@ -92,7 +92,7 @@ export class SMSOProvider implements ISMSOProvider {
         to: formattedPhone,
         sender: this.config.senderId,
         body: message,
-        type: 'text',
+        type: 'transactional',
         remove_special_chars: '1',
       });
       const response = await this.client.post<SMSOSendResponse>('/send', params);
