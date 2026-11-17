@@ -283,4 +283,6 @@ export interface UpdateRequestContext {
 export interface UpdateRequestSendResult {
   results: Partial<Record<UpdateRequestChannel, 'sent' | 'opened' | 'failed'>>;
   tagged: boolean;
+  /** False when messages went out but the request could not be written to the record */
+  recorded: boolean;
 }

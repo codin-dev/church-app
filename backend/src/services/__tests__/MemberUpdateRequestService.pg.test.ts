@@ -39,6 +39,7 @@ import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
 import { insertMember, insertUser } from '../../test/pgFixtures';
 import { MemberUpdateRequestService } from '../MemberUpdateRequestService';
 import { ValidationError } from '../../utils/errors';
+import { MemberUpdateRequestRepository } from '../../repositories/MemberUpdateRequestRepository';
 
 const pg = new ThrowawayPostgres();
 let db: Client;
@@ -130,7 +131,7 @@ describe.skipIf(!binDir)('MemberUpdateRequestService', () => {
   it('records the channels that went out, tags the member, and keeps one history entry', async () => {
     const ana = await insertMember(db, 'Ana', '0733 123 456');
     holder.sms.sends = false;
-    expect(await service.send(ana, ['sms', 'whatsapp'], actor)).toEqual({ results: { sms: 'failed', whatsapp: 'opened' }, tagged: true });
+    expect(await service.send(ana, ['sms', 'whatsapp'], actor)).toEqual({ results: { sms: 'failed', whatsapp: 'opened' }, tagged: true, recorded: true });
     expect((await db.query('SELECT channel, sent_by FROM member_update_requests WHERE member_id = $1', [ana])).rows)
       .toEqual([{ channel: 'whatsapp', sent_by: actor.userId }]);
     expect(await tagsOf(ana)).toEqual(['Necesită actualizare']);
@@ -147,12 +148,12 @@ describe.skipIf(!binDir)('MemberUpdateRequestService', () => {
     expect((await service.send(dan, ['email', 'sms'], actor)).results).toEqual({ email: 'sent', sms: 'sent' });
     expect(holder.email.sent[0]).toMatchObject({ to: 'dan@example.test', subject: 'Actualizarea datelor din registrul bisericii' });
     expect(holder.email.sent[0].html).toContain('Activează contul</a>');
-    expect(holder.sms.sent[0][0]).toBe('0733 999 888');
+    expect(holder.sms.sent[0][0]).toBe('+40733999888');
     expect((await service.context(dan)).lastRequest?.channels).toEqual(['email', 'sms']);
 
     const ion = await insertMember(db, 'Ionel', '0733 111 222');
     holder.sms.sends = false;
-    expect(await service.send(ion, ['sms'], actor)).toEqual({ results: { sms: 'failed' }, tagged: false });
+    expect(await service.send(ion, ['sms'], actor)).toEqual({ results: { sms: 'failed' }, tagged: false, recorded: false });
     expect(await tagsOf(ion)).toEqual([]);
     expect((await db.query('SELECT 1 FROM member_update_requests WHERE member_id = $1', [ion])).rowCount).toBe(0);
   });
@@ -170,5 +171,14 @@ describe.skipIf(!binDir)('MemberUpdateRequestService', () => {
     await db.query('UPDATE members SET deleted = true WHERE id = $1', [ana]);
     await expect(service.context(ana)).rejects.toMatchObject({ statusCode: 404, message: 'Membrul nu există' });
     await expect(service.send(ana, ['whatsapp'], actor)).rejects.toMatchObject({ statusCode: 404, message: 'Membrul nu există' });
+  });
+
+  it('still reports what went out when recording it fails, so nobody sends it twice', async () => {
+    const ana = await insertMember(db, 'Ana', '0733 123 456');
+    const record = vi.spyOn(MemberUpdateRequestRepository.prototype, 'record').mockRejectedValueOnce(new Error('db down'));
+    expect(await service.send(ana, ['sms'], actor)).toEqual({ results: { sms: 'sent' }, tagged: false, recorded: false });
+    expect(holder.sms.sent).toHaveLength(1);
+    expect(await tagsOf(ana)).toEqual([]);
+    record.mockRestore();
   });
 });

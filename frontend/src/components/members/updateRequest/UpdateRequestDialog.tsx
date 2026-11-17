@@ -84,6 +84,9 @@ export default function UpdateRequestDialog({ memberId, memberName, onClose, onS
                 ))}
               </ul>
               {result.tagged && <p className="mt-2 text-sm">Membrul are acum eticheta «Necesită actualizare».</p>}
+              {!result.recorded && Object.values(result.results).some(r => r !== 'failed') && (
+                <p className="mt-2 text-sm text-amber-900">Mesajul a plecat, dar cererea nu a putut fi notată în fișă. Nu o trimiteți din nou; puneți eticheta de mână.</p>
+              )}
             </div>
           ) : context && (
             <>

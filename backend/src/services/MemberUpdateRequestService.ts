@@ -69,7 +69,7 @@ export class MemberUpdateRequestService {
   }
 
   async send(memberId: number, channels: Channel[], actor: AuditActor): Promise<{
-    results: Partial<Record<Channel, ChannelResult>>; tagged: boolean;
+    results: Partial<Record<Channel, ChannelResult>>; tagged: boolean; recorded: boolean;
   }> {
     const { context, member, email } = await this.prepare(memberId);
     if (context.blocked) throw new ValidationError(context.blocked);
@@ -86,7 +86,9 @@ export class MemberUpdateRequestService {
       if (channel === 'whatsapp') {
         results.whatsapp = 'opened';
       } else if (channel === 'sms') {
-        results.sms = (await smsService.sendMessage(member.phone_number!.trim(), context.shortText)) ? 'sent' : 'failed';
+        // International form: the providers take the number as given (0722… would go out as +0722…)
+        const to = `+${whatsappNumber(member.phone_number!)}`;
+        results.sms = (await smsService.sendMessage(to, context.shortText)) ? 'sent' : 'failed';
       } else {
         try {
           await this.emailService.sendHtmlEmail(email!.to, email!.subject, email!.text, email!.html);
@@ -99,12 +101,18 @@ export class MemberUpdateRequestService {
     }
 
     const done = wanted.filter(channel => results[channel] !== 'failed');
-    if (done.length === 0) return { results, tagged: false };
-    await withAuditActor(actor, async client => {
-      await this.repository.record(memberId, done, actor.userId, client);
-      await this.tags.addSystemTag(memberId, 'needs_update', actor, client);
-    });
-    return { results, tagged: true };
+    if (done.length === 0) return { results, tagged: false, recorded: false };
+    try {
+      await withAuditActor(actor, async client => {
+        await this.repository.record(memberId, done, actor.userId, client);
+        await this.tags.addSystemTag(memberId, 'needs_update', actor, client);
+      });
+    } catch (error) {
+      // The messages are already out: answering with an error would make the sender try again and send twice
+      logger.error('Update request delivered but not recorded', error as Error, { memberId, channels: done });
+      return { results, tagged: false, recorded: false };
+    }
+    return { results, tagged: true, recorded: true };
   }
 
   private async prepare(memberId: number): Promise<Prepared> {
