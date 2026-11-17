@@ -87,6 +87,22 @@ export class EmailService {
     }
   }
 
+  /** True when email settings exist to send with (nothing is sent to check). */
+  async isConfigured(): Promise<boolean> {
+    try {
+      const { transporter } = await this.getTransport();
+      transporter.close();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** One email with an HTML body and its plain-text part. */
+  async sendHtmlEmail(to: string, subject: string, text: string, html: string): Promise<void> {
+    await this.send(to, subject, text, html);
+  }
+
   private async getChurchName(): Promise<string> {
     const churchName = await this.settingsService.getSetting('church_name');
     return displayChurchName(churchName);

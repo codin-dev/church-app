@@ -259,3 +259,32 @@ describe('member tags in the history', () => {
     expect(entry.text).toMatch(/^Secretar a schimbat legăturile de familie și etichetele/);
   });
 });
+
+describe('data update requests in the history', () => {
+  const requestRow = (id: number, channel: string) =>
+    row({ id, action: 'update_request_sent', changes: { channel: { from: null, to: channel } } });
+
+  it('words one sending on several channels, together with the tag it put on', () => {
+    const [entry] = toHistoryEntries([
+      row({ id: 3, action: 'tag_added', changes: { tag: { from: null, to: 'Necesită actualizare' } } }),
+      requestRow(2, 'email'),
+      requestRow(1, 'sms'),
+    ], 'member', names);
+    expect(entry.text).toBe('Secretar a trimis cererea de actualizare a datelor pe SMS și email');
+    expect(entry.changes).toEqual([
+      { field: 'request-1', label: 'Cerere de actualizare', from: null, to: 'SMS' },
+      { field: 'request-2', label: 'Cerere de actualizare', from: null, to: 'Email' },
+      { field: 'tag-3', label: 'Etichetă', from: null, to: 'Necesită actualizare' },
+    ]);
+  });
+
+  it('words a request opened on WhatsApp', () => {
+    const [entry] = toHistoryEntries([requestRow(1, 'whatsapp')], 'member', names);
+    expect(entry.text).toBe('Secretar a trimis cererea de actualizare a datelor pe WhatsApp');
+  });
+
+  it('lists three channels with commas', () => {
+    const [entry] = toHistoryEntries([requestRow(3, 'whatsapp'), requestRow(2, 'email'), requestRow(1, 'sms')], 'member', names);
+    expect(entry.text).toBe('Secretar a trimis cererea de actualizare a datelor pe SMS, email și WhatsApp');
+  });
+});

@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { pool } from '../config/database';
 import { AuditActor, withAuditActor } from '../audit/actor';
 import { MemberTagRepository, MemberTagRow } from '../repositories/MemberTagRepository';
@@ -82,11 +83,15 @@ export class MemberTagService {
     return this.tagsOfMember(memberId);
   }
 
-  /** Puts a built-in tag on the member, unless it is already there. */
-  async addSystemTag(memberId: number, systemKey: SystemTagKey, actor: AuditActor): Promise<void> {
+  /**
+   * Puts a built-in tag on the member, unless it is already there. Given `client`, it writes in that
+   * transaction (whose audit actor is already set), so the tag shares a history entry with the caller's writes.
+   */
+  async addSystemTag(memberId: number, systemKey: SystemTagKey, actor: AuditActor, client?: PoolClient): Promise<void> {
     const tag = await this.repository.findBySystemKey(systemKey);
     if (!tag) throw new NotFoundError(`Eticheta de sistem ${systemKey} lipsește`);
-    await withAuditActor(actor, client => this.repository.assign(memberId, [tag.id], actor.userId, client));
+    if (client) return this.repository.assign(memberId, [tag.id], actor.userId, client);
+    await withAuditActor(actor, db => this.repository.assign(memberId, [tag.id], actor.userId, db));
   }
 
   async tagsOfMember(memberId: number): Promise<TagRef[]> {
