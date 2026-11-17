@@ -16,6 +16,7 @@ export default function OidcContinuePage() {
   const { uid } = useParams<{ uid: string }>();
   const router = useRouter();
   const [message, setMessage] = useState('');
+  const [cancellable, setCancellable] = useState(true);
   const [cancelling, setCancelling] = useState(false);
   const started = useRef(false);
 
@@ -26,7 +27,10 @@ export default function OidcContinuePage() {
     continueOidc(uid, { hasToken: () => !!readStoredAccessToken(), post, apiOrigin: apiOrigin() }).then((result) => {
       if (result.kind === 'redirect') window.location.assign(result.url);
       else if (result.kind === 'login') router.replace(result.url);
-      else setMessage(result.message);
+      else {
+        setCancellable(result.cancellable);
+        setMessage(result.message);
+      }
     });
   }, [uid, router]);
 
@@ -34,7 +38,11 @@ export default function OidcContinuePage() {
     setCancelling(true);
     const url = await abortOidc(uid, post, apiOrigin());
     if (url) window.location.assign(url);
-    else setMessage(CONNECT_FAILED);
+    else {
+      // The request could not be cancelled, so it is gone already: offering the button again would lead nowhere
+      setCancellable(false);
+      setMessage(CONNECT_FAILED);
+    }
     setCancelling(false);
   };
 
@@ -44,15 +52,17 @@ export default function OidcContinuePage() {
         <div className="max-w-md w-full bg-white rounded-3xl border border-line shadow-sheet p-7 sm:p-9 text-center">
           {message ? (
             <>
-              <p className="text-xl text-ink mb-6" role="alert">{message}</p>
-              <button
-                type="button"
-                onClick={cancel}
-                disabled={cancelling}
-                className="w-full min-h-14 rounded-2xl border border-line text-lg font-semibold text-ink disabled:opacity-60"
-              >
-                Anulează
-              </button>
+              <p className={`text-xl text-ink${cancellable ? ' mb-6' : ''}`} role="alert">{message}</p>
+              {cancellable && (
+                <button
+                  type="button"
+                  onClick={cancel}
+                  disabled={cancelling}
+                  className="w-full min-h-14 rounded-2xl border border-line text-lg font-semibold text-ink disabled:opacity-60"
+                >
+                  Anulează
+                </button>
+              )}
             </>
           ) : (
             <p className="text-xl text-ink" role="status">Se deschide biblioteca de cântări…</p>
