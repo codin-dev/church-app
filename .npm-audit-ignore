@@ -14,3 +14,8 @@ GHSA-w3rx-r6r6-pgpr  # image-size: ICNS parser infinite-loop DoS. Transitive dep
                      # exists for any image-size release as of 2026-08-17.
 GHSA-5p2g-fcmc-qvqq  # image-size: JXL/HEIF parser infinite-loop DoS. Same unreachable code path
                      # and same no-fix-available status as GHSA-w3rx-r6r6-pgpr above.
+GHSA-fc5q-39xc-vjpf  # picomatch: ReDoS through single-branch repeated extglobs. Every picomatch
+                     # release is affected (no fix as of 2026-11-17). Backend: only dev tooling
+                     # pulls it in (vitest, vite, typescript-eslint via tinyglobby/fdir);
+                     # `npm audit --omit=dev` is clean, so it never ships, and the globs it sees
+                     # come from our own config, not from users.
