@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-11-17
+
 - An account activated online now waits for approval before it can log in: the secretary, the pastor and admins get a notification and approve or reject it on the new "Cereri de activare" page, so an old phone number or email in a member file no longer opens that member's account to someone else.
 - Editing an event (for example a baptism) no longer fails with "Eroare la salvarea evenimentului" when the date fields of the other event types are empty.
 - Member tags: put any number of tags on a member from the record or from the members list (row menu), filter the members list and the export by tags (the export gets an "Etichete" column), rename or delete them in Setări → Etichete membri. Tag changes appear in the member's history. Members never see their tags. The tag "Necesită actualizare" ships with the app and cannot be deleted.
