@@ -1,3 +1,4 @@
+import cors from 'cors';
 import express, { NextFunction, Request, Response, Router } from 'express';
 import type Provider from 'oidc-provider';
 import { publicUrlConfig } from '../config/publicUrl';
@@ -52,6 +53,14 @@ function respondWithError(err: unknown, res: Response, next: NextFunction): void
 /** The login step of the provider: the browser lands on the frontend, which confirms with the church-app session */
 export function createInteractionRouter(): Router {
   const router = Router();
+  // Same-origin in production. When the frontend runs on another origin (local development) the browser sends the
+  // interaction cookie only to this one origin, never a wildcard
+  router.use(cors((_req, callback) => callback(null, {
+    origin: new URL(publicUrlConfig().frontendUrl).origin,
+    credentials: true,
+    methods: ['GET', 'POST'],
+    allowedHeaders: ['Authorization', 'Content-Type'],
+  })));
   // Mounted before the global body parsers, so this router parses its own JSON
   router.use(express.json());
 

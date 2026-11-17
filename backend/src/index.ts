@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { hasValidAccessToken } from './middleware/apiRateLimitSkip';
@@ -67,7 +66,7 @@ import { recoverPendingProxy } from './setup/proxyRecovery';
 import { createRecoveryKitRouter } from './routes/recoveryKit.routes';
 import { warnIfUploadsOverEmptyDatabase } from './setup/uploadsOverEmptyDatabase';
 import { sealStoredSecrets } from './setup/sealStoredSecrets';
-import { mountOidc } from './oidc/mountOidc';
+import { appCors, mountOidc } from './oidc/mountOidc';
 import { purgeExpiredOidcPayloads } from './oidc/PgAdapter';
 
 const logger = new Logger('Server');
@@ -118,11 +117,11 @@ const apiLimiter = rateLimit({
 });
 
 app.use(helmet());
-app.use(cors());
 
-// Coolify without "Keep prefixes" strips the API prefix; put it back before the OIDC provider and the setup gate see it
-// (it leaves the health routes alone)
+// Coolify without "Keep prefixes" strips the API prefix; put it back before CORS, the OIDC provider and the setup gate
+// see it (it leaves the health routes alone)
 app.use(restorePrefix(config.server.apiPrefix));
+app.use(appCors);
 
 // The OIDC provider reads raw request bodies itself, so it comes before the body parsers (404 until a hub is connected)
 mountOidc(app);

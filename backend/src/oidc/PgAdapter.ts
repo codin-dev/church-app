@@ -17,7 +17,7 @@ export class PgAdapter implements Adapter {
        VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7::int IS NULL THEN NULL ELSE now() + $7::int * interval '1 second' END)
        ON CONFLICT (model, id) DO UPDATE SET
          payload = EXCLUDED.payload, account_id = EXCLUDED.account_id, grant_id = EXCLUDED.grant_id,
-         uid = EXCLUDED.uid, expires_at = EXCLUDED.expires_at, consumed_at = NULL`,
+         uid = EXCLUDED.uid, expires_at = EXCLUDED.expires_at`,
       [id, this.model, JSON.stringify(payload), payload.accountId ?? null, payload.grantId ?? null,
         payload.uid ?? null, expiresIn ?? null]);
   }
@@ -73,9 +73,19 @@ export class PgAdapter implements Adapter {
   }
 }
 
-/** Ends every session, grant and token of one user */
+/**
+ * Ends every session, grant and token of one user, and the interactions still waiting for them. A pending
+ * interaction has no account column: the account sits in its payload (the session it started from, or the login
+ * result already submitted).
+ */
 export async function revokeOidcForAccount(userId: number): Promise<void> {
-  await pool.query(`DELETE FROM oidc_payloads WHERE account_id = $1`, [String(userId)]);
+  const account = String(userId);
+  await pool.query(
+    `DELETE FROM oidc_payloads
+      WHERE account_id = $1
+         OR (model = 'Session' AND payload->>'accountId' = $1)
+         OR (model = 'Interaction' AND (payload->'session'->>'accountId' = $1 OR payload->'result'->'login'->>'accountId' = $1))`,
+    [account]);
 }
 
 /** Ends every grant and token issued to one client */

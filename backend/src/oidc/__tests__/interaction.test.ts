@@ -100,6 +100,26 @@ describe.skipIf(!binDir)('OIDC interaction endpoints', () => {
     server = null;
   });
 
+  it('answers CORS for the frontend origin with credentials, and only on the interaction router', async () => {
+    await fresh();
+    const headers = {
+      Origin: base, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type',
+    };
+    const preflight = await fetch(`${base}/api/v1/oidc/interaction/abc/confirm`, { method: 'OPTIONS', headers });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('access-control-allow-origin')).toBe(base);
+    expect(preflight.headers.get('access-control-allow-credentials')).toBe('true');
+    expect(preflight.headers.get('access-control-allow-headers')?.toLowerCase()).toContain('authorization');
+
+    const other = await fetch(`${base}/api/v1/oidc/interaction/abc/abort`, {
+      method: 'POST', headers: { Origin: 'https://evil.example.com' },
+    });
+    expect(other.headers.get('access-control-allow-origin')).toBe(base);
+
+    const elsewhere = await fetch(`${base}/api/v1/oidc/jwks`, { headers: { Origin: base } });
+    expect(elsewhere.headers.get('access-control-allow-credentials')).toBeNull();
+  });
+
   it('maps a missing interaction to 410 with the Romanian message', async () => {
     await fresh();
     const { token } = await tokenFor('ana@example.com');

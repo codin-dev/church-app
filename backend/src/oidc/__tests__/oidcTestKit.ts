@@ -1,12 +1,11 @@
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
 import express from 'express';
-import cors from 'cors';
 import helmet from 'helmet';
 import jwt from 'jsonwebtoken';
 import { config } from '../../config/env';
 import { errorHandler } from '../../middleware/errorHandler';
-import { mountOidc } from '../mountOidc';
+import { appCors, mountOidc } from '../mountOidc';
 import { OidcClientRepository } from '../OidcClientRepository';
 
 export const REDIRECT_URI = 'https://cantari.exemplu.ro/cb';
@@ -38,7 +37,7 @@ export class Jar {
 export async function startOidcApp(): Promise<{ server: Server; base: string }> {
   const app = express();
   app.use(helmet());
-  app.use(cors());
+  app.use(appCors);
   mountOidc(app);
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));

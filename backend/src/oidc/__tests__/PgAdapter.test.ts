@@ -111,6 +111,26 @@ describe.skipIf(!binDir)('PgAdapter', () => {
     expect(rows.map(r => r.id)).toEqual(['s2']);
   });
 
+  it('revokeOidcForAccount also deletes pending interactions and sessions that hold the account in the payload', async () => {
+    await fresh();
+    await new PgAdapter('Interaction').upsert('i1', { uid: 'u1', session: { accountId: '1' } }, 60);
+    await new PgAdapter('Interaction').upsert('i2', { uid: 'u2', result: { login: { accountId: '1' } } }, 60);
+    await new PgAdapter('Interaction').upsert('i3', { uid: 'u3', session: { accountId: '2' } }, 60);
+    await new PgAdapter('Interaction').upsert('i4', { uid: 'u4' }, 60);
+    await revokeOidcForAccount(1);
+    const { rows } = await db.query(`SELECT id FROM oidc_payloads ORDER BY id`);
+    expect(rows.map(r => r.id)).toEqual(['i3', 'i4']);
+  });
+
+  it('upsert keeps consumed_at: a used token stays used', async () => {
+    await fresh();
+    const adapter = new PgAdapter('AuthorizationCode');
+    await adapter.upsert('c9', { foo: 1 }, 60);
+    await adapter.consume('c9');
+    await adapter.upsert('c9', { foo: 2 }, 60);
+    expect(await adapter.find('c9')).toMatchObject({ foo: 2, consumed: expect.any(Number) });
+  });
+
   it('revokeOidcForClient deletes only that client', async () => {
     await fresh();
     await new PgAdapter('AccessToken').upsert('a1', { clientId: 'hub-1' }, 60);

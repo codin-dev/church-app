@@ -1,4 +1,5 @@
 import type { Express, NextFunction, Request, RequestHandler, Response } from 'express';
+import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import type Provider from 'oidc-provider';
 import { createInteractionRouter } from './interaction.routes';
@@ -51,6 +52,14 @@ function providerHandler(req: Request, res: Response, next: NextFunction): void 
     return callback(req, res);
   }).catch(next);
 }
+
+const openCors = cors();
+
+/** The app-wide CORS, except for the interaction router, which answers with its own (credentials, one origin) */
+export const appCors: RequestHandler = (req, res, next) => {
+  if (req.path.startsWith(`${OIDC_INTERACTION_PATH}/`)) next();
+  else openCors(req, res, next);
+};
 
 /**
  * Mounts the provider under /api/v1/oidc. It must come before express.json() and express.urlencoded():
