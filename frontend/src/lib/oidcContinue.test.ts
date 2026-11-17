@@ -40,18 +40,20 @@ test('redirects to redirectTo on 200', async () => {
   assert.deepEqual(await continueOidc('abc', d.deps), { kind: 'redirect', url: 'https://api.example.com/resume' });
 });
 
-test('shows the server message on 410', async () => {
+test('shows the server message on 410, with nothing left to cancel', async () => {
   const d = deps(true, { status: 410, body: { error: 'Cererea de conectare a expirat.' } });
-  assert.deepEqual(await continueOidc('abc', d.deps), { kind: 'error', message: 'Cererea de conectare a expirat.' });
+  assert.deepEqual(await continueOidc('abc', d.deps),
+    { kind: 'error', message: 'Cererea de conectare a expirat.', cancellable: false });
+  assert.deepEqual(await continueOidc('abc', deps(true, { status: 410, body: {} }).deps),
+    { kind: 'error', message: CONNECT_FAILED, cancellable: false });
 });
 
 test('shows the connection message on any other failure', async () => {
-  const expected = { kind: 'error', message: 'Conectarea la biblioteca de cântări nu a reușit. Încearcă din nou.' };
+  const expected = { kind: 'error', message: 'Conectarea la biblioteca de cântări nu a reușit. Încearcă din nou.', cancellable: true };
   assert.equal(CONNECT_FAILED, expected.message);
   assert.deepEqual(await continueOidc('abc', deps(true, { status: 500, body: {} }).deps), expected);
   assert.deepEqual(await continueOidc('abc', deps(true, { status: 200, body: {} }).deps), expected);
   assert.deepEqual(await continueOidc('abc', deps(true, new Error('network')).deps), expected);
-  assert.deepEqual(await continueOidc('abc', deps(true, { status: 410, body: {} }).deps), expected);
 });
 
 test('encodes the uid in the path and in the login return address', async () => {
@@ -60,7 +62,7 @@ test('encodes the uid in the path and in the login return address', async () => 
 });
 
 test('follows only an http(s) redirect on the API origin', async () => {
-  const failed = { kind: 'error', message: CONNECT_FAILED };
+  const failed = { kind: 'error', message: CONNECT_FAILED, cancellable: true };
   for (const redirectTo of ['https://evil.example.com/resume', 'javascript:alert(1)', 'http://api.example.com/resume',
     'https://api.example.com.evil.example.com/x', '/relative', 'not a url']) {
     assert.deepEqual(await continueOidc('abc', deps(true, { status: 200, body: { redirectTo } }).deps), failed, redirectTo);
