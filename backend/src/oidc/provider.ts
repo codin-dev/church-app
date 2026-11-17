@@ -3,6 +3,7 @@ import type { Configuration, KoaContextWithOIDC, interactionPolicy as Interactio
 import { publicUrlConfig } from '../config/publicUrl';
 import { Logger } from '../utils/logger';
 import { findOidcAccount } from './accounts';
+import { renderError } from './errorPage';
 import { loadProviderModule } from './loadProvider';
 import { loadOidcKeys } from './oidcKeys';
 import { PgAdapter } from './PgAdapter';
@@ -77,7 +78,10 @@ function configuration(
     features: {
       devInteractions: { enabled: false },
       revocation: { enabled: true },
+      // The hub logs out on its own; no post-logout redirect URI is registered, so there is no logout endpoint
+      rpInitiatedLogout: { enabled: false },
     },
+    renderError,
     pkce: { required: () => true },
     responseTypes: ['code'],
     scopes: ['openid', 'profile', 'songs', 'offline_access'],

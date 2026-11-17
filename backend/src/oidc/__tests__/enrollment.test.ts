@@ -137,14 +137,14 @@ describe.skipIf(!binDir)('connecting a songs hub', () => {
     expect(status.data).toMatchObject({ connected: true, hubName: 'Cântări Exemplu', hubUrl: hub.base });
   });
 
-  it('registers only the redirect URIs derived from the code\'s origin', async () => {
+  it('registers only the login redirect URI derived from the code\'s origin, and no post-logout one', async () => {
     hub.handler = (_body, res) => json(res, 200, {
       hub_name: 'Cântări Exemplu', redirect_uris: ['https://evil.example.com/cb'], post_logout_redirect_uris: ['https://evil.example.com/'],
     });
     expect((await connect()).status).toBe(200);
     const active = (await clients.findActive())!;
     expect(active.redirectUris).toEqual([`${hub.base}/auth/callback`]);
-    expect(active.postLogoutRedirectUris).toEqual([`${hub.base}/`]);
+    expect(active.postLogoutRedirectUris).toEqual([]);
   });
 
   it('serves discovery to the hub during the enrollment call', async () => {

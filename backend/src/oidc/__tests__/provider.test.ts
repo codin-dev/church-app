@@ -134,6 +134,31 @@ describe.skipIf(!binDir)('OIDC provider mounting', () => {
     expect(await res.json()).toEqual({ received: { hello: 'lume' } });
   });
 
+  it('serves no logout endpoint: the hub logs out on its own', async () => {
+    await fresh();
+    await connectHub();
+    const base = await start();
+    const discovery = await (await fetch(`${base}/api/v1/oidc/.well-known/openid-configuration`)).json();
+    expect(discovery).not.toHaveProperty('end_session_endpoint');
+    const res = await fetch(`${base}/api/v1/oidc/session/end`, { redirect: 'manual' });
+    expect(res.status).toBe(404);
+  });
+
+  it('shows its errors on a Romanian page without scripts', async () => {
+    await fresh();
+    await connectHub();
+    const base = await start();
+    const res = await fetch(`${base}/api/v1/oidc/auth?client_id=unknown&response_type=code&scope=openid`, { redirect: 'manual' });
+    expect(res.status).toBe(400);
+    expect(res.headers.get('content-type')).toMatch(/^text\/html/);
+    expect(res.headers.get('content-security-policy')).toContain("script-src 'self'");
+    const html = await res.text();
+    expect(html).toContain('<title>Conectarea nu a reușit</title>');
+    expect(html).toContain('Deschide din nou biblioteca de cântări și încearcă încă o dată.');
+    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toContain('invalid_client');
+  });
+
   it('does not cut off the token endpoint at 31 requests a minute', async () => {
     await fresh();
     await connectHub();

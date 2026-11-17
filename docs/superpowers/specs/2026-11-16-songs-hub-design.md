@@ -85,13 +85,14 @@ biserica-c.exemplu.ro  (church-app, OIDC provider) ─┘
   single-use, valid 7 days.
 - church-app sends `POST https://<hub>/api/v1/enroll` with JSON
   `{ "code": "<secret>", "issuer": "https://biserica.exemplu.ro/api/v1/oidc", "client_id": "hub_…", "client_secret": "…", "church_name": "…" }`.
-- The redirect URIs are fixed by this contract, derived by church-app from the code's origin, never sent by the hub:
-  `https://<hub>/auth/callback` (login) and `https://<hub>/` (after logout).
+- The redirect URI is fixed by this contract, derived by church-app from the code's origin, never sent by the hub:
+  `https://<hub>/auth/callback` (login). No post-logout redirect URI is registered and the provider has no logout
+  endpoint: the hub logs out locally (it ends its own session cookie and may revoke its refresh token).
 - church-app stores the client **before** the call (discovery answers only once a client exists) and removes it if the
   call fails. The hub checks the code, fetches `<issuer>/.well-known/openid-configuration`, stores the tenant and
   answers `200 { "hub_name": "…" }`. Any 4xx means the code was refused.
 - The hub is a confidential OIDC client: authorization code flow with PKCE (`S256`), `state` and `nonce`, ID tokens
-  signed with ES256, and the fixed redirect URIs above.
+  signed with ES256, and the fixed redirect URI above.
 - To receive refresh tokens the hub must request the `offline_access` scope together with `prompt=consent`.
 - Every authorization runs the confirm step in church-app: the provider never reuses an earlier provider session
   (its lifetime is 600 s), so each login is confirmed with the current church-app session.

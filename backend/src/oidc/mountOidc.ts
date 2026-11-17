@@ -11,7 +11,7 @@ const clients = new OidcClientRepository();
 /** Endpoints the hub's server calls (paths under the mount point); they all come from the hub's one IP address */
 const SERVER_PATHS = new Set(['/token', '/token/revocation', '/jwks', '/.well-known/openid-configuration', '/me']);
 
-/** Server-to-server endpoints get the high limit; the browser ones (authorization, interaction, end_session) and any other path the low one */
+/** Server-to-server endpoints get the high limit; the browser ones (authorization, interaction) and any other path the low one */
 export function oidcLimitFor(path: string): 'server' | 'browser' {
   return SERVER_PATHS.has(path) ? 'server' : 'browser';
 }

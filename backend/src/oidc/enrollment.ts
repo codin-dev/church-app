@@ -147,7 +147,7 @@ export async function connectHub(code: string, actorId: number, deps: ConnectDep
   // Stored before the call: discovery answers only while a client exists, and the hub fetches it during the call
   try {
     await clients.insert({
-      clientId, clientSecret, redirectUris: [`${hubOrigin}/auth/callback`], postLogoutRedirectUris: [`${hubOrigin}/`],
+      clientId, clientSecret, redirectUris: [`${hubOrigin}/auth/callback`], postLogoutRedirectUris: [],
       hubUrl: hubOrigin, hubName: hubHost, createdBy: actorId,
     });
   } catch (error) {
