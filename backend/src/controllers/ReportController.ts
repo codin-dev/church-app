@@ -4,6 +4,7 @@ import { asyncHandler } from '../middleware/errorHandler';
 import { AuthenticatedRequest } from '../types';
 import { MemberFilters } from '../repositories/MemberRepository';
 import { sendThenDelete } from '../utils/sendThenDelete';
+import { parseTagIds } from '../utils/parseTagIds';
 
 export class ReportController {
   private reportService: ReportService;
@@ -170,6 +171,7 @@ export class ReportController {
         maritalStatus: maritalStatus as string,
         memberMethod: memberMethod as 'B' | 'T' | undefined,
         memberStatus: memberStatus as any,
+        tagIds: parseTagIds(req.query.tags),
       };
 
       const filePath = await this.reportService.generateEnhancedMemberExport(

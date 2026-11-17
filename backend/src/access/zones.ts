@@ -16,6 +16,8 @@ export const ZONES: ZoneDef[] = [
     levels: { view: ['view_members'], edit: ['edit_members', 'manage_members'], full: ['delete_members'] } },
   { key: 'registrations', group: 'secretariat', label: 'Cereri de înregistrare',
     levels: { view: ['view_registrations'] }, approve: 'approve_registrations' },
+  { key: 'account_claims', group: 'secretariat', label: 'Cereri de activare cont',
+    levels: { full: ['approve_account_claims'] } },
   // view_certificates is a base permission (own certificates), so this zone has no "view" level.
   { key: 'certificates', group: 'secretariat', label: 'Adeverințe',
     levels: { edit: ['issue_certificates'] }, approve: 'approve_certificates' },

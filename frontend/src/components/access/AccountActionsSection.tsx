@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Link from 'next/link';
 import type { UserDetailDto } from '@/lib/api/access';
 
 type Action = 'reset' | 'sessions' | 'deactivate' | 'reactivate';
@@ -58,7 +59,12 @@ export default function AccountActionsSection({ user, isSelf, busy, onAction }: 
               Dezactivează contul
             </button>
           )}
-          {!user.isActive && (
+          {user.pendingApproval && (
+            <Link href="/dashboard/account-claims" className={`${buttonClass} border-line-strong bg-white text-slate-800 hover:bg-slate-50`}>
+              Așteaptă aprobarea: vezi Cereri de activare
+            </Link>
+          )}
+          {!user.isActive && !user.pendingApproval && (
             <button type="button" disabled={busy} onClick={() => run('reactivate')} className={`${buttonClass} border-line-strong bg-white text-slate-800 hover:bg-slate-50`}>
               Reactivează contul
             </button>

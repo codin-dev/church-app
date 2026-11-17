@@ -222,3 +222,69 @@ describe('song history', () => {
     ]);
   });
 });
+
+describe('member tags in the history', () => {
+  const tagRow = (id: number, action: string, from: string | null, to: string | null) =>
+    row({ id, action, changes: { tag: { from, to } } });
+
+  it('words a tag put on the member', () => {
+    const [entry] = toHistoryEntries([tagRow(1, 'tag_added', null, 'Vizită')], 'member', names);
+    expect(entry.text).toBe('Secretar a pus eticheta „Vizită”');
+    expect(entry.changes).toEqual([{ field: 'tag-1', label: 'Etichetă', from: null, to: 'Vizită' }]);
+  });
+
+  it('words a tag taken off the member', () => {
+    const [entry] = toHistoryEntries([tagRow(1, 'tag_removed', 'Vizită', null)], 'member', names);
+    expect(entry.text).toBe('Secretar a scos eticheta „Vizită”');
+  });
+
+  it('words several tag changes made at once', () => {
+    const [entry] = toHistoryEntries(
+      [tagRow(2, 'tag_added', null, 'B'), tagRow(1, 'tag_removed', 'A', null)], 'member', names);
+    expect(entry.text).toBe('Secretar a schimbat etichetele');
+    expect(entry.changes.map(c => [c.from, c.to])).toEqual([['A', null], [null, 'B']]);
+  });
+
+  it('words a tag whose name is gone, deleted outside the app', () => {
+    const [entry] = toHistoryEntries([tagRow(1, 'tag_removed', null, null)], 'member', names);
+    expect(entry.text).toBe('Secretar a scos o etichetă ștearsă');
+    expect(entry.changes).toEqual([{ field: 'tag-1', label: 'Etichetă', from: 'etichetă ștearsă', to: null }]);
+  });
+
+  it('names both the family links and the tags when a merge moves them together', () => {
+    const [entry] = toHistoryEntries([
+      row({ id: 2, action: 'link_added', source: 'diagnostics', changes: { link: { from: null, to: link('parent', 2, 1) } } }),
+      row({ id: 1, action: 'tag_added', source: 'diagnostics', changes: { tag: { from: null, to: 'Vizită' } } }),
+    ], 'member', names);
+    expect(entry.text).toMatch(/^Secretar a schimbat legăturile de familie și etichetele/);
+  });
+});
+
+describe('data update requests in the history', () => {
+  const requestRow = (id: number, channel: string) =>
+    row({ id, action: 'update_request_sent', changes: { channel: { from: null, to: channel } } });
+
+  it('words one sending on several channels, together with the tag it put on', () => {
+    const [entry] = toHistoryEntries([
+      row({ id: 3, action: 'tag_added', changes: { tag: { from: null, to: 'Necesită actualizare' } } }),
+      requestRow(2, 'email'),
+      requestRow(1, 'sms'),
+    ], 'member', names);
+    expect(entry.text).toBe('Secretar a trimis cererea de actualizare a datelor pe SMS și email');
+    expect(entry.changes).toEqual([
+      { field: 'request-1', label: 'Cerere de actualizare', from: null, to: 'SMS' },
+      { field: 'request-2', label: 'Cerere de actualizare', from: null, to: 'Email' },
+      { field: 'tag-3', label: 'Etichetă', from: null, to: 'Necesită actualizare' },
+    ]);
+  });
+
+  it('words a request opened on WhatsApp', () => {
+    const [entry] = toHistoryEntries([requestRow(1, 'whatsapp')], 'member', names);
+    expect(entry.text).toBe('Secretar a trimis cererea de actualizare a datelor pe WhatsApp');
+  });
+
+  it('lists three channels with commas', () => {
+    const [entry] = toHistoryEntries([requestRow(3, 'whatsapp'), requestRow(2, 'email'), requestRow(1, 'sms')], 'member', names);
+    expect(entry.text).toBe('Secretar a trimis cererea de actualizare a datelor pe SMS, email și WhatsApp');
+  });
+});

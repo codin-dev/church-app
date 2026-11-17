@@ -4,7 +4,7 @@ import { displayNameFor, isPlaceholderEmail } from '../access/format';
 import type { MemberOptionDto, RoleRef, UserListItemDto } from '../types/access';
 
 const USER_SELECT = `
-  SELECT u.id, u.email, u.is_active, u.last_login_at, u.member_id, u.display_name,
+  SELECT u.id, u.email, u.is_active, u.approval_status, u.last_login_at, u.member_id, u.display_name,
          m.full_name AS member_name, m.phone_number,
          EXISTS (SELECT 1 FROM webauthn_credentials w WHERE w.user_id = u.id) AS has_passkey,
          COALESCE(
@@ -18,7 +18,7 @@ const USER_SELECT = `
   LEFT JOIN roles r ON r.id = ur.role_id`;
 
 type UserRow = {
-  id: number; email: string; is_active: boolean; last_login_at: Date | null; member_id: number | null;
+  id: number; email: string; is_active: boolean; approval_status: 'pending' | 'approved'; last_login_at: Date | null; member_id: number | null;
   display_name: string | null; member_name: string | null; phone_number: string | null;
   has_passkey: boolean; roles: RoleRef[];
 };
@@ -30,6 +30,7 @@ function toListItem(row: UserRow): UserListItemDto {
     email: row.email,
     hasRealEmail: !isPlaceholderEmail(row.email),
     isActive: row.is_active,
+    pendingApproval: row.approval_status === 'pending',
     lastLoginAt: row.last_login_at ? row.last_login_at.toISOString() : null,
     memberId: row.member_id,
     phone: row.phone_number,

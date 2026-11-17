@@ -216,6 +216,9 @@ export class AuthService {
     }
 
     // Only after the password, so the state of an account is not shown to strangers.
+    if (user.approval_status === 'pending') {
+      throw new UnauthorizedError('Contul tău așteaptă aprobarea secretarului bisericii.');
+    }
     if (!user.is_active) {
       throw new UnauthorizedError('Contul este inactiv. Contactați administratorul.');
     }

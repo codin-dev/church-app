@@ -8,6 +8,13 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-11-17
+
+- An account activated online now waits for approval before it can log in: the secretary, the pastor and admins get a notification and approve or reject it on the new "Cereri de activare" page, so an old phone number or email in a member file no longer opens that member's account to someone else.
+- Editing an event (for example a baptism) no longer fails with "Eroare la salvarea evenimentului" when the date fields of the other event types are empty.
+- Member tags: put any number of tags on a member from the record or from the members list (row menu), filter the members list and the export by tags (the export gets an "Etichete" column), rename or delete them in Setări → Etichete membri. Tag changes appear in the member's history. Members never see their tags. The tag "Necesită actualizare" ships with the app and cannot be deleted.
+- Data update requests: from a member's record, "Cere actualizarea datelor" sends the member a message by SMS or email, or opens WhatsApp on your phone, asking them to update their data on the site or to call the secretary for a paper form. The texts are edited in Setări → Modele cerere actualizare date. Sending puts the tag "Necesită actualizare" on the member and shows in the history. The secretary is the one picked in Slujitori biserică → Semnatari documente and needs a phone number in their record.
+
 ## [0.2.6] - 2026-11-14
 
 - The "Programările mele" card on the home page now also shows to people who served at least once before, with a short message when nothing is coming up, and an "Anterioare" section (closed at first) with the person's dates of the last 3 months.

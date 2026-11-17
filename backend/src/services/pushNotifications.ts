@@ -46,4 +46,14 @@ export const pushNotifications = {
       tag: 'baptism-requests',
     }));
   },
+
+  accountClaimRequested(): void {
+    if (coolingDown('account-claim')) return;
+    inBackground('accountClaimRequested', () => pushService.sendToPermission('approve_account_claims', {
+      title: 'Cerere nouă de activare cont',
+      body: 'A sosit o cerere nouă de activare a contului. Apăsați pentru a o vedea.',
+      url: '/dashboard/account-claims',
+      tag: 'account-claims',
+    }));
+  },
 };

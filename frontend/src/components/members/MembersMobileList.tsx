@@ -6,6 +6,7 @@ import { Phone } from 'lucide-react';
 import { Member } from '@/types';
 import { NewRecordBadge } from '@/components/ui/NewRecordBadge';
 import MemberActionsMenu from './MemberActionsMenu';
+import TagChips from './tags/TagChips';
 import { MemberStatusBadge, dependentLabel, formatPhone, phoneHref } from './memberDisplay';
 
 interface MembersMobileListProps {
@@ -13,10 +14,11 @@ interface MembersMobileListProps {
   isNew: (createdAt?: string) => boolean;
   canDelete: boolean;
   onDelete: (member: Member) => void;
+  onEditTags?: (member: Member) => void;
 }
 
 /** Phone layout (< sm): one row per member — name, tappable phone, status, "⋮". */
-export default function MembersMobileList({ members, isNew, canDelete, onDelete }: MembersMobileListProps) {
+export default function MembersMobileList({ members, isNew, canDelete, onDelete, onEditTags }: MembersMobileListProps) {
   const router = useRouter();
 
   return (
@@ -58,9 +60,10 @@ export default function MembersMobileList({ members, isNew, canDelete, onDelete 
               <MemberStatusBadge status={member.member_status} />
               {dependentLabel(member) && <span className="text-xs text-slate-500">{dependentLabel(member)}</span>}
             </div>
+            <div className="mt-1.5"><TagChips tags={member.tags} max={3} /></div>
           </div>
 
-          <MemberActionsMenu member={member} canDelete={canDelete} onDelete={onDelete} />
+          <MemberActionsMenu member={member} canDelete={canDelete} onDelete={onDelete} onEditTags={onEditTags} />
         </li>
       ))}
     </ul>

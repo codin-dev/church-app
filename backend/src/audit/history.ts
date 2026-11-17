@@ -254,8 +254,52 @@ export function describeLink(link: Record<string, unknown> | null, names: NameLo
   return `Familia ${familyName(names, link.family_id)}: ${memberName(names, link.member_id, withIds)} — ${type}${other ? `: ${other}` : ''}`;
 }
 
+const TAG_LABEL = 'Etichetă';
+const isTagRow = (row: AuditRow) => row.action.startsWith('tag_');
+
+/** A tag deleted straight in the database (not through the app) leaves no name to show */
+const DELETED_TAG = 'etichetă ștearsă';
+
+function tagName(row: AuditRow): string {
+  const tag = row.changes.tag ?? { from: null, to: null };
+  return ((row.action === 'tag_added' ? tag.to : tag.from) as string | null) ?? DELETED_TAG;
+}
+
+/** «a pus eticheta „X”», «a scos eticheta „X”», or one phrase for several tags changed at once. */
+function describeTags(tagRows: AuditRow[]): string {
+  if (tagRows.length > 1) return 'a schimbat etichetele';
+  const name = tagName(tagRows[0]);
+  const tag = name === DELETED_TAG ? `o ${DELETED_TAG}` : `eticheta „${name}”`;
+  return tagRows[0].action === 'tag_added' ? `a pus ${tag}` : `a scos ${tag}`;
+}
+
+const REQUEST_LABEL = 'Cerere de actualizare';
+const isRequestRow = (row: AuditRow) => row.action === 'update_request_sent';
+/** How a channel reads in the entry's sentence, and as a change value */
+const CHANNEL_WORDS: Record<string, { inText: string; value: string }> = {
+  sms: { inText: 'SMS', value: 'SMS' },
+  email: { inText: 'email', value: 'Email' },
+  whatsapp: { inText: 'WhatsApp', value: 'WhatsApp' },
+};
+const requestChannel = (row: AuditRow) => String(row.changes.channel?.to ?? '');
+
+/** «a trimis cererea de actualizare a datelor pe SMS, email și WhatsApp», channels in the order they were recorded. */
+function describeRequests(requestRows: AuditRow[]): string {
+  const words = requestRows.map(row => CHANNEL_WORDS[requestChannel(row)]?.inText ?? requestChannel(row));
+  const list = words.length > 1 ? `${words.slice(0, -1).join(', ')} și ${words.slice(-1)[0]}` : words[0];
+  return `a trimis cererea de actualizare a datelor pe ${list}`;
+}
+
 function rowChanges(row: AuditRow, names: NameLookup): FieldChangeDto[] {
   const entries = Object.entries(row.changes ?? {});
+  if (isRequestRow(row)) {
+    const channel = requestChannel(row);
+    return [{ field: `request-${row.id}`, label: REQUEST_LABEL, from: null, to: CHANNEL_WORDS[channel]?.value ?? channel }];
+  }
+  if (row.action.startsWith('tag_')) {
+    const added = row.action === 'tag_added';
+    return [{ field: `tag-${row.id}`, label: TAG_LABEL, from: added ? null : tagName(row), to: added ? tagName(row) : null }];
+  }
   if (row.action.startsWith('link_')) {
     const link = row.changes.link ?? { from: null, to: null };
     const describeBoth = (withIds: boolean) => [
@@ -292,13 +336,19 @@ function describe(rows: AuditRow[], view: HistoryView, names: NameLookup): strin
   const actor = first.actor_name
     ?? (first.source === 'account_claim' ? 'Membrul' : first.source === 'migration' ? 'Sistemul' : 'Autor necunoscut');
   const song = rows.find(r => r.entity_type === 'song');
-  const member = rows.find(r => r.entity_type === 'member' && !r.action.startsWith('link_'));
+  const member = rows.find(r => r.entity_type === 'member' && !r.action.startsWith('link_') && !isTagRow(r) && !isRequestRow(r));
   const family = rows.find(r => r.entity_type === 'family' && !r.action.startsWith('link_'));
+  const tagRows = rows.filter(isTagRow);
+  const requestRows = rows.filter(isRequestRow);
   let what: string;
   if (song) {
     what = SONG_ACTIONS[song.action] ?? 'a modificat cântarea';
   } else if (member) {
     what = MEMBER_ACTIONS[member.action] ?? 'a modificat fișa';
+  } else if (requestRows.length > 0) {
+    what = describeRequests(requestRows);
+  } else if (tagRows.length === rows.length) {
+    what = describeTags(tagRows);
   } else if (family) {
     const name = familyName(names, family.entity_id);
     what = family.action === 'created' ? `a creat familia ${name}`
@@ -306,6 +356,7 @@ function describe(rows: AuditRow[], view: HistoryView, names: NameLookup): strin
       : `a modificat familia ${name}`;
   } else {
     what = view === 'family' ? 'a schimbat legăturile din familie' : 'a schimbat legăturile de familie';
+    if (tagRows.length > 0) what += ' și etichetele';
   }
   const how = first.source ? SOURCE_TEXT[first.source] : undefined;
   return how ? `${actor} ${what} ${how}` : `${actor} ${what}`;

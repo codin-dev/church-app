@@ -1,6 +1,7 @@
 'use client';
 
 import ListToolbar, { ListFilterSelect } from '@/components/ui/ListToolbar';
+import TagFilter from './tags/TagFilter';
 
 export type MemberTypeFilter = 'all' | 'members' | 'relatives';
 export type MemberGenderFilter = 'all' | 'M' | 'F';
@@ -10,9 +11,11 @@ export interface MemberFilters {
   type: MemberTypeFilter;
   gender: MemberGenderFilter;
   status: MemberStatusFilter;
+  /** Members having any of these tags; empty = no tag filter */
+  tagIds: number[];
 }
 
-export const DEFAULT_MEMBER_FILTERS: MemberFilters = { type: 'members', gender: 'all', status: 'active' };
+export const DEFAULT_MEMBER_FILTERS: MemberFilters = { type: 'members', gender: 'all', status: 'active', tagIds: [] };
 
 interface MembersFiltersProps {
   search: string;
@@ -24,8 +27,8 @@ interface MembersFiltersProps {
 
 /** Search + filters for the members list. */
 export default function MembersFilters({ search, onSearchChange, filters, onFiltersChange, onReset }: MembersFiltersProps) {
-  const changedCount = (Object.keys(DEFAULT_MEMBER_FILTERS) as (keyof MemberFilters)[])
-    .filter((key) => filters[key] !== DEFAULT_MEMBER_FILTERS[key]).length;
+  const changedCount = (['type', 'gender', 'status'] as const)
+    .filter((key) => filters[key] !== DEFAULT_MEMBER_FILTERS[key]).length + (filters.tagIds.length > 0 ? 1 : 0);
 
   return (
     <ListToolbar
@@ -73,6 +76,8 @@ export default function MembersFilters({ search, onSearchChange, filters, onFilt
         </optgroup>
         <option value="all">Toți (activi și inactivi)</option>
       </ListFilterSelect>
+
+      <TagFilter id="members-filterTags" value={filters.tagIds} onChange={(tagIds) => onFiltersChange({ ...filters, tagIds })} />
     </ListToolbar>
   );
 }

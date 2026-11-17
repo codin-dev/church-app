@@ -5,9 +5,8 @@ import bcrypt from 'bcrypt';
 import { pool } from '../config/database';
 import type { PoolClient } from 'pg';
 import { setAuditActor } from '../audit/actor';
-import { EmailService } from './EmailService';
 import { config } from '../config/env';
-import { assignClaimRoles } from '../access/autoRoles';
+import { pushNotifications } from './pushNotifications';
 import { contactClaimant, phoneDigitVariants } from '../utils/contactOwner';
 import { isPlaceholderEmail, placeholderEmailVariants, PLACEHOLDER_DOMAIN } from '../access/format';
 
@@ -19,6 +18,8 @@ const nonMemberClaimMessage =
   'Datele confirmate nu sunt asociate unui membru activ. Folosește exact emailul sau numărul de telefon din cererea de înscriere ca membru; dacă datele nu mai sunt actuale, contactează secretarul bisericii sau un administrator al site-ului.';
 const sharedContactMessage =
   'Acest email sau număr de telefon este trecut în evidență la mai multe persoane, deci nu poate fi folosit pentru activarea online. Contactează secretarul bisericii sau un administrator al site-ului ca fiecare persoană să aibă propriul email sau telefon.';
+const pendingClaimMessage =
+  'Există deja o cerere de activare pentru acest cont. Așteaptă aprobarea secretarului bisericii.';
 const takenContactMessage =
   'Acest email sau număr de telefon este deja folosit de un cont. Dacă ești altă persoană din familie, ai nevoie de propriul email sau telefon în evidență: contactează secretarul bisericii sau un administrator al site-ului.';
 
@@ -29,19 +30,20 @@ interface AccountClaimConsent {
   termsVersion: string;
 }
 
+/**
+ * Activation of an account by a member who proves a contact in their file.
+ * The account is created pending: it can log in only after an approver accepts it (AccountClaimReviewService),
+ * because the contact in the file may be old and now belong to someone else.
+ */
 export class AccountClaimService {
-  private emailService: EmailService;
-
-  constructor() {
-    this.emailService = new EmailService();
-  }
-
   /** The member who may activate an account with the verified contact (see contactClaimant). */
   private async getEligibleMember(client: PoolClient, tokenHash: string): Promise<{
     id: number;
     full_name: string;
     email: string | null;
     church_position: string | null;
+    channel: 'email' | 'phone';
+    contact: string;
     emailForAccount: string;
     /** The member file has no real email, so the person may give one now. */
     needsEmail: boolean;
@@ -106,10 +108,12 @@ export class AccountClaimService {
     // Read accounts in a statement of its own, after the rows are locked: a claim that
     // committed while this one waited for the lock must count.
     const accounts = await client.query(
-      'SELECT member_id FROM users WHERE member_id = ANY($1::int[])',
+      'SELECT member_id, approval_status FROM users WHERE member_id = ANY($1::int[])',
       [rows.map(row => row.id)]
     );
-    const withAccount = new Set((accounts.rows as Array<{ member_id: number }>).map(row => row.member_id));
+    const accountRows = accounts.rows as Array<{ member_id: number; approval_status: string }>;
+    const withAccount = new Set(accountRows.map(row => row.member_id));
+    const hasPendingAccount = accountRows.some(row => row.approval_status === 'pending');
     const sharers = rows.map(row => ({ ...row, has_account: withAccount.has(row.id) }));
 
     const member = contactClaimant(sharers);
@@ -117,6 +121,7 @@ export class AccountClaimService {
       throw new ValidationError(sharedContactMessage);
     }
     if (!member) {
+      if (hasPendingAccount) throw new ValidationError(pendingClaimMessage);
       throw new ValidationError(sharers.length === 1 ? alreadyActivatedMessage : takenContactMessage);
     }
     if (!member.matches_application) {
@@ -174,7 +179,7 @@ export class AccountClaimService {
       emailForAccount = `membru${member.id}@${PLACEHOLDER_DOMAIN}`;
     }
 
-    return { ...member, emailForAccount, needsEmail: isPlaceholderEmail(emailForAccount) };
+    return { ...member, channel, contact, emailForAccount, needsEmail: isPlaceholderEmail(emailForAccount) };
   }
 
   async checkClaimEligibility(verificationToken: string): Promise<{ name: string; needsEmail: boolean }> {
@@ -204,7 +209,7 @@ export class AccountClaimService {
     password: string,
     gdprConsent?: AccountClaimConsent,
     chosenEmail?: string
-  ): Promise<{ email: string }> {
+  ): Promise<{ email: string; pending: true }> {
     const newEmail = chosenEmail?.trim().toLowerCase() || '';
     if (newEmail && (!EMAIL_PATTERN.test(newEmail) || isPlaceholderEmail(newEmail))) {
       throw new ValidationError('Adresa de email nu este validă.');
@@ -224,7 +229,6 @@ export class AccountClaimService {
       .digest('hex');
     const client = await pool.connect();
     let emailForAccount = '';
-    let memberName = '';
     let memberId = 0;
     let userId = 0;
 
@@ -233,7 +237,6 @@ export class AccountClaimService {
       await setAuditActor(client, { userId: null, source: 'account_claim' });
       const member = await this.getEligibleMember(client, tokenHash);
       memberId = member.id;
-      memberName = member.full_name;
       emailForAccount = member.emailForAccount;
 
       // Without a usable email the account gets a placeholder that stays out of the member file.
@@ -242,22 +245,16 @@ export class AccountClaimService {
         if (taken.rows[0]) {
           throw new ValidationError('Această adresă de email este folosită deja de alt cont. Alege altă adresă sau lasă câmpul gol.');
         }
+        // The member file takes the new address only on approval.
         emailForAccount = newEmail;
-        // A member file that shares a relative's email keeps it; only an empty one takes the new address.
-        if (!member.email?.trim() || isPlaceholderEmail(member.email.trim())) {
-          await client.query(
-            'UPDATE members SET email = $1, updated_at = NOW() WHERE id = $2',
-            [emailForAccount, memberId]
-          );
-        }
       }
 
       const hashedPassword = await bcrypt.hash(password, 10);
       const userResult = await client.query(
-        `INSERT INTO users (email, password, member_id, is_active)
-         VALUES ($1, $2, $3, true)
+        `INSERT INTO users (email, password, member_id, is_active, approval_status, claim_channel, claim_contact, claim_requested_at)
+         VALUES ($1, $2, $3, false, 'pending', $4, $5, CURRENT_TIMESTAMP)
          RETURNING id`,
-        [emailForAccount, hashedPassword, memberId]
+        [emailForAccount, hashedPassword, memberId, member.channel, member.contact]
       );
       userId = userResult.rows[0].id;
 
@@ -276,7 +273,7 @@ export class AccountClaimService {
           userId,
         ]
       );
-      await assignClaimRoles(client, userId, member.church_position);
+      // Roles come with the approval.
       await client.query(
         `UPDATE certificate_request_verifications
          SET consumed_at = CURRENT_TIMESTAMP
@@ -295,13 +292,9 @@ export class AccountClaimService {
       client.release();
     }
 
-    logger.info('Account claimed successfully', { memberId, email: emailForAccount });
-    if (!isPlaceholderEmail(emailForAccount)) {
-      void this.emailService.sendAccountWelcomeEmail(emailForAccount, memberName).catch(() => {
-        logger.error('Account welcome notification could not be sent');
-      });
-    }
+    logger.info('Account claim waits for approval', { memberId, userId });
+    pushNotifications.accountClaimRequested();
 
-    return { email: emailForAccount };
+    return { email: emailForAccount, pending: true };
   }
 }

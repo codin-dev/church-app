@@ -50,6 +50,20 @@ export interface Member {
   updated_at?: string;
   created_by?: number;
   updated_by?: number;
+  /** Only in the members list, for the staff; never on the member's own Profil */
+  tags?: TagRef[];
+}
+
+/** A tag as put on a member */
+export interface TagRef {
+  id: number;
+  name: string;
+}
+
+/** A church-wide member tag; systemKey marks the built-in ones (renamable, not deletable) */
+export interface MemberTag extends TagRef {
+  systemKey: string | null;
+  memberCount: number;
 }
 
 export interface RegistrationRequest {
@@ -240,4 +254,35 @@ export interface ApiResponse<T> {
   success: boolean;
   data?: T;
   message?: string;
+}
+
+/** Data update requests (backend MemberUpdateRequestTemplateService / MemberUpdateRequestService) */
+export type UpdateRequestTemplateKey = 'short_no_account' | 'short_with_account' | 'email_no_account' | 'email_with_account';
+export type UpdateRequestChannel = 'sms' | 'email' | 'whatsapp';
+
+export interface UpdateRequestTemplate {
+  key: UpdateRequestTemplateKey;
+  subject: string | null;
+  body: string;
+  isDefault: boolean;
+  updatedAt: string | null;
+  updatedByName: string | null;
+}
+
+export interface UpdateRequestContext {
+  variant: 'no_account' | 'with_account';
+  blocked: string | null;
+  channels: Array<{ channel: UpdateRequestChannel; available: boolean; reason: string | null }>;
+  warnings: string[];
+  shortText: string;
+  email: { subject: string; html: string } | null;
+  whatsappUrl: string | null;
+  lastRequest: { sentAt: string; channels: UpdateRequestChannel[] } | null;
+}
+
+export interface UpdateRequestSendResult {
+  results: Partial<Record<UpdateRequestChannel, 'sent' | 'opened' | 'failed'>>;
+  tagged: boolean;
+  /** False when messages went out but the request could not be written to the record */
+  recorded: boolean;
 }

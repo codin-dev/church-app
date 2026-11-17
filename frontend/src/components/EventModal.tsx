@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Event, EventType, CreateEventRequest, eventApi } from '@/lib/eventApi';
 import { useLeaderWords } from '@/hooks/useLeaderWords';
+import { eventFormPayload } from '@/lib/eventFormPayload';
 
 interface EventModalProps {
   isOpen: boolean;
@@ -64,12 +65,13 @@ export default function EventModal({ isOpen, onClose, onSuccess, event }: EventM
     setLoading(true);
 
     try {
+      const payload = eventFormPayload(formData);
       if (event) {
         // Update existing event
-        await eventApi.update(event.id, formData);
+        await eventApi.update(event.id, payload);
       } else {
         // Create new event
-        await eventApi.create(formData as CreateEventRequest);
+        await eventApi.create(payload as CreateEventRequest);
       }
       onSuccess();
       onClose();
