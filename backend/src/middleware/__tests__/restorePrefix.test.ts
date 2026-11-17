@@ -6,6 +6,8 @@ import { restorePrefix } from '../restorePrefix';
 const app = express();
 app.get('/health', (_req, res) => { res.json({ route: 'health' }); });
 app.use(restorePrefix('/api/v1', { warn: vi.fn() }));
+// Mounted after restorePrefix, as in index.ts
+app.get(['/ready', '/live'], (req, res) => { res.json({ route: req.path }); });
 app.get('/api/v1/auth/login', (req, res) => { res.json({ route: 'login', url: req.originalUrl, q: req.query.a }); });
 app.use((req, res) => { res.status(404).json({ route: 'none', url: req.url }); });
 
@@ -31,6 +33,11 @@ describe('restorePrefix', () => {
 
   it('does not touch /health', async () => {
     expect(await (await fetch(`${url}/health`)).json()).toEqual({ route: 'health' });
+  });
+
+  it('does not touch /ready and /live when they come after it', async () => {
+    expect(await (await fetch(`${url}/ready`)).json()).toEqual({ route: '/ready' });
+    expect(await (await fetch(`${url}/live`)).json()).toEqual({ route: '/live' });
   });
 
   it('warns once per process, however many requests are stripped', async () => {

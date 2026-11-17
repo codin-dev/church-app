@@ -7,6 +7,9 @@ function startsWithSegment(url: string, base: string): boolean {
   return next === '' || next === '/' || next === '?';
 }
 
+/** The health routes live outside the API prefix (health.routes.ts) */
+const HEALTH_PATHS = ['/health', '/ready', '/live'];
+
 /**
  * Coolify strips the API prefix unless "Keep prefixes" is on. Put it back so the routes still match,
  * and say so once in the log. The health endpoints live outside the prefix and are left alone.
@@ -14,7 +17,7 @@ function startsWithSegment(url: string, base: string): boolean {
 export function restorePrefix(prefix: string, logger: Pick<Logger, 'warn'> = new Logger('RestorePrefix')): RequestHandler {
   let warned = false;
   return (req, _res, next) => {
-    if (!startsWithSegment(req.url, prefix) && !startsWithSegment(req.url, '/health')) {
+    if (!startsWithSegment(req.url, prefix) && !HEALTH_PATHS.some((path) => startsWithSegment(req.url, path))) {
       req.url = prefix + req.url;
       if (!warned) {
         warned = true;

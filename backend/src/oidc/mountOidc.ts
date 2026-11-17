@@ -7,13 +7,29 @@ import { getProvider, OIDC_INTERACTION_PATH, OIDC_MOUNT_PATH } from './provider'
 
 const clients = new OidcClientRepository();
 
-const oidcLimiter = rateLimit({
-  windowMs: 60_000,
-  max: 30,
-  handler: (_req, res) => {
-    res.status(429).json({ error: 'Prea multe cereri. Încercați din nou peste un minut.' });
-  },
-});
+/** Endpoints the hub's server calls (paths under the mount point); they all come from the hub's one IP address */
+const SERVER_PATHS = new Set(['/token', '/token/revocation', '/jwks', '/.well-known/openid-configuration', '/me']);
+
+/** Server-to-server endpoints get the high limit; the browser ones (authorization, interaction, end_session) and any other path the low one */
+export function oidcLimitFor(path: string): 'server' | 'browser' {
+  return SERVER_PATHS.has(path) ? 'server' : 'browser';
+}
+
+function limiter(max: number): RequestHandler {
+  return rateLimit({
+    windowMs: 60_000,
+    max,
+    handler: (_req, res) => {
+      res.status(429).json({ error: 'Prea multe cereri. Încercați din nou peste un minut.' });
+    },
+  });
+}
+
+/** Fresh counters per app, so each mounted app (and each test) counts on its own */
+function oidcLimiter(): RequestHandler {
+  const limits = { browser: limiter(30), server: limiter(600) };
+  return (req, res, next) => limits[oidcLimitFor(req.path)](req, res, next);
+}
 
 /** Every OIDC route answers 404 until an administrator connects a hub; read per request so it applies at once. */
 const requireActiveClient: RequestHandler = (_req, res, next) => {
@@ -41,7 +57,7 @@ function providerHandler(req: Request, res: Response, next: NextFunction): void 
  * oidc-provider reads the raw request bodies itself.
  */
 export function mountOidc(app: Express): void {
-  app.use(OIDC_MOUNT_PATH, oidcLimiter, requireActiveClient);
+  app.use(OIDC_MOUNT_PATH, oidcLimiter(), requireActiveClient);
   app.use(OIDC_INTERACTION_PATH, createInteractionRouter());
   app.use(OIDC_MOUNT_PATH, providerHandler);
 }

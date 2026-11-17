@@ -120,10 +120,8 @@ const apiLimiter = rateLimit({
 app.use(helmet());
 app.use(cors());
 
-// Health check endpoints (no rate limiting, no auth required)
-app.use('/', healthRoutes);
-
 // Coolify without "Keep prefixes" strips the API prefix; put it back before the OIDC provider and the setup gate see it
+// (it leaves the health routes alone)
 app.use(restorePrefix(config.server.apiPrefix));
 
 // The OIDC provider reads raw request bodies itself, so it comes before the body parsers (404 until a hub is connected)
@@ -140,6 +138,9 @@ app.use(apiLimiter); // Apply lenient rate limiting globally
 //
 // Uncomment the line below ONLY if you need to serve non-confidential static files
 // app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Health check endpoints (no rate limiting, no auth required)
+app.use('/', healthRoutes);
 
 // Until the first-run setup is complete only the setup routes and sign-in answer; all else is 503
 const setupService = new SetupService();

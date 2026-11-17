@@ -15,7 +15,7 @@ vi.mock('../../config/database', () => ({
 
 import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
 import { setSavedDomain } from '../../config/publicUrl';
-import { mountOidc } from '../mountOidc';
+import { mountOidc, oidcLimitFor } from '../mountOidc';
 import { OidcClientRepository } from '../OidcClientRepository';
 import { resetOidcKeysCache } from '../oidcKeys';
 
@@ -119,5 +119,44 @@ describe.skipIf(!binDir)('OIDC provider mounting', () => {
     });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ received: { hello: 'lume' } });
+  });
+
+  it('does not cut off the token endpoint at 31 requests a minute', async () => {
+    await fresh();
+    await connectHub();
+    const base = await start();
+    const statuses: number[] = [];
+    for (let i = 0; i < 31; i++) {
+      const res = await fetch(`${base}/api/v1/oidc/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=refresh_token&refresh_token=nope',
+      });
+      statuses.push(res.status);
+    }
+    expect(statuses).not.toContain(429);
+  });
+
+  it('cuts off the authorization endpoint after 30 requests a minute', async () => {
+    await fresh();
+    await connectHub();
+    const base = await start();
+    const statuses: number[] = [];
+    for (let i = 0; i < 31; i++) {
+      statuses.push((await fetch(`${base}/api/v1/oidc/auth?client_id=hub-1`, { redirect: 'manual' })).status);
+    }
+    expect(statuses.slice(0, 30)).not.toContain(429);
+    expect(statuses[30]).toBe(429);
+  });
+});
+
+describe('oidcLimitFor', () => {
+  it('gives server-to-server endpoints the high limit and everything else the browser limit', () => {
+    for (const path of ['/token', '/token/revocation', '/jwks', '/.well-known/openid-configuration', '/me']) {
+      expect(oidcLimitFor(path)).toBe('server');
+    }
+    for (const path of ['/auth', '/auth/abc', '/session/end', '/interaction/abc/confirm', '/token/other', '/unknown']) {
+      expect(oidcLimitFor(path)).toBe('browser');
+    }
   });
 });
