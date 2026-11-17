@@ -105,6 +105,34 @@ class ApiClient {
     }
   }
 
+  /**
+   * POST with no body that hands back the status and the JSON body instead of throwing, and sends the cookies
+   * (`credentials: 'include'`: the OIDC interaction cookie, also when the frontend runs on another origin).
+   * An expired access token is renewed like in every other call; a rejected renewal gives status 401.
+   */
+  async postWithStatus(endpoint: string): Promise<{ status: number; body: Record<string, string | undefined> }> {
+    loadingEvents.emitStart();
+    try {
+      const send = () => fetch(`${API_BASE}${endpoint}`, { method: 'POST', headers: this.getHeaders(), credentials: 'include' });
+      const sentToken = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+      let response = await send();
+      if (response.status === 401 && typeof window !== 'undefined') {
+        const result = await renewAfter401(sentToken);
+        if (result.status === 'refreshed') response = await send();
+        else if (result.status === 'unavailable') throw new Error('Sesiunea nu a putut fi reînnoită acum. Încearcă din nou.');
+      }
+      let body: Record<string, string | undefined> = {};
+      try {
+        body = await response.json();
+      } catch {
+        body = {};
+      }
+      return { status: response.status, body };
+    } finally {
+      loadingEvents.emitStop();
+    }
+  }
+
   async get<T>(endpoint: string): Promise<ApiResponse<T>> {
     loadingEvents.emitStart();
     try {

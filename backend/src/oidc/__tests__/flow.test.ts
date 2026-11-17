@@ -14,6 +14,7 @@ import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
 import { insertMember, insertUser } from '../../test/pgFixtures';
 import { CLIENT_ID, CLIENT_SECRET, Jar, REDIRECT_URI, insertTestHub, postTo, signToken, startOidcApp } from './oidcTestKit';
 import { resetOidcKeysCache } from '../oidcKeys';
+import { AuthService } from '../../services/AuthService';
 
 type OpenId = typeof import('openid-client');
 
@@ -142,8 +143,13 @@ describe.skipIf(!binDir)('OIDC authorization code flow', () => {
     await expect(oc.refreshTokenGrant(config, tokens.refresh_token!)).rejects.toMatchObject({ error: 'invalid_grant' });
   });
 
-  // Task 9 wires revokeAllUserTokens into the session revocation
-  it.todo('refuses a refresh after revokeAllUserTokens');
+  it('refuses a refresh after revokeAllUserTokens', async () => {
+    await fresh();
+    const user = await songsUser();
+    const { config, tokens } = await hubLogin(user.token, true);
+    await new AuthService().revokeAllUserTokens(user.id, 'test');
+    await expect(oc.refreshTokenGrant(config, tokens.refresh_token!)).rejects.toMatchObject({ error: 'invalid_grant' });
+  });
 
   it('refuses a request without PKCE', async () => {
     await fresh();
