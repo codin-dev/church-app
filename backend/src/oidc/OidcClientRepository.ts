@@ -52,6 +52,15 @@ export class OidcClientRepository {
         row.hubUrl, row.hubName, row.createdBy]);
   }
 
+  async updateHubName(clientId: string, hubName: string): Promise<void> {
+    await pool.query(`UPDATE oidc_clients SET hub_name = $2 WHERE client_id = $1`, [clientId, hubName]);
+  }
+
+  /** Removes a client row entirely; used when connecting a hub fails after the row was stored */
+  async deleteById(clientId: string): Promise<void> {
+    await pool.query(`DELETE FROM oidc_clients WHERE client_id = $1`, [clientId]);
+  }
+
   /** Disables the active client; returns its id, or null when there was none */
   async disableActive(): Promise<string | null> {
     const { rows } = await pool.query(

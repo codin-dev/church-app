@@ -1,6 +1,6 @@
 import type { Server } from 'http';
 import type { AddressInfo } from 'net';
-import express from 'express';
+import express, { type Express } from 'express';
 import helmet from 'helmet';
 import jwt from 'jsonwebtoken';
 import { config } from '../../config/env';
@@ -33,14 +33,18 @@ export class Jar {
   }
 }
 
-/** Builds the app as index.ts does (helmet, cors, mountOidc, then the body parsers) on a random port; sets FRONTEND_URL to it */
-export async function startOidcApp(): Promise<{ server: Server; base: string }> {
+/**
+ * Builds the app as index.ts does (helmet, cors, mountOidc, then the body parsers) on a random port; sets FRONTEND_URL
+ * to it. `mountRoutes` adds regular routes after the body parsers, as index.ts does.
+ */
+export async function startOidcApp(mountRoutes?: (app: Express) => void): Promise<{ server: Server; base: string }> {
   const app = express();
   app.use(helmet());
   app.use(appCors);
   mountOidc(app);
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
+  mountRoutes?.(app);
   app.use(errorHandler);
   const server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
