@@ -35,7 +35,7 @@ const newClient = (clientId = 'hub-1') => ({
 describe.skipIf(!binDir)('PgAdapter', () => {
   beforeAll(() => {
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
-    return pg.start('089');
+    return pg.start('090');
   }, 120000);
   afterAll(() => pg.stop());
 

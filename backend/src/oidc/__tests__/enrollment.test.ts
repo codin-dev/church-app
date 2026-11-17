@@ -93,7 +93,7 @@ describe.skipIf(!binDir)('connecting a songs hub', () => {
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
     process.env.SONGS_HUB_ALLOW_LOCAL = '1';
     await hub.start();
-    return pg.start('089');
+    return pg.start('090');
   }, 120000);
   afterAll(async () => {
     delete process.env.SONGS_HUB_ALLOW_LOCAL;

@@ -99,7 +99,7 @@ describe.skipIf(!binDir)('OIDC authorization code flow', () => {
   beforeAll(async () => {
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
     oc = await import('openid-client');
-    await pg.start('089');
+    await pg.start('090');
   }, 120000);
   afterAll(() => pg.stop());
   afterEach(async () => {

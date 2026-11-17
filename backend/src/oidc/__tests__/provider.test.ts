@@ -67,7 +67,7 @@ async function connectHub() {
 describe.skipIf(!binDir)('OIDC provider mounting', () => {
   beforeAll(() => {
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
-    return pg.start('089');
+    return pg.start('090');
   }, 120000);
   afterAll(() => pg.stop());
   afterEach(async () => {

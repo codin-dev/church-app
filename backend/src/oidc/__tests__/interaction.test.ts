@@ -91,7 +91,7 @@ async function idTokenSub(code: string, verifier: string): Promise<string> {
 describe.skipIf(!binDir)('OIDC interaction endpoints', () => {
   beforeAll(() => {
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
-    return pg.start('089');
+    return pg.start('090');
   }, 120000);
   afterAll(() => pg.stop());
   afterEach(async () => {

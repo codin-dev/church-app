@@ -18,7 +18,7 @@ let db: Client;
 describe.skipIf(!binDir)('oidcKeys', () => {
   beforeAll(() => {
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
-    return pg.start('089');
+    return pg.start('090');
   }, 120000);
   afterAll(() => pg.stop());
   beforeEach(async () => {
