@@ -133,6 +133,37 @@ class ApiClient {
     }
   }
 
+  /**
+   * A call that hands back the status and the JSON body instead of throwing (for pages that treat 404 as "feature off").
+   * An expired access token is renewed like in every other call.
+   */
+  async requestWithStatus<B = unknown>(method: 'GET' | 'POST' | 'DELETE', endpoint: string, body?: unknown): Promise<{ status: number; body: B }> {
+    loadingEvents.emitStart();
+    try {
+      const send = () => fetch(`${API_BASE}${endpoint}`, {
+        method,
+        headers: this.getHeaders(),
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const sentToken = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+      let response = await send();
+      if (response.status === 401 && typeof window !== 'undefined') {
+        const result = await renewAfter401(sentToken);
+        if (result.status === 'refreshed') response = await send();
+        else if (result.status === 'unavailable') throw new Error('Sesiunea nu a putut fi reînnoită acum. Încearcă din nou.');
+      }
+      let parsed = {} as B;
+      try {
+        parsed = await response.json();
+      } catch {
+        parsed = {} as B;
+      }
+      return { status: response.status, body: parsed };
+    } finally {
+      loadingEvents.emitStop();
+    }
+  }
+
   async get<T>(endpoint: string): Promise<ApiResponse<T>> {
     loadingEvents.emitStart();
     try {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Bot, FileLock, FileText, KeyRound, Mail, Music, Package, ShieldCheck, Smartphone, Users, Wrench } from 'lucide-react';
+import { Bot, FileLock, Library, FileText, KeyRound, Mail, Music, Package, ShieldCheck, Smartphone, Users, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import SettingsLinkCard from '@/components/settings/SettingsLinkCard';
@@ -11,9 +11,12 @@ import TermsSection, { type TermsValues } from '@/components/settings/TermsSecti
 import VersionInfo from '@/components/settings/VersionInfo';
 import RecoveryKitCard from '@/components/settings/RecoveryKitCard';
 import { refreshChurchIdentity } from '@/hooks/useChurchIdentity';
+import { getSongsHubStatus } from '@/lib/api/songsHub';
+import { interpretStatusReply } from '@/lib/songsHubSettings';
 
 export default function SettingsPage() {
   const { hasPermission, hasRole } = useAuth();
+  const [songsHubAvailable, setSongsHubAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -39,6 +42,15 @@ export default function SettingsPage() {
   useEffect(() => {
     loadSettings();
   }, []);
+
+  // The songs hub entry is for administrators, and only when the server has the feature on (it answers 404 otherwise)
+  const isAdmin = hasRole('admin');
+  useEffect(() => {
+    if (!isAdmin) return;
+    getSongsHubStatus()
+      .then((reply) => setSongsHubAvailable(interpretStatusReply(reply).kind !== 'unavailable'))
+      .catch(() => setSongsHubAvailable(false));
+  }, [isAdmin]);
 
   const loadSettings = async () => {
     setLoading(true);
@@ -272,6 +284,10 @@ export default function SettingsPage() {
           <SettingsLinkCard href="/dashboard/settings/sms" icon={Smartphone} title="Setări SMS" description="Configurați provider-ii SMS (Console, Twilio, SMSO)" />
 
           <SettingsLinkCard href="/dashboard/settings/ai" icon={Bot} title="Configurare AI" description="Provider, model și cheie API pentru asistentul AI" />
+
+          {isAdmin && songsHubAvailable && (
+            <SettingsLinkCard href="/dashboard/settings/songs-hub" icon={Library} title="Bibliotecă de cântări" description="Conectați biserica la o bibliotecă de cântări" />
+          )}
 
           <SettingsLinkCard href="/dashboard/settings/legal-documents" icon={FileLock} title="Documente Legale" description="Gestionați politica de confidențialitate și termenii și condițiile" />
 
