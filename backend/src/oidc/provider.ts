@@ -48,6 +48,13 @@ function configuration(keys: Awaited<ReturnType<typeof loadOidcKeys>>): Configur
     adapter: PgAdapter,
     jwks: keys.jwks as Configuration['jwks'],
     cookies: { keys: keys.cookieKeys },
+    // The only signing key is an EC P-256 key (oidcKeys.ts); the library default for clients is RS256
+    clientDefaults: {
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      token_endpoint_auth_method: 'client_secret_basic',
+      id_token_signed_response_alg: 'ES256',
+    },
     features: {
       devInteractions: { enabled: false },
       revocation: { enabled: true },
