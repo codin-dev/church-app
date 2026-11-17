@@ -39,6 +39,16 @@ The command empties the `public` schema, runs the migrations and then the seed, 
 
 `npm run seed:coverage` lists the tables left empty without a reason.
 
+## Songs library (OpenID Connect provider)
+
+Off by default. To try it locally, set these on the backend:
+
+| Variable | Meaning |
+|---|---|
+| `SONGS_HUB=on` | Shows Setări → "Bibliotecă de cântări" and enables `/api/v1/songs-hub`. The OIDC routes under `/api/v1/oidc` answer 404 until an administrator connects a hub. |
+| `SONGS_HUB_ALLOW_LOCAL=1` | Accepts an enrollment code for a hub on `localhost` or plain `http`. Ignored when `NODE_ENV=production`. |
+| `OIDC_ISSUER` | Overrides the issuer (default `<PUBLIC_URL>/api/v1/oidc`), for when the browser and the hub reach the app on a different address. Development only. |
+
 ## Test accounts
 
 All accounts use the same local password: `Local-Dev-2026!`

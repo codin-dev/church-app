@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { hasValidAccessToken } from './middleware/apiRateLimitSkip';
@@ -60,6 +59,7 @@ import pushRoutes from './routes/push.routes';
 import registryRoutes from './routes/registry.routes';
 import letterTypeRoutes from './routes/letterType.routes';
 import letterRoutes from './routes/letter.routes';
+import songsHubRoutes from './routes/songsHub.routes';
 import { createSetupRouter } from './setup/setup.routes';
 import { loadVapidKeys } from './services/vapidKeys';
 import { loadSavedDomain } from './setup/DomainService';
@@ -67,6 +67,8 @@ import { recoverPendingProxy } from './setup/proxyRecovery';
 import { createRecoveryKitRouter } from './routes/recoveryKit.routes';
 import { warnIfUploadsOverEmptyDatabase } from './setup/uploadsOverEmptyDatabase';
 import { sealStoredSecrets } from './setup/sealStoredSecrets';
+import { appCors, mountOidc } from './oidc/mountOidc';
+import { purgeExpiredOidcPayloads } from './oidc/PgAdapter';
 
 const logger = new Logger('Server');
 const app = express();
@@ -116,7 +118,15 @@ const apiLimiter = rateLimit({
 });
 
 app.use(helmet());
-app.use(cors());
+
+// Coolify without "Keep prefixes" strips the API prefix; put it back before CORS, the OIDC provider and the setup gate
+// see it (it leaves the health routes alone)
+app.use(restorePrefix(config.server.apiPrefix));
+app.use(appCors);
+
+// The OIDC provider reads raw request bodies itself, so it comes before the body parsers (404 until a hub is connected)
+mountOidc(app);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(apiLimiter); // Apply lenient rate limiting globally
@@ -131,9 +141,6 @@ app.use(apiLimiter); // Apply lenient rate limiting globally
 
 // Health check endpoints (no rate limiting, no auth required)
 app.use('/', healthRoutes);
-
-// Coolify without "Keep prefixes" strips the API prefix; put it back before the setup gate sees the request
-app.use(restorePrefix(config.server.apiPrefix));
 
 // Until the first-run setup is complete only the setup routes and sign-in answer; all else is 503
 const setupService = new SetupService();
@@ -189,12 +196,29 @@ app.use(`${config.server.apiPrefix}/projects`, projectRoutes);
 app.use(`${config.server.apiPrefix}/registry`, registryRoutes);
 app.use(`${config.server.apiPrefix}/letter-types`, letterTypeRoutes);
 app.use(`${config.server.apiPrefix}/letters`, letterRoutes);
+app.use(`${config.server.apiPrefix}/songs-hub`, songsHubRoutes);
 app.use(`${config.server.apiPrefix}/member-projects`, memberProjectRoutes);
 app.use(`${config.server.apiPrefix}/public/projects`, publicProjectRoutes);
 app.use(`${config.server.apiPrefix}/public/church`, publicChurchRoutes);
 app.use(`${config.server.apiPrefix}`, documentRoutes);
 
 app.use(errorHandler);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Deletes expired OIDC sessions, codes and tokens a minute after startup, then once a day; never keeps the process
+ * alive or stops it
+ */
+function startOidcPurge(): void {
+  const purge = () => {
+    purgeExpiredOidcPayloads()
+      .then((count) => { if (count > 0) logger.info(`Purged ${count} expired OIDC records`); })
+      .catch((error) => logger.error('Purging expired OIDC records failed', error as Error));
+  };
+  setTimeout(purge, 60_000).unref();
+  setInterval(purge, DAY_MS).unref();
+}
 
 const startServer = async () => {
   try {
@@ -240,6 +264,7 @@ const startServer = async () => {
       logger.info(`Environment: ${config.server.nodeEnv}`);
     });
     startAgendaReminders();
+    startOidcPurge();
   } catch (error) {
     logger.error('Failed to start server', error as Error);
     process.exit(1);

@@ -11,6 +11,7 @@ import { inTransaction } from '../access/transaction';
 import { invalidateAccess } from '../access/accessCache';
 import { AccessAuditRepository } from '../repositories/AccessAuditRepository';
 import { leaderRolePendingFor, roleNoteFor, setPasswordAndGrantPendingRole } from './TemporaryPassword';
+import { revokeOidcForAccount } from '../oidc/PgAdapter';
 import type { ServantActor } from './ServantLeadership';
 
 /** password_reset_tokens.token holds this hash; the link in the email carries the token itself */
@@ -129,6 +130,9 @@ export class AuthService {
        WHERE user_id = $1 AND revoked_at IS NULL`,
       [userId]
     );
+
+    // The hub login of this person ends with the church-app sessions
+    await revokeOidcForAccount(userId);
 
     logger.warn('All refresh tokens revoked for user', { userId, reason });
   }

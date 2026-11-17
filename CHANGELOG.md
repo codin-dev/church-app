@@ -8,6 +8,12 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-17
+
+- With SMSO, "Cere actualizarea datelor" sends its SMS again (it failed with "SMS: nu a putut fi trimis"); the SMS for certificate requests and schedule notifications works again too.
+- The dashboard shows how many account activations wait for approval ("Cereri Activare", a link to the list), and lists them under "Activitate Recentă"; the rows there now open their list.
+- Groundwork for the central songs library: an install can log its people in to it. Hidden and off unless `SONGS_HUB=on` is set; turning it off again stops the songs library logins too, even with a hub connected.
+
 ## [0.2.7] - 2026-11-17
 
 - An account activated online now waits for approval before it can log in: the secretary, the pastor and admins get a notification and approve or reject it on the new "Cereri de activare" page, so an old phone number or email in a member file no longer opens that member's account to someone else.

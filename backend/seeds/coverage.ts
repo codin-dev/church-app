@@ -24,6 +24,8 @@ export const INTENTIONALLY_EMPTY: Record<string, string> = {
   app_keys: 'generated at start',
   schedule_notification_log: 'filled only by sent schedule notifications',
   push_subscriptions: 'abonamente la notificări, create din browser când utilizatorul le permite',
+  oidc_payloads: 'short-lived login state, created only by real logins',
+  oidc_clients: 'filled only when an administrator connects a songs hub',
 };
 
 async function main(): Promise<void> {

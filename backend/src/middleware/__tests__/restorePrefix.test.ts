@@ -6,7 +6,11 @@ import { restorePrefix } from '../restorePrefix';
 const app = express();
 app.get('/health', (_req, res) => { res.json({ route: 'health' }); });
 app.use(restorePrefix('/api/v1', { warn: vi.fn() }));
+// Mounted after restorePrefix, as in index.ts
+app.get(['/ready', '/live'], (req, res) => { res.json({ route: req.path }); });
 app.get('/api/v1/auth/login', (req, res) => { res.json({ route: 'login', url: req.originalUrl, q: req.query.a }); });
+// Mounted like oidc-provider: it derives its mount path from originalUrl minus the url it sees
+app.use('/api/v1/mounted', (req, res) => { res.json({ url: req.url, originalUrl: req.originalUrl }); });
 app.use((req, res) => { res.status(404).json({ route: 'none', url: req.url }); });
 
 let server: ReturnType<typeof app.listen>;
@@ -24,6 +28,11 @@ describe('restorePrefix', () => {
     expect(body).toMatchObject({ route: 'login', q: '1' });
   });
 
+  it('puts the prefix back in originalUrl too', async () => {
+    const body = await (await fetch(`${url}/mounted/x?a=1`)).json();
+    expect(body).toEqual({ url: '/x?a=1', originalUrl: '/api/v1/mounted/x?a=1' });
+  });
+
   it('leaves a prefixed path alone', async () => {
     const body = await (await fetch(`${url}/api/v1/auth/login`)).json();
     expect(body).toMatchObject({ route: 'login', url: '/api/v1/auth/login' });
@@ -31,6 +40,11 @@ describe('restorePrefix', () => {
 
   it('does not touch /health', async () => {
     expect(await (await fetch(`${url}/health`)).json()).toEqual({ route: 'health' });
+  });
+
+  it('does not touch /ready and /live when they come after it', async () => {
+    expect(await (await fetch(`${url}/ready`)).json()).toEqual({ route: '/ready' });
+    expect(await (await fetch(`${url}/live`)).json()).toEqual({ route: '/live' });
   });
 
   it('warns once per process, however many requests are stripped', async () => {
