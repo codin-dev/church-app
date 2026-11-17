@@ -1,10 +1,5 @@
 import type { Server } from 'http';
-import type { AddressInfo } from 'net';
 import { createHash, randomBytes } from 'crypto';
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import jwt from 'jsonwebtoken';
 import type { Client } from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -18,65 +13,23 @@ vi.mock('../../config/database', () => ({
 
 import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
 import { insertUser } from '../../test/pgFixtures';
-import { config } from '../../config/env';
-import { errorHandler } from '../../middleware/errorHandler';
-import { mountOidc } from '../mountOidc';
-import { OidcClientRepository } from '../OidcClientRepository';
+import { Jar, REDIRECT_URI, insertTestHub, postTo, signToken, startOidcApp } from './oidcTestKit';
 import { resetOidcKeysCache } from '../oidcKeys';
 
 const EXPIRED = 'Cererea de conectare a expirat. Deschide din nou biblioteca de cântări.';
-const REDIRECT_URI = 'https://cantari.exemplu.ro/cb';
 
 const pg = new ThrowawayPostgres();
 let server: Server | null = null;
 let db: Client;
 let base = '';
 
-/** A tiny cookie jar that behaves like a browser: drops cleared cookies and sends a cookie only under its path */
-class Jar {
-  readonly cookies = new Map<string, { value: string; path: string }>();
-  take(res: Response) {
-    for (const line of res.headers.getSetCookie()) {
-      const [pair, ...attrs] = line.split(';').map((part) => part.trim());
-      const [name, value] = pair.split('=');
-      const attr = (key: string) => attrs.find((a) => a.toLowerCase().startsWith(`${key}=`))?.slice(key.length + 1);
-      const expires = attr('expires');
-      if (!value || (expires && new Date(expires).getTime() <= Date.now())) this.cookies.delete(name);
-      else this.cookies.set(name, { value, path: attr('path') ?? '/' });
-    }
-  }
-  header(url: string): string {
-    const { pathname } = new URL(url);
-    return [...this.cookies]
-      .filter(([, { path }]) => path === '/' || pathname === path || pathname.startsWith(`${path}/`))
-      .map(([name, { value }]) => `${name}=${value}`).join('; ');
-  }
-}
-
-async function start() {
-  const app = express();
-  app.use(helmet());
-  app.use(cors());
-  mountOidc(app);
-  app.use(express.json());
-  app.use(errorHandler);
-  await new Promise<void>((resolve) => {
-    server = app.listen(0, '127.0.0.1', () => resolve());
-  });
-  base = `http://127.0.0.1:${(server!.address() as AddressInfo).port}`;
-  process.env.FRONTEND_URL = base;
-}
-
 async function fresh() {
   resetOidcKeysCache();
   const f = await pg.freshDb();
   db = f.db;
   holder.pool = f.pool;
-  await new OidcClientRepository().insert({
-    clientId: 'hub-1', clientSecret: 'plain-secret', redirectUris: [REDIRECT_URI], postLogoutRedirectUris: [],
-    hubUrl: 'https://cantari.exemplu.ro', hubName: 'Cântări', createdBy: null,
-  });
-  await start();
+  await insertTestHub();
+  ({ server, base } = await startOidcApp());
 }
 
 /** Starts an authorization request and returns the interaction uid, with its cookies in the jar */
@@ -99,17 +52,13 @@ async function beginLogin(jar: Jar, extra: Record<string, string> = {}): Promise
   return match![1];
 }
 
-/** `cookiesFor` sends the cookies of another path (to test a forged uid with a real interaction cookie) */
 function post(path: string, jar: Jar | null, token?: string, cookiesFor = path) {
-  const headers: Record<string, string> = {};
-  if (jar) headers.Cookie = jar.header(`${base}${cookiesFor}`);
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return fetch(`${base}${path}`, { method: 'POST', headers, redirect: 'manual' });
+  return postTo(base, path, jar, token, cookiesFor);
 }
 
 async function tokenFor(email: string): Promise<{ id: number; token: string }> {
   const id = await insertUser(db, email, null);
-  return { id, token: jwt.sign({ userId: id, email, roles: [], permissions: [] }, config.jwt.secret) };
+  return { id, token: signToken(id, email) };
 }
 
 /** Confirms the interaction as the token's user and follows the resume; returns the code the hub receives */
