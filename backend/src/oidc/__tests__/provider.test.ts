@@ -67,9 +67,13 @@ async function connectHub() {
 describe.skipIf(!binDir)('OIDC provider mounting', () => {
   beforeAll(() => {
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
+    process.env.SONGS_HUB = 'on';
     return pg.start('090');
   }, 120000);
-  afterAll(() => pg.stop());
+  afterAll(() => {
+    delete process.env.SONGS_HUB;
+    return pg.stop();
+  });
   afterEach(async () => {
     setSavedDomain(null);
     if (server) await new Promise((resolve) => server!.close(resolve));
@@ -83,6 +87,22 @@ describe.skipIf(!binDir)('OIDC provider mounting', () => {
     const res = await fetch(`${base}/api/v1/oidc/.well-known/openid-configuration`);
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: 'not_found' });
+  });
+
+  it('answers 404 everywhere while SONGS_HUB is not on, even with a hub connected', async () => {
+    await fresh();
+    await connectHub();
+    const base = await start();
+    delete process.env.SONGS_HUB;
+    try {
+      for (const path of ['/.well-known/openid-configuration', '/jwks', '/auth', '/interaction/abc']) {
+        const res = await fetch(`${base}/api/v1/oidc${path}`, { redirect: 'manual' });
+        expect(res.status).toBe(404);
+        expect(await res.json()).toEqual({ error: 'not_found' });
+      }
+    } finally {
+      process.env.SONGS_HUB = 'on';
+    }
   });
 
   it('serves discovery with the issuer from the public URL once a client exists', async () => {

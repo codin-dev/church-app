@@ -91,9 +91,13 @@ async function idTokenSub(code: string, verifier: string): Promise<string> {
 describe.skipIf(!binDir)('OIDC interaction endpoints', () => {
   beforeAll(() => {
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
+    process.env.SONGS_HUB = 'on';
     return pg.start('090');
   }, 120000);
-  afterAll(() => pg.stop());
+  afterAll(() => {
+    delete process.env.SONGS_HUB;
+    return pg.stop();
+  });
   afterEach(async () => {
     delete process.env.FRONTEND_URL;
     if (server) await new Promise((resolve) => server!.close(resolve));

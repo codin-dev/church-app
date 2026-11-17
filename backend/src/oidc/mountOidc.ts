@@ -32,8 +32,15 @@ function oidcLimiter(): RequestHandler {
   return (req, res, next) => limits[oidcLimitFor(req.path)](req, res, next);
 }
 
-/** Every OIDC route answers 404 until an administrator connects a hub; read per request so it applies at once. */
+/**
+ * Every OIDC route answers 404 unless SONGS_HUB=on and an administrator connected a hub; both are read per request,
+ * so turning SONGS_HUB off (or disconnecting) stops the provider at once, existing tokens included.
+ */
 const requireActiveClient: RequestHandler = (_req, res, next) => {
+  if (process.env.SONGS_HUB !== 'on') {
+    res.status(404).json({ error: 'not_found' });
+    return;
+  }
   clients.hasActive().then((active) => {
     if (active) next();
     else res.status(404).json({ error: 'not_found' });

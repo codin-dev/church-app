@@ -559,7 +559,7 @@ GET /reports/growth?startDate=2024-01-01&endDate=2024-12-31
 
 ## Songs Hub Connection
 
-Administrator-only endpoints behind the feature flag. They answer `404` unless the backend runs with `SONGS_HUB=on`.
+Administrator-only endpoints behind the feature flag. They answer `404` unless the backend runs with `SONGS_HUB=on` (disconnecting included).
 
 ### GET /songs-hub
 Connection status.
@@ -599,7 +599,7 @@ Disconnects the hub and ends every session and token it holds. Returns the statu
 
 ## OpenID Connect Provider
 
-Under `/oidc` the backend is a standard OpenID Connect provider (authorization code flow with PKCE) for the connected songs hub. The issuer is `<PUBLIC_URL>/api/v1/oidc`. The routes are mounted without the authentication middleware and answer `404` (`{"error":"not_found"}`) while no hub is connected. Only the client created by `POST /songs-hub/connect` is accepted.
+Under `/oidc` the backend is a standard OpenID Connect provider (authorization code flow with PKCE) for the connected songs hub. The issuer is `<PUBLIC_URL>/api/v1/oidc`. The routes are mounted without the authentication middleware and answer `404` (`{"error":"not_found"}`) unless the backend runs with `SONGS_HUB=on` and a hub is connected; with `SONGS_HUB` off they answer `404` even when a hub is connected. Only the client created by `POST /songs-hub/connect` is accepted.
 
 | Endpoint | Purpose |
 |---|---|
