@@ -13,16 +13,17 @@ export const SONGS_PERMISSIONS: readonly string[] = [
   ...(songsZone.levels.full ?? []),
 ];
 
-export interface OidcClaims {
+// Type aliases, not interfaces: oidc-provider's Account and AccountClaims need the implicit index signature
+export type OidcClaims = {
   sub: string;
   name: string;
   songs: string[];
-}
+};
 
-export interface OidcAccount {
+export type OidcAccount = {
   accountId: string;
   claims(): Promise<OidcClaims>;
-}
+};
 
 export interface AccountDeps {
   getAccessState(userId: number): Promise<{ isActive: boolean; sessionsRevokedAt: Date | null } | null>;

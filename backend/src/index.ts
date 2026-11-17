@@ -67,6 +67,8 @@ import { recoverPendingProxy } from './setup/proxyRecovery';
 import { createRecoveryKitRouter } from './routes/recoveryKit.routes';
 import { warnIfUploadsOverEmptyDatabase } from './setup/uploadsOverEmptyDatabase';
 import { sealStoredSecrets } from './setup/sealStoredSecrets';
+import { mountOidc } from './oidc/mountOidc';
+import { purgeExpiredOidcPayloads } from './oidc/PgAdapter';
 
 const logger = new Logger('Server');
 const app = express();
@@ -117,6 +119,16 @@ const apiLimiter = rateLimit({
 
 app.use(helmet());
 app.use(cors());
+
+// Health check endpoints (no rate limiting, no auth required)
+app.use('/', healthRoutes);
+
+// Coolify without "Keep prefixes" strips the API prefix; put it back before the OIDC provider and the setup gate see it
+app.use(restorePrefix(config.server.apiPrefix));
+
+// The OIDC provider reads raw request bodies itself, so it comes before the body parsers (404 until a hub is connected)
+mountOidc(app);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(apiLimiter); // Apply lenient rate limiting globally
@@ -128,12 +140,6 @@ app.use(apiLimiter); // Apply lenient rate limiting globally
 //
 // Uncomment the line below ONLY if you need to serve non-confidential static files
 // app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
-
-// Health check endpoints (no rate limiting, no auth required)
-app.use('/', healthRoutes);
-
-// Coolify without "Keep prefixes" strips the API prefix; put it back before the setup gate sees the request
-app.use(restorePrefix(config.server.apiPrefix));
 
 // Until the first-run setup is complete only the setup routes and sign-in answer; all else is 503
 const setupService = new SetupService();
@@ -196,6 +202,18 @@ app.use(`${config.server.apiPrefix}`, documentRoutes);
 
 app.use(errorHandler);
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Deletes expired OIDC sessions, codes and tokens once a day; never keeps the process alive or stops it */
+function startOidcPurge(): void {
+  const timer = setInterval(() => {
+    purgeExpiredOidcPayloads()
+      .then((count) => { if (count > 0) logger.info(`Purged ${count} expired OIDC records`); })
+      .catch((error) => logger.error('Purging expired OIDC records failed', error as Error));
+  }, DAY_MS);
+  timer.unref();
+}
+
 const startServer = async () => {
   try {
     if (config.server.nodeEnv === 'production') {
@@ -240,6 +258,7 @@ const startServer = async () => {
       logger.info(`Environment: ${config.server.nodeEnv}`);
     });
     startAgendaReminders();
+    startOidcPurge();
   } catch (error) {
     logger.error('Failed to start server', error as Error);
     process.exit(1);
