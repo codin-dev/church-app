@@ -612,7 +612,7 @@ Under `/oidc` the backend is a standard OpenID Connect provider (authorization c
 
 Scopes: `openid`, `profile`, `songs`, `offline_access` (refresh tokens need `prompt=consent`). Every authorization goes through the confirm step below. There is no logout endpoint: the hub logs out locally and may revoke its refresh token. When the provider cannot go on (for example an expired login), the browser gets a short Romanian HTML page titled `Conectarea nu a reușit`, without error details.
 
-**Rate limits** (per IP, one-minute window, `429` when exceeded): 30 requests per minute for the browser endpoints (`auth`, interaction), 600 per minute for the hub's server endpoints (discovery, `token`, `token/revocation`, `jwks`, `me`).
+**Rate limits** (per IP, one-minute window, `429` when exceeded): 60 requests per minute for the browser endpoints (`auth`, interaction; a congregation on one church Wi-Fi shares an address), 600 per minute for the hub's server endpoints (discovery, `token`, `token/revocation`, `jwks`, `me`).
 
 ### GET /oidc/interaction/:uid
 The provider sends the browser here after `/oidc/auth`. Redirects (303) to the frontend page `/oidc/continue/:uid`.

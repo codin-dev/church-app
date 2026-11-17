@@ -179,12 +179,12 @@ describe.skipIf(!binDir)('OIDC provider mounting', () => {
     expect(html).not.toContain('invalid_client');
   });
 
-  it('does not cut off the token endpoint at 31 requests a minute', async () => {
+  it('does not cut off the token endpoint at 61 requests a minute', async () => {
     await fresh();
     await connectHub();
     const base = await start();
     const statuses: number[] = [];
-    for (let i = 0; i < 31; i++) {
+    for (let i = 0; i < 61; i++) {
       const res = await fetch(`${base}/api/v1/oidc/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -195,16 +195,16 @@ describe.skipIf(!binDir)('OIDC provider mounting', () => {
     expect(statuses).not.toContain(429);
   });
 
-  it('cuts off the authorization endpoint after 30 requests a minute', async () => {
+  it('cuts off the authorization endpoint after 60 requests a minute', async () => {
     await fresh();
     await connectHub();
     const base = await start();
     const statuses: number[] = [];
-    for (let i = 0; i < 31; i++) {
+    for (let i = 0; i < 61; i++) {
       statuses.push((await fetch(`${base}/api/v1/oidc/auth?client_id=hub-1`, { redirect: 'manual' })).status);
     }
-    expect(statuses.slice(0, 30)).not.toContain(429);
-    expect(statuses[30]).toBe(429);
+    expect(statuses.slice(0, 60)).not.toContain(429);
+    expect(statuses[60]).toBe(429);
   });
 });
 

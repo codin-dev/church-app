@@ -14,6 +14,7 @@ import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
 import { insertMember, insertUser } from '../../test/pgFixtures';
 import { CLIENT_ID, CLIENT_SECRET, Jar, REDIRECT_URI, insertTestHub, postTo, signToken, startOidcApp } from './oidcTestKit';
 import { resetOidcKeysCache } from '../oidcKeys';
+import { findOidcAccount } from '../accounts';
 import { AuthService } from '../../services/AuthService';
 
 type OpenId = typeof import('openid-client');
@@ -145,6 +146,16 @@ describe.skipIf(!binDir)('OIDC authorization code flow', () => {
     const { config, tokens } = await hubLogin(user.token, true);
     await db.query('UPDATE users SET is_active = false WHERE id = $1', [user.id]);
     await expect(oc.refreshTokenGrant(config, tokens.refresh_token!)).rejects.toMatchObject({ error: 'invalid_grant' });
+  });
+
+  it('refuses an account activated online that still waits for approval', async () => {
+    await fresh();
+    const user = await songsUser();
+    expect(await findOidcAccount(String(user.id))).toBeDefined();
+    // What AccountClaimService writes for an online activation, before the secretary approves it
+    await db.query(`UPDATE users SET is_active = false, approval_status = 'pending' WHERE id = $1`, [user.id]);
+    expect(await findOidcAccount(String(user.id))).toBeUndefined();
+    expect(await findOidcAccount(String(user.id), Math.floor(Date.now() / 1000))).toBeUndefined();
   });
 
   it('refuses a refresh after revokeAllUserTokens', async () => {

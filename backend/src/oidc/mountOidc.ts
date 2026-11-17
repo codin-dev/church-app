@@ -26,9 +26,13 @@ function limiter(max: number): RequestHandler {
   });
 }
 
+/** Browser requests per minute and IP: a whole congregation on the church Wi-Fi shares one address */
+export const BROWSER_LIMIT = 60;
+const SERVER_LIMIT = 600;
+
 /** Fresh counters per app, so each mounted app (and each test) counts on its own */
 function oidcLimiter(): RequestHandler {
-  const limits = { browser: limiter(30), server: limiter(600) };
+  const limits = { browser: limiter(BROWSER_LIMIT), server: limiter(SERVER_LIMIT) };
   return (req, res, next) => limits[oidcLimitFor(req.path)](req, res, next);
 }
 
@@ -69,7 +73,7 @@ export const appCors: RequestHandler = (req, res, next) => {
 };
 
 /**
- * Mounts the provider under /api/v1/oidc. It must come before express.json() and express.urlencoded():
+ * Mounts the provider under <API prefix>/oidc. It must come before express.json() and express.urlencoded():
  * oidc-provider reads the raw request bodies itself.
  */
 export function mountOidc(app: Express): void {

@@ -1,5 +1,6 @@
 import type Provider from 'oidc-provider';
 import type { Configuration, KoaContextWithOIDC, interactionPolicy as InteractionPolicy } from 'oidc-provider';
+import { config } from '../config/env';
 import { publicUrlConfig } from '../config/publicUrl';
 import { Logger } from '../utils/logger';
 import { findOidcAccount } from './accounts';
@@ -8,7 +9,8 @@ import { loadProviderModule } from './loadProvider';
 import { loadOidcKeys } from './oidcKeys';
 import { PgAdapter } from './PgAdapter';
 
-export const OIDC_MOUNT_PATH = '/api/v1/oidc';
+/** Under the API prefix, like every other route (restorePrefix puts it back when the proxy strips it) */
+export const OIDC_MOUNT_PATH = `${config.server.apiPrefix}/oidc`;
 export const OIDC_INTERACTION_PATH = `${OIDC_MOUNT_PATH}/interaction`;
 
 const logger = new Logger('OidcProvider');

@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 import { api } from '@/lib/api';
+import { API_BASE } from '@/lib/apiBase';
 import { readStoredAccessToken } from '@/lib/authSession';
-import { abortOidc, continueOidc } from '@/lib/oidcContinue';
+import { CONNECT_FAILED, abortOidc, apiOriginFor, continueOidc } from '@/lib/oidcContinue';
 
 const post = (path: string) => api.postWithStatus(path);
+const apiOrigin = () => apiOriginFor(API_BASE, window.location.origin);
 
 /** The hub sent the person here to sign in: the church-app session confirms the login and the browser goes back to the hub */
 export default function OidcContinuePage() {
@@ -21,7 +23,7 @@ export default function OidcContinuePage() {
     // Once per visit: a confirmed interaction cannot be confirmed again
     if (started.current || !uid) return;
     started.current = true;
-    continueOidc(uid, { hasToken: () => !!readStoredAccessToken(), post }).then((result) => {
+    continueOidc(uid, { hasToken: () => !!readStoredAccessToken(), post, apiOrigin: apiOrigin() }).then((result) => {
       if (result.kind === 'redirect') window.location.assign(result.url);
       else if (result.kind === 'login') router.replace(result.url);
       else setMessage(result.message);
@@ -30,9 +32,10 @@ export default function OidcContinuePage() {
 
   const cancel = async () => {
     setCancelling(true);
-    const url = await abortOidc(uid, post);
+    const url = await abortOidc(uid, post, apiOrigin());
     if (url) window.location.assign(url);
-    else router.replace('/dashboard');
+    else setMessage(CONNECT_FAILED);
+    setCancelling(false);
   };
 
   return (

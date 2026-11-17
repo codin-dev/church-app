@@ -8,6 +8,31 @@ export interface OidcPostReply {
 export interface ContinueDeps {
   hasToken(): boolean;
   post(path: string): Promise<OidcPostReply>;
+  /** Origin of the backend API (the provider lives under it); redirects anywhere else are refused */
+  apiOrigin: string;
+}
+
+/** The origin the API answers on: API_BASE is either absolute or a path on the page's own origin */
+export function apiOriginFor(apiBase: string, pageOrigin: string): string {
+  try {
+    return new URL(apiBase, pageOrigin).origin;
+  } catch {
+    return pageOrigin;
+  }
+}
+
+/**
+ * The provider always sends the browser back to itself (its resume step), so only an http(s) URL on the API origin
+ * is followed; anything else (another site, javascript:, a malformed value) is refused.
+ */
+export function isProviderUrl(url: string, apiOrigin: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin === apiOrigin;
 }
 
 export type ContinueResult =
@@ -35,16 +60,20 @@ export async function continueOidc(uid: string, deps: ContinueDeps): Promise<Con
     return { kind: 'error', message: CONNECT_FAILED };
   }
   if (reply.status === 401) return { kind: 'login', url: loginUrl(uid) };
-  if (reply.status === 200 && reply.body.redirectTo) return { kind: 'redirect', url: reply.body.redirectTo };
+  if (reply.status === 200 && reply.body.redirectTo) {
+    if (isProviderUrl(reply.body.redirectTo, deps.apiOrigin)) return { kind: 'redirect', url: reply.body.redirectTo };
+    return { kind: 'error', message: CONNECT_FAILED };
+  }
   if (reply.status === 410 && reply.body.error) return { kind: 'error', message: reply.body.error };
   return { kind: 'error', message: CONNECT_FAILED };
 }
 
-/** Tells the provider the person gave up; returns where to send the browser, or null when that failed */
-export async function abortOidc(uid: string, post: ContinueDeps['post']): Promise<string | null> {
+/** Tells the provider the person gave up; returns where to send the browser, or null when that failed or was refused */
+export async function abortOidc(uid: string, post: ContinueDeps['post'], apiOrigin: string): Promise<string | null> {
   try {
     const reply = await post(abortPath(uid));
-    return reply.status === 200 && reply.body.redirectTo ? reply.body.redirectTo : null;
+    const url = reply.status === 200 ? reply.body.redirectTo : undefined;
+    return url && isProviderUrl(url, apiOrigin) ? url : null;
   } catch {
     return null;
   }
