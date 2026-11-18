@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Bot, FileLock, Library, FileText, KeyRound, Mail, Music, Package, ShieldCheck, Smartphone, Users, Wrench } from 'lucide-react';
+import { Bot, FileLock, Library, FileText, KeyRound, Mail, Package, ShieldCheck, Smartphone, Users, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import SettingsLinkCard from '@/components/settings/SettingsLinkCard';
@@ -36,7 +36,6 @@ export default function SettingsPage() {
     membership_commitments: '',
     new_record_days_members: '30',
     new_record_days_inventory: '14',
-    new_record_days_songs: '7',
   });
 
   useEffect(() => {
@@ -73,7 +72,6 @@ export default function SettingsPage() {
           membership_commitments: response.data.membership_commitments || '',
           new_record_days_members: response.data.new_record_days_members || '30',
           new_record_days_inventory: response.data.new_record_days_inventory || '14',
-          new_record_days_songs: response.data.new_record_days_songs || '7',
         });
       }
     } catch (error) {
@@ -230,24 +228,6 @@ export default function SettingsPage() {
                     />
                     <p className="mt-1 text-xs text-slate-500">
                       Obiectele adăugate în ultimele {formData.new_record_days_inventory} zile vor fi evidențiate
-                    </p>
-                  </div>
-
-                  <div>
-                    <label htmlFor="settings-new-record-days-songs" className="block text-sm font-semibold text-slate-800 mb-2">
-                      <Music className="inline h-4 w-4 -mt-0.5 mr-1.5" aria-hidden="true" />Cântări Noi (zile)
-                    </label>
-                    <input id="settings-new-record-days-songs"
-                      type="number"
-                      name="new_record_days_songs"
-                      value={formData.new_record_days_songs}
-                      onChange={handleChange}
-                      min="1"
-                      max="90"
-                      className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:border-focus focus:ring-focus/20 focus:outline-none"
-                    />
-                    <p className="mt-1 text-xs text-slate-500">
-                      Cântările adăugate în ultimele {formData.new_record_days_songs} zile vor fi evidențiate
                     </p>
                   </div>
                 </div>

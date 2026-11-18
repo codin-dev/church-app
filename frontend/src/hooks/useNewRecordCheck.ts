@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 
-export type RecordType = 'members' | 'inventory' | 'songs';
+export type RecordType = 'members' | 'inventory';
 
 /**
  * Hook for checking if a record is "new" based on its created_at timestamp
@@ -10,7 +10,6 @@ export type RecordType = 'members' | 'inventory' | 'songs';
  * Different record types have different "new" periods:
  * - Members: 30 days (default)
  * - Inventory: 14 days (default)
- * - Songs: 7 days (default)
  */
 export function useNewRecordCheck(type: RecordType) {
   const [newRecordDays, setNewRecordDays] = useState<number | null>(null);
@@ -24,7 +23,6 @@ export function useNewRecordCheck(type: RecordType) {
           const defaults: Record<RecordType, number> = {
             members: 30,
             inventory: 14,
-            songs: 7,
           };
 
           const settingKey = `new_record_days_${type}`;
@@ -44,7 +42,6 @@ export function useNewRecordCheck(type: RecordType) {
         const defaults: Record<RecordType, number> = {
           members: 30,
           inventory: 14,
-          songs: 7,
         };
         setNewRecordDays(defaults[type]);
       } finally {

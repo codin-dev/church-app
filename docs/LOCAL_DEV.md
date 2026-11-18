@@ -39,13 +39,12 @@ The command empties the `public` schema, runs the migrations and then the seed, 
 
 `npm run seed:coverage` lists the tables left empty without a reason.
 
-## Songs library (OpenID Connect provider)
+## Songs library (songs hub)
 
-Off by default. To try it locally, set these on the backend:
+Songs live in a separate application, the songs hub. The app only links to it: the "Cântări" menu item opens the hub in the same tab once an administrator has connected the church (Setări → "Bibliotecă de cântări"), and `GET /api/v1/songs-hub/link` tells the menu where to point. There is no flag to switch it on: the OpenID Connect routes under `/api/v1/oidc` answer 404 until a hub is connected. To try it locally, set these on the backend:
 
 | Variable | Meaning |
 |---|---|
-| `SONGS_HUB=on` | Shows Setări → "Bibliotecă de cântări" and enables `/api/v1/songs-hub`. The OIDC routes under `/api/v1/oidc` answer 404 until an administrator connects a hub. |
 | `SONGS_HUB_ALLOW_LOCAL=1` | Accepts an enrollment code for a hub on `localhost` or plain `http`. Ignored when `NODE_ENV=production`. |
 | `OIDC_ISSUER` | Overrides the issuer (default `<PUBLIC_URL>/api/v1/oidc`), for when the browser and the hub reach the app on a different address. Development only. |
 
@@ -75,7 +74,6 @@ All the data is fictitious and identical on every run (calendar dates move with 
 |---|---|
 | Members and families | ~150 members (10 former), ≈ 45 families with relationships |
 | Church life | ministry roles and ministers, 3 committees with history, 25 events (past and future), 6 minutes with participants and topics |
-| Songs | 8 categories, 59 songs with fictitious titles (one deleted), 7 service lists (one active) |
 | Schedules | 2 ministry schedules (one published, over 8 weeks around today, and one draft), unavailabilities, 3 singing groups with members and an 8-week schedule, substitutions and extra voices |
 | Requests | 7 membership, 6 baptism, 8 certificate, in the pending, approved and rejected states (no issued certificates: they need PDFs on disk) |
 | Inventory | 32 items with a status history and a change log |

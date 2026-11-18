@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Songs now live in the songs hub: the old songs pages, playlists and songs AI chat are removed, and "Cântări" opens the hub (move the songs first; see the songs hub docs).
+
 ## [0.3.0] - 2026-11-17
 
 - With SMSO, "Cere actualizarea datelor" sends its SMS again (it failed with "SMS: nu a putut fi trimis"); the SMS for certificate requests and schedule notifications works again too.
