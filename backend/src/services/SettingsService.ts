@@ -192,11 +192,10 @@ export class SettingsService {
     return settings[key] || null;
   }
 
-  async getNewRecordDays(type: 'members' | 'inventory' | 'songs'): Promise<number> {
+  async getNewRecordDays(type: 'members' | 'inventory'): Promise<number> {
     const defaults: Record<string, number> = {
       members: 30,
       inventory: 14,
-      songs: 7,
     };
 
     return this.newRecordDaysCache.getOrSet(type, async () => {

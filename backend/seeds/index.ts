@@ -8,7 +8,6 @@ import { committeesModule } from './modules/committees';
 import { eventsModule } from './modules/events';
 import { agendaModule } from './modules/agenda';
 import { meetingsModule } from './modules/meetings';
-import { songsModule } from './modules/songs';
 import { schedulesModule } from './modules/schedules';
 import { singingGroupsModule } from './modules/singingGroups';
 import { requestsModule } from './modules/requests';
@@ -33,7 +32,6 @@ export const modules: SeedModule[] = [
   eventsModule,
   agendaModule,
   meetingsModule,
-  songsModule,
   schedulesModule,
   singingGroupsModule,
   requestsModule,

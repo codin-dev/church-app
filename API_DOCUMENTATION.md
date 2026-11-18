@@ -158,18 +158,16 @@ Get all members of a specific family.
 
 ### GET /members/:id/history
 ### GET /families/:id/history
-### GET /songs/:id/history
 ### GET /access/roles/:id/history
 ### GET /access/users/:id/history
 Change history, newest first. Admin only. A member's history includes their family links;
 a family's history includes its own fields and every link in it.
 
-Every write to `members`, `families`, `family_relationships`, `songs` and `song_categories` is
+Every write to `members`, `families` and `family_relationships` is
 recorded by database triggers (`audit_log`, migrations 057 and 059), whichever code path made it, with each field's value
 before and after. Code that writes to these tables must run inside `withAuditActor` (or call
 `setAuditActor` on its transaction) so the entry names who acted. Rows written by one
-transaction are returned as one entry. A song's lyrics (`chordpro_source`) are compared line by
-line: each changed block is one change, labelled with its line numbers.
+transaction are returned as one entry. (Songs moved to the songs hub; migration 090 removed their history.)
 
 **Query:** `before` (optional) — the previous page's `nextBefore`, to load older entries. Pages hold
 10 entries. A role's history comes from `access_audit_log`: renames, permissions granted or taken
@@ -559,7 +557,19 @@ GET /reports/growth?startDate=2024-01-01&endDate=2024-12-31
 
 ## Songs Hub Connection
 
-Administrator-only endpoints behind the feature flag. They answer `404` unless the backend runs with `SONGS_HUB=on` (disconnecting included).
+Administrator-only endpoints (except `GET /songs-hub/link`). Songs live in the songs hub; church-app keeps only this
+connection and the OpenID Connect provider below.
+
+### GET /songs-hub/link
+Where the "Cântări" menu leads. Needs `view_songs`; answers `404` when the `songs` module is off. Never returns the
+client secret.
+
+**Response (200), connected:** the hub's login page for this church, in the same tab.
+```json
+{ "success": true, "data": { "connected": true, "url": "https://hub.exemplu.ro/login?client=hub_AbCdEf0123456789" } }
+```
+**Not connected:** `"data": { "connected": false, "canConnect": true }`; `canConnect` is true only for an
+administrator (whoever may call the routes below), who is sent to the hub settings page.
 
 ### GET /songs-hub
 Connection status.
@@ -599,7 +609,7 @@ Disconnects the hub and ends every session and token it holds. Returns the statu
 
 ## OpenID Connect Provider
 
-Under `/oidc` the backend is a standard OpenID Connect provider (authorization code flow with PKCE) for the connected songs hub. The issuer is `<PUBLIC_URL>/api/v1/oidc`. The routes are mounted without the authentication middleware and answer `404` (`{"error":"not_found"}`) unless the backend runs with `SONGS_HUB=on` and a hub is connected; with `SONGS_HUB` off they answer `404` even when a hub is connected. Only the client created by `POST /songs-hub/connect` is accepted.
+Under `/oidc` the backend is a standard OpenID Connect provider (authorization code flow with PKCE) for the connected songs hub. The issuer is `<PUBLIC_URL>/api/v1/oidc`. The routes are mounted without the authentication middleware and answer `404` (`{"error":"not_found"}`) until an administrator connects a hub, and again once it is disconnected. Only the client created by `POST /songs-hub/connect` is accepted.
 
 | Endpoint | Purpose |
 |---|---|

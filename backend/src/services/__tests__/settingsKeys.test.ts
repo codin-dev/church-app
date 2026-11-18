@@ -30,6 +30,10 @@ describe('SettingsService.updateSettings validation', () => {
     expect(clientQuery).not.toHaveBeenCalled();
   });
 
+  it('rejects the songs "new" window, which left with the songs module', async () => {
+    await expect(new SettingsService().updateSettings({ new_record_days_songs: '7' }, 1)).rejects.toMatchObject({ statusCode: 400 });
+  });
+
   it('rejects the whole update when one key is unknown', async () => {
     await expect(new SettingsService().updateSettings({ church_name: 'A', nope: 'x' }, 1)).rejects.toMatchObject({ statusCode: 400 });
     expect(writes()).toHaveLength(0);
@@ -50,7 +54,7 @@ describe('SettingsService.updateSettings validation', () => {
   it('accepts every key the settings pages send', async () => {
     const keys = [
       'church_name', 'church_short_name', 'church_address', 'church_email', 'church_phone',
-      'new_record_days_members', 'new_record_days_inventory', 'new_record_days_songs',
+      'new_record_days_members', 'new_record_days_inventory',
       'ai_provider', 'ai_model', 'ai_api_key', 'max_document_size',
       'webauthn_enabled', 'webauthn_platform_authenticators', 'webauthn_hybrid_authenticators',
       'webauthn_conditional_ui', 'webauthn_first_login_prompt', 'webauthn_require_user_verification',

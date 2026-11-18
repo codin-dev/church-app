@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AuditRow, describeLink, formatValue, NameLookup, referencedIds, takeEntries, textChanges, toHistoryEntries, trimToWholeTransactions,
+  AuditRow, describeLink, formatValue, NameLookup, referencedIds, takeEntries, toHistoryEntries, trimToWholeTransactions,
 } from '../history';
 
 const names: NameLookup = {
@@ -132,7 +132,7 @@ describe('history entries', () => {
     expect(referencedIds([
       row({ entity_type: 'family', entity_id: 7, changes: { head_of_household_id: { from: 1, to: 3 } } }),
       row({ entity_type: 'family', entity_id: 8, action: 'link_changed', changes: { link: { from: link('child', 1, 2), to: { ...link('child', 1, 2), family_id: 8 } } } }),
-    ])).toEqual({ memberIds: [1, 3, 2], familyIds: [7, 8], categoryIds: [] });
+    ])).toEqual({ memberIds: [1, 3, 2], familyIds: [7, 8] });
   });
 });
 
@@ -174,52 +174,6 @@ describe('history pages', () => {
     const rows = [row({ id: 3 }), row({ id: 2 }), row({ id: 1 })];
 
     expect(trimToWholeTransactions(rows, 2)).toEqual({ rows: rows.slice(0, 2), hasMore: true, nextBefore: 2 });
-  });
-});
-
-describe('song history', () => {
-  const song = '{title: Har}\n[G]Ce har minunat\n[C]M-a mântuit\n[D]Pe mine';
-
-  it('shows only the lines that changed, each block with where it sits', () => {
-    const edited = '{title: Har}\n[G]Ce har minunat\n[C]Pe mine m-a salvat\n[D]Pe mine\n[G]Amin';
-
-    expect(textChanges('k', 'Versuri și acorduri', song, edited).map(c => [c.label, c.from, c.to])).toEqual([
-      ['Versuri și acorduri, rândul 3', '[C]M-a mântuit', '[C]Pe mine m-a salvat'],
-      ['Versuri și acorduri, rândul 5', null, '[G]Amin'],
-    ]);
-  });
-
-  it('places lines that were only removed in the old text', () => {
-    const shorter = '{title: Har}\n[G]Ce har minunat';
-
-    expect(textChanges('k', 'Versuri și acorduri', song, shorter).map(c => [c.label, c.from, c.to])).toEqual([
-      ['Versuri și acorduri, rândurile 3–4, șterse', '[C]M-a mântuit\n[D]Pe mine', null],
-    ]);
-  });
-
-  it('treats an empty text as no text', () => {
-    expect(textChanges('k', 'Versuri și acorduri', '', 'a\nb')).toEqual([
-      { field: 'k', label: 'Versuri și acorduri', from: null, to: '2 rânduri' },
-    ]);
-  });
-
-  it('sums up a text that was only added or removed', () => {
-    expect(textChanges('k', 'Versuri și acorduri', null, song)).toEqual([
-      { field: 'k', label: 'Versuri și acorduri', from: null, to: '4 rânduri' },
-    ]);
-  });
-
-  it('words song changes, names the category and marks the assistant', () => {
-    const [entry] = toHistoryEntries([row({
-      entity_type: 'song', entity_id: 5, source: 'ai_assistant',
-      changes: { category_id: { from: 1, to: 2 }, original_key: { from: 'G', to: 'A' } },
-    })], 'song', { ...names, songCategories: new Map([[1, 'Laudă'], [2, 'Închinare']]) });
-
-    expect(entry.text).toBe('Secretar a modificat cântarea prin asistentul AI');
-    expect(entry.changes.map(c => [c.label, c.from, c.to])).toEqual([
-      ['Tonalitate', 'G', 'A'],
-      ['Categorie', 'Laudă', 'Închinare'],
-    ]);
   });
 });
 
