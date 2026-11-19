@@ -11,12 +11,9 @@ import TermsSection, { type TermsValues } from '@/components/settings/TermsSecti
 import VersionInfo from '@/components/settings/VersionInfo';
 import RecoveryKitCard from '@/components/settings/RecoveryKitCard';
 import { refreshChurchIdentity } from '@/hooks/useChurchIdentity';
-import { getSongsHubStatus } from '@/lib/api/songsHub';
-import { interpretStatusReply } from '@/lib/songsHubSettings';
 
 export default function SettingsPage() {
   const { hasPermission, hasRole } = useAuth();
-  const [songsHubAvailable, setSongsHubAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -42,14 +39,8 @@ export default function SettingsPage() {
     loadSettings();
   }, []);
 
-  // The songs hub entry is for administrators, and only when the server has the feature on (it answers 404 otherwise)
+  // The songs hub entry is for administrators
   const isAdmin = hasRole('admin');
-  useEffect(() => {
-    if (!isAdmin) return;
-    getSongsHubStatus()
-      .then((reply) => setSongsHubAvailable(interpretStatusReply(reply).kind !== 'unavailable'))
-      .catch(() => setSongsHubAvailable(false));
-  }, [isAdmin]);
 
   const loadSettings = async () => {
     setLoading(true);
@@ -265,7 +256,7 @@ export default function SettingsPage() {
 
           <SettingsLinkCard href="/dashboard/settings/ai" icon={Bot} title="Configurare AI" description="Provider, model și cheie API pentru asistentul AI" />
 
-          {isAdmin && songsHubAvailable && (
+          {isAdmin && (
             <SettingsLinkCard href="/dashboard/settings/songs-hub" icon={Library} title="Bibliotecă de cântări" description="Conectați biserica la o bibliotecă de cântări" />
           )}
 

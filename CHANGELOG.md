@@ -8,7 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
-- Songs now live in the songs hub: the old songs pages, playlists and songs AI chat are removed, and "Cântări" opens the hub (move the songs first; see the songs hub docs).
+- Songs now live in the songs hub and "Cântări" opens it. This update permanently deletes the old songs, song categories and service playlists (migration 090): before updating, back up the database, update the songs hub, connect it and move your songs into it, then check them there.
 
 ## [0.3.0] - 2026-11-17
 

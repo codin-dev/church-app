@@ -44,7 +44,7 @@ test('shows the server error under the field', () => {
   assert.deepEqual(done, { ok: true, status: { connected: true, hubName: 'X' } });
 });
 
-test('hides the feature when the server answers 404', () => {
-  assert.deepEqual(interpretStatusReply({ status: 404, body: {} }), { kind: 'unavailable' });
+test('shows an error when the server answers 404 or 500', () => {
+  assert.equal(interpretStatusReply({ status: 404, body: {} }).kind, 'error');
   assert.equal(interpretStatusReply({ status: 500, body: {} }).kind, 'error');
 });
