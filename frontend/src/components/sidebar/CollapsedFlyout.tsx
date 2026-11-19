@@ -76,13 +76,22 @@ export default function CollapsedFlyout({
         </div>
         {category.items.map((item) => {
           const ItemIcon = item.icon;
+          const itemClassName = `flex items-center gap-3 px-4 py-2 text-sm hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${!item.external && pathname === item.href ? 'text-white font-semibold' : 'text-brand-100'}`;
+          if (item.external) {
+            return (
+              <a key={item.label} href={item.href} role="menuitem" className={itemClassName}>
+                <ItemIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {item.label}
+              </a>
+            );
+          }
           return (
             <Link
               key={item.href}
               href={item.href}
               role="menuitem"
               onClick={onNavigate}
-              className={`flex items-center gap-3 px-4 py-2 text-sm hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${pathname === item.href ? 'text-white font-semibold' : 'text-brand-100'}`}
+              className={itemClassName}
             >
               <ItemIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               {item.label}

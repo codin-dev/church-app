@@ -74,9 +74,6 @@ services:
       RATE_LIMIT_MAX_REQUESTS: ${RATE_LIMIT_MAX_REQUESTS:-1000}
       PUBLIC_CERTIFICATE_OTP_RATE_LIMIT_PER_HOUR: ${PUBLIC_CERTIFICATE_OTP_RATE_LIMIT_PER_HOUR:-200}
       NOTIFICATION_PROVIDER: ${NOTIFICATION_PROVIDER:-console}
-      # Optional. "on" shows the songs library connection in the settings and turns on the OIDC provider routes.
-      # Empty: everything is off (connect, disconnect and every OIDC route answer 404), even with a hub connected
-      SONGS_HUB: ${SONGS_HUB:-}
     volumes:
       - uploads:/app/uploads
       - backups:/app/backups

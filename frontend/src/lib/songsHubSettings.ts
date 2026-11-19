@@ -16,13 +16,11 @@ export interface HubReply {
 }
 
 export type StatusState =
-  | { kind: 'unavailable' }
   | { kind: 'ready'; status: HubStatus }
   | { kind: 'error'; message: string };
 
-/** 404 means the songs hub is switched off on the server: the page and the settings entry do not exist */
+/** Turns the status reply into what the settings page shows */
 export function interpretStatusReply(reply: HubReply): StatusState {
-  if (reply.status === 404) return { kind: 'unavailable' };
   if (reply.status >= 200 && reply.status < 300 && reply.body.data) return { kind: 'ready', status: reply.body.data };
   return { kind: 'error', message: reply.body.message || LOAD_ERROR };
 }

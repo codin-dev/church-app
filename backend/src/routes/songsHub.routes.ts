@@ -1,19 +1,33 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { asyncHandler } from '../middleware/errorHandler';
-import { authenticate, requireAdmin } from '../middleware/auth';
-import { connectHub, disconnectHub, hubStatus } from '../oidc/enrollment';
+import { authenticate, authorize, requireAdmin } from '../middleware/auth';
+import { isAdmin } from '../access/checks';
+import { isModuleOn } from '../modules/moduleState';
+import { connectHub, disconnectHub, hubLink, hubStatus } from '../oidc/enrollment';
 import type { AuthenticatedRequest } from '../types';
 import { NotFoundError } from '../utils/errors';
 
 const router = Router();
 
-/** The songs hub is off unless SONGS_HUB=on; read per request, so turning it on or off needs no new routes */
-function songsHubEnabled(_req: Request, _res: Response, next: NextFunction): void {
-  if (process.env.SONGS_HUB === 'on') next();
-  else next(new NotFoundError());
+/** The hub link belongs to the songs module; with the module off it does not exist (404, so the menu just hides) */
+async function songsModuleOn(_req: Request, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (await isModuleOn('songs')) next();
+    else next(new NotFoundError());
+  } catch (error) {
+    next(error);
+  }
 }
 
-router.use(songsHubEnabled, authenticate, requireAdmin);
+/**
+ * Where "Cântări" leads: the hub's login page for this church, or (not connected) whether the user may connect one.
+ * `canConnect` uses isAdmin, the same rule requireAdmin applies to the settings routes below.
+ */
+router.get('/link', authenticate, authorize('view_songs'), songsModuleOn, asyncHandler(async (req: AuthenticatedRequest, res) => {
+  res.json({ success: true, data: await hubLink(isAdmin(req.user!)) });
+}));
+
+router.use(authenticate, requireAdmin);
 
 router.get('/', asyncHandler(async (_req, res) => {
   res.json({ success: true, data: await hubStatus() });

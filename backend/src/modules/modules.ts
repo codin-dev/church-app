@@ -9,13 +9,15 @@ export function isModuleKey(value: unknown): value is ModuleKey {
 
 /**
  * API path prefixes (after the API prefix) that belong to each module, public ones included.
- * Singing groups and their schedules are part of `songs`.
+ * Singing groups and their schedules are part of `songs`. The songs themselves live in the songs hub; the hub link
+ * (`/songs-hub/link`) belongs to `songs` too, but checks the module itself and answers 404 (not this gate's 403) when
+ * it is off, so it is not listed here.
  */
 export const MODULE_ROUTE_PREFIXES: Record<ModuleKey, readonly string[]> = {
   baptism_requests: ['/baptism-requests'],
   projects: ['/projects', '/member-projects', '/public/projects'],
   schedules: ['/schedules'],
-  songs: ['/songs', '/service-playlists', '/singing-groups'],
+  songs: ['/singing-groups'],
   inventory: ['/inventory'],
   committees: ['/committees'],
   agenda: ['/agenda'],

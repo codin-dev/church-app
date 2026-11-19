@@ -31,7 +31,7 @@ type Change = { from: unknown; to: unknown };
 
 export interface AuditRow {
   id: number | string;
-  entity_type: 'member' | 'family' | 'song' | 'song_category';
+  entity_type: 'member' | 'family';
   entity_id: number;
   action: string;
   actor_name: string | null;
@@ -45,11 +45,10 @@ export interface AuditRow {
 export interface NameLookup {
   members: Map<number, string>;
   families: Map<number, string>;
-  songCategories?: Map<number, string>;
 }
 
 /** Which record's page is showing the history: it changes how an entry is worded. */
-export type HistoryView = 'member' | 'family' | 'song';
+export type HistoryView = 'member' | 'family';
 
 const MEMBER_FIELDS: Record<string, string> = {
   last_name: 'Nume',
@@ -92,30 +91,10 @@ const FAMILY_FIELDS: Record<string, string> = {
   marriage_date: 'Data căsătoriei',
 };
 
-const SONG_FIELDS: Record<string, string> = {
-  title: 'Titlu',
-  number: 'Număr',
-  original_key: 'Tonalitate',
-  tempo: 'Tempo',
-  time_signature: 'Măsura',
-  category_id: 'Categorie',
-  author: 'Autor',
-  copyright: 'Drepturi de autor',
-  chordpro_source: 'Versuri și acorduri',
-  notes: 'Note',
-  deleted: 'Ștearsă',
-};
-
 const FIELDS_BY_ENTITY: Record<AuditRow['entity_type'], Record<string, string>> = {
   member: MEMBER_FIELDS,
   family: FAMILY_FIELDS,
-  song: SONG_FIELDS,
-  // Recorded, but no page shows a category's history yet
-  song_category: {},
 };
-
-/** Long texts are compared line by line; only the lines that changed are shown. */
-const TEXT_FIELDS = new Set(['chordpro_source']);
 
 const LINK_LABEL = 'Legătură de familie';
 
@@ -142,13 +121,6 @@ const SOURCE_TEXT: Record<AuditSource, string> = {
   migration: 'la corectarea automată a datelor',
   ai_assistant: 'prin asistentul AI',
   registry: 'din registrul de intrare-ieșire',
-};
-
-const SONG_ACTIONS: Record<string, string> = {
-  created: 'a adăugat cântarea',
-  updated: 'a modificat cântarea',
-  deleted: 'a șters cântarea',
-  restored: 'a restaurat cântarea',
 };
 
 const MEMBER_ACTIONS: Record<string, string> = {
@@ -181,67 +153,6 @@ const memberName = (names: NameLookup, id: unknown, withId = false) => {
 
 const familyName = (names: NameLookup, id: unknown) =>
   names.families.get(Number(id)) ?? `#${id}`;
-
-const categoryName = (names: NameLookup, id: unknown) =>
-  id === null || id === undefined ? null : names.songCategories?.get(Number(id)) ?? `categoria #${id}`;
-
-const lineCount = (text: string) => {
-  const n = text.split('\n').length;
-  return n === 1 ? '1 rând' : `${n} rânduri`;
-};
-
-/** Above this many line pairs the text is shown whole rather than compared line by line. */
-const MAX_DIFF_CELLS = 250_000;
-
-/**
- * The changed blocks of a long text: each block is the lines removed (before) and the lines
- * added in their place (after), labelled with where it sits in the new text.
- */
-export function textChanges(key: string, label: string, from: unknown, to: unknown): FieldChangeDto[] {
-  const before = typeof from === 'string' && from !== '' ? from : null;
-  const after = typeof to === 'string' && to !== '' ? to : null;
-  // A whole text added or removed is summed up; the record itself still holds it
-  if (!before || !after) {
-    return [{ field: key, label, from: before && lineCount(before), to: after && lineCount(after) }];
-  }
-  const a = before.split('\n');
-  const b = after.split('\n');
-  if (a.length * b.length > MAX_DIFF_CELLS) return [{ field: key, label, from: before, to: after }];
-
-  // Longest common subsequence of lines, then walk it to find the changed blocks
-  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
-  for (let i = a.length - 1; i >= 0; i--) {
-    for (let j = b.length - 1; j >= 0; j--) {
-      lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
-    }
-  }
-  const blocks: FieldChangeDto[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) { i++; j++; continue; }
-    const startOld = i;
-    const startNew = j;
-    const removed: string[] = [];
-    const added: string[] = [];
-    while ((i < a.length || j < b.length) && !(i < a.length && j < b.length && a[i] === b[j])) {
-      if (j >= b.length || (i < a.length && lcs[i + 1][j] >= lcs[i][j + 1])) removed.push(a[i++]);
-      else added.push(b[j++]);
-    }
-    // Added or replaced lines are placed in the new text; lines only removed, in the old one
-    const [first, count, suffix] = added.length
-      ? [startNew + 1, added.length, '']
-      : [startOld + 1, removed.length, removed.length > 1 ? ', șterse' : ', șters'];
-    const where = (count > 1 ? `rândurile ${first}–${first + count - 1}` : `rândul ${first}`) + suffix;
-    blocks.push({
-      field: `${key}-${blocks.length}`,
-      label: `${label}, ${where}`,
-      from: removed.length ? removed.join('\n') : null,
-      to: added.length ? added.join('\n') : null,
-    });
-  }
-  return blocks;
-}
 
 /** "Familia Pop: Pop Ana — copil: Pop Dan", read the same way the family page shows the link. */
 export function describeLink(link: Record<string, unknown> | null, names: NameLookup, withIds = false): string | null {
@@ -322,11 +233,8 @@ function rowChanges(row: AuditRow, names: NameLookup): FieldChangeDto[] {
     .flatMap(([field, change]) => {
       const key = `${row.id}-${field}`;
       const label = labels[field] ?? field;
-      if (TEXT_FIELDS.has(field)) return textChanges(key, label, change.from, change.to);
       const value = (v: unknown) =>
-        field === 'head_of_household_id' ? memberName(names, v)
-          : field === 'category_id' ? categoryName(names, v)
-          : formatValue(field, v);
+        field === 'head_of_household_id' ? memberName(names, v) : formatValue(field, v);
       return [{ field: key, label, from: value(change.from), to: value(change.to) }];
     });
 }
@@ -335,15 +243,12 @@ function describe(rows: AuditRow[], view: HistoryView, names: NameLookup): strin
   const first = rows[0];
   const actor = first.actor_name
     ?? (first.source === 'account_claim' ? 'Membrul' : first.source === 'migration' ? 'Sistemul' : 'Autor necunoscut');
-  const song = rows.find(r => r.entity_type === 'song');
   const member = rows.find(r => r.entity_type === 'member' && !r.action.startsWith('link_') && !isTagRow(r) && !isRequestRow(r));
   const family = rows.find(r => r.entity_type === 'family' && !r.action.startsWith('link_'));
   const tagRows = rows.filter(isTagRow);
   const requestRows = rows.filter(isRequestRow);
   let what: string;
-  if (song) {
-    what = SONG_ACTIONS[song.action] ?? 'a modificat cântarea';
-  } else if (member) {
+  if (member) {
     what = MEMBER_ACTIONS[member.action] ?? 'a modificat fișa';
   } else if (requestRows.length > 0) {
     what = describeRequests(requestRows);
@@ -363,15 +268,12 @@ function describe(rows: AuditRow[], view: HistoryView, names: NameLookup): strin
 }
 
 /** Ids the rows refer to, so the caller can look their names up in one go. */
-export function referencedIds(rows: AuditRow[]): { memberIds: number[]; familyIds: number[]; categoryIds: number[] } {
+export function referencedIds(rows: AuditRow[]): { memberIds: number[]; familyIds: number[] } {
   const members = new Set<number>();
   const families = new Set<number>();
-  const categories = new Set<number>();
   const add = (set: Set<number>, v: unknown) => { if (v !== null && v !== undefined) set.add(Number(v)); };
   for (const row of rows) {
     if (row.entity_type === 'family') add(families, row.entity_id);
-    add(categories, row.changes?.category_id?.from);
-    add(categories, row.changes?.category_id?.to);
     add(members, row.changes?.head_of_household_id?.from);
     add(members, row.changes?.head_of_household_id?.to);
     for (const side of [row.changes?.link?.from, row.changes?.link?.to] as (Record<string, unknown> | null)[]) {
@@ -381,7 +283,7 @@ export function referencedIds(rows: AuditRow[]): { memberIds: number[]; familyId
       add(members, side.related_member_id);
     }
   }
-  return { memberIds: [...members], familyIds: [...families], categoryIds: [...categories] };
+  return { memberIds: [...members], familyIds: [...families] };
 }
 
 /**

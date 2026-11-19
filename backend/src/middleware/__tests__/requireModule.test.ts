@@ -205,6 +205,14 @@ describe('index.ts wiring', () => {
     for (const mount of moduleMounts) expect(mount.at).toBeGreaterThan(gateAt);
   });
 
+  it('mounts nothing for the old songs and playlists routes, so they answer 404', () => {
+    const paths = mounts.map(mount => mount.path);
+    for (const gone of ['/songs', '/service-playlists']) {
+      expect(paths.some(path => path === gone || path.startsWith(`${gone}/`)), gone).toBe(false);
+    }
+    expect(MODULE_ROUTE_PREFIXES.songs).toEqual(['/singing-groups']);
+  });
+
   it('gates only prefixes that really are mounted', () => {
     const mounted = new Set(mounts.map(mount => mount.path));
     for (const prefix of Object.values(MODULE_ROUTE_PREFIXES).flat()) expect(mounted.has(prefix)).toBe(true);

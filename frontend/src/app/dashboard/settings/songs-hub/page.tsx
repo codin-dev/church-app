@@ -16,7 +16,6 @@ import {
 export default function SongsHubSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<HubStatus | null>(null);
-  const [unavailable, setUnavailable] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -26,7 +25,6 @@ export default function SongsHubSettingsPage() {
       .then((reply) => {
         const state = interpretStatusReply(reply);
         if (state.kind === 'ready') setStatus(state.status);
-        else if (state.kind === 'unavailable') setUnavailable(true);
         else setError(state.message);
       })
       .catch(() => setError(LOAD_ERROR))
@@ -81,8 +79,6 @@ export default function SongsHubSettingsPage() {
       <h1 className="font-display text-3xl font-semibold text-ink mb-6 tracking-tight">Bibliotecă de cântări</h1>
 
       <div className="bg-white rounded-2xl shadow-sm p-6 border border-line max-w-2xl">
-        {unavailable && <p className="text-lg text-slate-700">Această funcție nu este activată.</p>}
-
         {view?.connectedLabel && (
           <div className="space-y-4">
             <p className="text-xl font-semibold text-slate-900">{view.connectedLabel}</p>

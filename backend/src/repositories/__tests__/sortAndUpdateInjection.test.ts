@@ -4,7 +4,6 @@ const { poolQuery } = vi.hoisted(() => ({ poolQuery: vi.fn() }));
 vi.mock('../../config/database', () => ({ pool: { query: poolQuery } }));
 
 import { MemberRepository } from '../MemberRepository';
-import { SongRepository } from '../SongRepository';
 import { InventoryRepository } from '../InventoryRepository';
 
 const INJECTED = '(SELECT 1)';
@@ -29,23 +28,6 @@ describe('member list sorting', () => {
     const sql = sqlOf('ORDER BY');
     expect(sql).not.toContain(INJECTED);
     expect(sql).toMatch(/ORDER BY full_name ASC/);
-  });
-});
-
-describe('song list sorting', () => {
-  const list = (sortField: string, sortDirection: string) => new SongRepository().getAll(
-    { page: 1, limit: 10, sortField, sortDirection: sortDirection as 'asc' });
-
-  it('keeps a known column and maps the category name', async () => {
-    await list('category_name', 'asc');
-    expect(sqlOf('ORDER BY')).toMatch(/ORDER BY sc\.name ASC/);
-  });
-
-  it('never puts an unknown sort value into the SQL text', async () => {
-    await list(`id, ${INJECTED}`, `, ${INJECTED}`);
-    const sql = sqlOf('ORDER BY');
-    expect(sql).not.toContain(INJECTED);
-    expect(sql).toMatch(/ORDER BY s\.created_at DESC/);
   });
 });
 

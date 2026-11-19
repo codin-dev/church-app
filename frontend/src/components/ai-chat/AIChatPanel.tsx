@@ -17,7 +17,6 @@ interface AIChatPanelProps {
   onClose: () => void;
 }
 
-const CLIENT_ACTION_TOOLS = ['setTranspose', 'setCapo', 'setFontSize'];
 
 export default function AIChatPanel({ module, contextId, onDataUpdate, getClientState, onClose }: AIChatPanelProps) {
   const config = useMemo(() => getModuleConfig(module), [module]);
@@ -50,9 +49,6 @@ export default function AIChatPanel({ module, contextId, onDataUpdate, getClient
 
   const handleToolCall = useCallback(async ({ toolCall }: { toolCall: { toolName: string } }) => {
     const tc = toolCall as any;
-    if (CLIENT_ACTION_TOOLS.includes(tc.toolName)) {
-      window.dispatchEvent(new CustomEvent('ai-song-action', { detail: { toolName: tc.toolName, args: tc.args || tc.input || {} } }));
-    }
     if (config.modifyingTools.includes(tc.toolName)) {
       onDataUpdateRef.current?.();
     }
