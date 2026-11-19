@@ -26,9 +26,9 @@ export interface HistoryPage {
   nextBefore: number | null;
 }
 
-export type HistoryRecord = 'members' | 'families' | 'songs' | 'access/roles' | 'access/users';
+export type HistoryRecord = 'members' | 'families' | 'access/roles' | 'access/users';
 
-/** Who changed what on a member's, family's, song's, role's or account's record. Administrators only. */
+/** Who changed what on a member's, family's, role's or account's record. Administrators only. */
 export const historyApi = {
   get: async (record: HistoryRecord, id: number, before?: number): Promise<ApiResponse<HistoryPage>> => {
     return api.get(`/${record}/${id}/history${before ? `?before=${before}` : ''}`);

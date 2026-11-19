@@ -196,3 +196,14 @@ export async function hubStatus(clients = new OidcClientRepository()): Promise<H
   if (!active) return { connected: false };
   return { connected: true, hubName: active.hubName, hubUrl: active.hubUrl, connectedAt: active.createdAt };
 }
+
+/** What the "Cântări" menu needs: the hub's login page for this church, or whether this user may connect a hub */
+export type HubLink = { connected: true; url: string } | { connected: false; canConnect: boolean };
+
+/** Never carries the client secret: only the hub's address and the public client id */
+export async function hubLink(canConnect: boolean, clients = new OidcClientRepository()): Promise<HubLink> {
+  const active = await clients.findActive();
+  if (!active) return { connected: false, canConnect };
+  const hub = active.hubUrl.replace(/\/+$/, '');
+  return { connected: true, url: `${hub}/login?client=${encodeURIComponent(active.clientId)}` };
+}

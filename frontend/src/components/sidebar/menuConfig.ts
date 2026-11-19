@@ -48,6 +48,10 @@ export interface MenuItem {
   hiddenWith?: string[];
   /** Hidden while the church has this module switched off. */
   module?: ModuleKey;
+  /** An address outside the app: rendered as a plain same-tab link, never as a client navigation. */
+  external?: boolean;
+  /** The target comes from the songs hub link request; the item is hidden until it is known. */
+  songsHubLink?: boolean;
 }
 
 export interface MenuCategory {
@@ -117,7 +121,7 @@ export function buildMenuCategories(leaderOfThePlural = 'pastorilor'): MenuCateg
       expandedByDefault: false,
       adminExpandedByDefault: false,
       items: [
-        { href: '/dashboard/songs', label: 'Cântări', icon: Music, permission: 'view_songs', module: 'songs' },
+        { href: '/dashboard/settings/songs-hub', label: 'Cântări', icon: Music, permission: 'view_songs', module: 'songs', songsHubLink: true },
         { href: '/dashboard/cantari/trupe', label: 'Trupe Cântări', icon: Mic, permission: 'manage_singing_groups', module: 'songs' },
         { href: '/dashboard/cantari/programari', label: 'Programări Cântări', icon: CalendarRange, permission: 'manage_singing_groups', module: 'songs' },
         { href: '/dashboard/inventory', label: 'Inventar', icon: Package, permission: 'view_inventory', module: 'inventory' },

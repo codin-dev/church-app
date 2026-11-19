@@ -93,7 +93,7 @@ describe.skipIf(!binDir)('connecting a songs hub', () => {
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
     process.env.SONGS_HUB_ALLOW_LOCAL = '1';
     await hub.start();
-    return pg.start('090');
+    return pg.start('091');
   }, 120000);
   afterAll(async () => {
     delete process.env.SONGS_HUB_ALLOW_LOCAL;
@@ -101,13 +101,11 @@ describe.skipIf(!binDir)('connecting a songs hub', () => {
     await pg.stop();
   });
   beforeEach(async () => {
-    process.env.SONGS_HUB = 'on';
     hub.calls = [];
     hub.handler = (_body, res) => json(res, 200, { hub_name: 'Cântări Exemplu' });
     await fresh();
   });
   afterEach(async () => {
-    delete process.env.SONGS_HUB;
     delete process.env.FRONTEND_URL;
     if (server) {
       server.closeAllConnections();
@@ -247,13 +245,11 @@ describe.skipIf(!binDir)('connecting a songs hub', () => {
     expect((await fetch(`${base}/api/v1/oidc/.well-known/openid-configuration`)).status).toBe(404);
   });
 
-  it('answers 404 when SONGS_HUB is not on', async () => {
+  it('needs no SONGS_HUB flag: the settings routes are always there', async () => {
     delete process.env.SONGS_HUB;
-    expect((await api('GET')).status).toBe(404);
-    expect((await connect()).status).toBe(404);
-    expect((await api('DELETE')).status).toBe(404);
-    expect((await fetch(`${base}/api/v1/songs-hub`)).status).toBe(404);
-    expect(hub.calls).toHaveLength(0);
+    expect((await api('GET')).status).toBe(200);
+    expect((await connect()).status).toBe(200);
+    expect((await (await api('GET')).json()).data).toMatchObject({ connected: true });
   });
 
   it('answers 403 for a non-admin', async () => {

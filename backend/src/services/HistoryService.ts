@@ -11,7 +11,7 @@ const PAGE_SIZE = 10;
 /** Rows read per page: room for whole transactions behind those entries */
 const PAGE_ROWS = 60;
 
-/** Who changed what, read back from the audit logs for a member's, family's, song's or role's page. */
+/** Who changed what, read back from the audit logs for a member's, family's, role's or account's page. */
 export class HistoryService {
   constructor(
     private readonly auditLog = new AuditLogRepository(),
@@ -25,10 +25,6 @@ export class HistoryService {
 
   async forFamily(familyId: number, beforeId?: number): Promise<HistoryPageDto> {
     return this.page(await this.auditLog.forFamily(familyId, PAGE_ROWS + 1, beforeId), 'family');
-  }
-
-  async forSong(songId: number, beforeId?: number): Promise<HistoryPageDto> {
-    return this.page(await this.auditLog.forSong(songId, PAGE_ROWS + 1, beforeId), 'song');
   }
 
   /** A role's history comes from the access log: one row is one entry. */
@@ -57,8 +53,8 @@ export class HistoryService {
 
   private async page(fetched: AuditRow[], view: HistoryView): Promise<HistoryPageDto> {
     const { rows, hasMore, nextBefore } = takeEntries(fetched, PAGE_ROWS, PAGE_SIZE);
-    const { memberIds, familyIds, categoryIds } = referencedIds(rows);
-    const names = await this.auditLog.names(memberIds, familyIds, categoryIds);
+    const { memberIds, familyIds } = referencedIds(rows);
+    const names = await this.auditLog.names(memberIds, familyIds);
     return { entries: toHistoryEntries(rows, view, names), hasMore, nextBefore };
   }
 }

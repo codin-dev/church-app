@@ -37,24 +37,9 @@ export class AuditLogRepository {
     return rows;
   }
 
-  /** A song's own fields, newest first. */
-  async forSong(songId: number, limit: number, beforeId?: number): Promise<AuditRow[]> {
-    const { rows } = await pool.query(
-      `SELECT ${COLUMNS}
-       FROM audit_log l
-       ${ACTOR}
-       WHERE l.entity_type = 'song' AND l.entity_id = $1
-         AND ($3::bigint IS NULL OR l.id < $3)
-       ORDER BY l.id DESC
-       LIMIT $2`,
-      [songId, limit, beforeId ?? null]
-    );
-    return rows;
-  }
-
-  /** Members are only ever soft-deleted; a deleted family or category keeps its name in its own history. */
-  async names(memberIds: number[], familyIds: number[], categoryIds: number[] = []): Promise<NameLookup> {
-    const [members, families, categories] = await Promise.all([
+  /** Members are only ever soft-deleted; a deleted family keeps its name in its own history. */
+  async names(memberIds: number[], familyIds: number[]): Promise<NameLookup> {
+    const [members, families] = await Promise.all([
       memberIds.length
         ? pool.query('SELECT id, full_name AS name FROM members WHERE id = ANY($1)', [memberIds])
         : { rows: [] },
@@ -72,23 +57,9 @@ export class AuditLogRepository {
           [familyIds]
         )
         : { rows: [] },
-      categoryIds.length
-        ? pool.query(
-          `SELECT c_id.id, COALESCE(c.name, gone.name) AS name
-           FROM unnest($1::int[]) AS c_id(id)
-           LEFT JOIN song_categories c ON c.id = c_id.id
-           LEFT JOIN LATERAL (
-             SELECT l.changes -> 'name' ->> 'from' AS name
-             FROM audit_log l
-             WHERE l.entity_type = 'song_category' AND l.entity_id = c_id.id AND l.action = 'deleted'
-             ORDER BY l.id DESC LIMIT 1
-           ) gone ON true`,
-          [categoryIds]
-        )
-        : { rows: [] },
     ]);
     const toMap = (rows: { id: number; name: string | null }[]) =>
       new Map(rows.filter(r => r.name).map(r => [Number(r.id), r.name as string]));
-    return { members: toMap(members.rows), families: toMap(families.rows), songCategories: toMap(categories.rows) };
+    return { members: toMap(members.rows), families: toMap(families.rows) };
   }
 }

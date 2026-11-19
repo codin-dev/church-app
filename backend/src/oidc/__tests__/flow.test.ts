@@ -99,14 +99,10 @@ const goodParams = {
 describe.skipIf(!binDir)('OIDC authorization code flow', () => {
   beforeAll(async () => {
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
-    process.env.SONGS_HUB = 'on';
     oc = await import('openid-client');
-    await pg.start('090');
+    await pg.start('091');
   }, 120000);
-  afterAll(() => {
-    delete process.env.SONGS_HUB;
-    return pg.stop();
-  });
+  afterAll(() => pg.stop());
   afterEach(async () => {
     delete process.env.FRONTEND_URL;
     if (server) await new Promise((resolve) => server!.close(resolve));

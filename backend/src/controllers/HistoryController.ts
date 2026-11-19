@@ -12,10 +12,6 @@ export class HistoryController {
     res.json({ success: true, data: await this.history.forMember(Number(req.params.id), beforeOf(req)) });
   });
 
-  forSong = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    res.json({ success: true, data: await this.history.forSong(Number(req.params.id), beforeOf(req)) });
-  });
-
   forRole = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await this.history.forRole(Number(req.params.id), beforeOf(req)) });
   });

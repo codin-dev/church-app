@@ -21,7 +21,6 @@ export const ALLOWED_SETTING_KEYS = [
   // "New" badge windows
   'new_record_days_members',
   'new_record_days_inventory',
-  'new_record_days_songs',
   // Documents
   'max_document_size',
   // AI assistant

@@ -7,6 +7,8 @@ import { useState, useEffect, useRef } from 'react';
 import { ChevronDown, ChevronsLeft, ChevronsRight, House, X } from 'lucide-react';
 import { buildMenuCategories, type MenuCategory, type MenuItem } from '@/components/sidebar/menuConfig';
 import { hasAnyPermission } from '@/lib/access';
+import { api } from '@/lib/api';
+import { songsHubMenuTarget, type SongsHubLinkReply } from '@/lib/songsHubMenu';
 import CollapsedFlyout from '@/components/sidebar/CollapsedFlyout';
 import ChurchMark from '@/components/ChurchMark';
 import { useChurchIdentity } from '@/hooks/useChurchIdentity';
@@ -37,6 +39,8 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   const [initialized, setInitialized] = useState(false);
   const [flyout, setFlyout] = useState<{ id: string; top: number; left: number; viaKeyboard?: boolean } | null>(null);
+  // Where "Cântări" points; null until known, and any failure keeps the item hidden
+  const [songsHubTarget, setSongsHubTarget] = useState<ReturnType<typeof songsHubMenuTarget>>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // The icon-only rail is a desktop mode; the mobile drawer always shows the full menu
@@ -45,13 +49,17 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
   const isVisible = (item: MenuItem) => {
     if (item.module && church.disabledModules.includes(item.module)) return false;
     if (item.hiddenWith && hasAnyPermission(hasPermission, item.hiddenWith)) return false;
+    if (item.songsHubLink && !songsHubTarget) return false;
     if (!item.permission) return true;
     return hasAnyPermission(hasPermission, Array.isArray(item.permission) ? item.permission : [item.permission]);
   };
 
+  const withSongsHubTarget = (item: MenuItem): MenuItem =>
+    item.songsHubLink && songsHubTarget ? { ...item, href: songsHubTarget.href, external: songsHubTarget.external } : item;
+
   // Filter categories to only include those with visible items
   const filteredCategories = buildMenuCategories(leader.ofThePlural)
-    .map(category => ({ ...category, items: category.items.filter(isVisible) }))
+    .map(category => ({ ...category, items: category.items.filter(isVisible).map(withSongsHubTarget) }))
     .filter(category => category.items.length > 0);
 
   // People who work in the secretariat get the staff layout (more categories open by default)
@@ -85,10 +93,24 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
     setExpandedCategories(defaults);
   };
 
+  // One request per page load: where "Cântări" points. Any failure keeps the item hidden.
+  const songsAllowed = !church.disabledModules.includes('songs') && hasPermission('view_songs');
+  useEffect(() => {
+    if (!songsAllowed) {
+      setSongsHubTarget(null);
+      return;
+    }
+    let cancelled = false;
+    api.requestWithStatus<SongsHubLinkReply['body']>('GET', '/songs-hub/link')
+      .then((reply) => { if (!cancelled) setSongsHubTarget(songsHubMenuTarget(reply)); })
+      .catch(() => { if (!cancelled) setSongsHubTarget(null); });
+    return () => { cancelled = true; };
+  }, [songsAllowed]);
+
   // Always open the category that holds the current page
   useEffect(() => {
     if (!initialized) return;
-    const active = filteredCategories.find(category => category.items.some(item => item.href === pathname));
+    const active = filteredCategories.find(category => category.items.some(item => !item.external && item.href === pathname));
     if (active && !expandedCategories[active.id]) {
       setExpandedCategories(prev => ({ ...prev, [active.id]: true }));
     }
@@ -111,7 +133,7 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
 
   // Check if any item in a category is active
   const isCategoryActive = (category: MenuCategory) => {
-    return category.items.some(item => pathname === item.href);
+    return category.items.some(item => !item.external && pathname === item.href);
   };
 
   const openFlyout = (categoryId: string, target: HTMLElement, viaKeyboard = false) => {
@@ -266,8 +288,23 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
                   `}
                 >
                   {category.items.map((item) => {
-                    const isActive = pathname === item.href;
+                    const isActive = !item.external && pathname === item.href;
                     const ItemIcon = item.icon;
+                    const content = (
+                      <>
+                        {isActive && <ActiveTick />}
+                        <ItemIcon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </>
+                    );
+                    const tabIndex = isExpanded && !isRail ? undefined : -1;
+                    if (item.external) {
+                      return (
+                        <a key={item.label} href={item.href} className={itemClass(false)} tabIndex={tabIndex}>
+                          {content}
+                        </a>
+                      );
+                    }
                     return (
                       <Link
                         key={item.href}
@@ -275,11 +312,9 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
                         onClick={() => onCloseMobile()}
                         className={itemClass(isActive)}
                         aria-current={isActive ? 'page' : undefined}
-                        tabIndex={isExpanded && !isRail ? undefined : -1}
+                        tabIndex={tabIndex}
                       >
-                        {isActive && <ActiveTick />}
-                        <ItemIcon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                        <span>{item.label}</span>
+                        {content}
                       </Link>
                     );
                   })}

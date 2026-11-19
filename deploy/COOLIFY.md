@@ -90,7 +90,7 @@ Coolify has already given both parts an address of its own, ending in `sslip.io`
 4. Open the Backend's settings and set **Path prefixes** to **Keep prefixes**.
 5. Save.
 
-The backend also acts as an OpenID Connect provider for the songs library (off unless `SONGS_HUB=on`) and trusts the proxy's forwarded headers to build its addresses. The reverse proxy must overwrite `X-Forwarded-Host`, never pass on the client's value; Coolify's proxy (Traefik) does.
+The backend also acts as an OpenID Connect provider for the songs hub (inactive until an administrator connects a hub) and trusts the proxy's forwarded headers to build its addresses. The reverse proxy must overwrite `X-Forwarded-Host`, never pass on the client's value; Coolify's proxy (Traefik) does.
 
 If you forget "Keep prefixes", the app still works, but the Backend log shows „Coolify a tăiat prefixul /api/v1. În Coolify, la Backend, alegeți „Path prefixes: Keep prefixes”.” Set it when you see that line.
 
