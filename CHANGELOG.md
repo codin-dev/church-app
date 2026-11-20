@@ -11,6 +11,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 ## [0.4.0] - 2026-11-19
 
 - Songs now live in the songs hub and "Cântări" opens it. This update permanently deletes the old songs, song categories and service playlists (migration 090): before updating, back up the database, update the songs hub, connect it and move your songs into it, then check them there.
+- "Profilul meu" shows "Membru din" with the date the account was created on the site, instead of 1 January 1970.
 
 ## [0.3.0] - 2026-11-17
 

@@ -27,6 +27,7 @@ interface MemberProfile {
   maritalStatus: string;
   occupation: string;
   memberSince: string;
+  registeredAt: string | null;
   membershipStatus: string;
   notes: string;
   families: Array<{ family_id: number; family_name: string }>;
@@ -360,7 +361,9 @@ export default function ProfilePage() {
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
               <h1 className="font-display text-3xl font-semibold tracking-tight">{profile.fullName}</h1>
-              <p className="text-brand-100 mt-2">Membru din {formatDate(profile.memberSince)}</p>
+              {profile.registeredAt && (
+                <p className="text-brand-100 mt-2">Membru din {formatDate(profile.registeredAt)}</p>
+              )}
             </div>
             <div>
               <span className={`px-4 py-2 rounded-full text-sm font-semibold ${getStatusColor(profile.membershipStatus)}`}>
