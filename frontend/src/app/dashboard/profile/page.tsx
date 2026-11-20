@@ -361,8 +361,10 @@ export default function ProfilePage() {
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
               <h1 className="font-display text-3xl font-semibold tracking-tight">{profile.fullName}</h1>
-              {profile.registeredAt && (
-                <p className="text-brand-100 mt-2">Membru din {formatDate(profile.registeredAt)}</p>
+              {(profile.memberSince || profile.registeredAt) && (
+                <p className="text-brand-100 mt-2">
+                  Membru din {formatDate(profile.memberSince || profile.registeredAt || '')}
+                </p>
               )}
             </div>
             <div>
