@@ -230,7 +230,7 @@ describe('senior pastor role', () => {
   describe('linking a member who already holds a leading position', () => {
     const leaders = (holders: boolean) => ({
       types: { findByMemberId: vi.fn(async () => ({ name: 'Pastor', leads_church: true })) },
-      accounts: { roleHolderExists: vi.fn(async () => holders), hasTemporaryPassword: vi.fn(async () => false), markLeaderRolePending: vi.fn() },
+      accounts: { roleHolderExists: vi.fn(async () => holders), leadingServantExists: vi.fn(async () => true), hasTemporaryPassword: vi.fn(async () => false), markLeaderRolePending: vi.fn() },
       users: deps.users, roles: deps.roles, audit: deps.audit,
     });
 

@@ -35,7 +35,7 @@ function setup(opts: { current?: ServantTypeRow | null; target?: ServantTypeRow 
   };
   const typeRepository = { findByMemberId: vi.fn(async () => opts.current ?? null) };
   const accounts = {
-    roleHolderExists: vi.fn(async () => opts.holders ?? true),
+    roleHolderExists: vi.fn(async () => opts.holders ?? true), leadingServantExists: vi.fn(async () => true),
     accountOfMember: vi.fn(async () => (opts.account === undefined ? ACCOUNT : opts.account)),
     memberOfUser: vi.fn(async () => opts.actorMember ?? null),
     hasTemporaryPassword: vi.fn(async () => false),
