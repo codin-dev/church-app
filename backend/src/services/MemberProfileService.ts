@@ -23,6 +23,8 @@ export interface MemberProfile {
   maritalStatus: string;
   occupation: string;
   memberSince: string;
+  /** When the user's account was created on the site (ISO string), or null if unknown. */
+  registeredAt: string | null;
   membershipStatus: string;
   notes: string;
   families: Array<{ family_id: number; family_name: string }>;
@@ -94,7 +96,7 @@ export class MemberProfileService {
   async getProfileByUserId(userId: number): Promise<MemberProfile> {
     // First, check if user has a member_id (most users do)
     const userResult = await pool.query(
-      `SELECT u.id, u.email, u.member_id
+      `SELECT u.id, u.email, u.member_id, u.created_at
        FROM users u
        WHERE u.id = $1`,
       [userId]
@@ -128,6 +130,7 @@ export class MemberProfileService {
         maritalStatus: '',
         occupation: '',
         memberSince: '',
+        registeredAt: toIsoOrNull(user.created_at),
         membershipStatus: 'admin', // Special status for admin users
         notes: 'Cont administrativ fără profil de membru',
         families: [],
@@ -197,6 +200,7 @@ export class MemberProfileService {
       maritalStatus: member.marital_status,
       occupation: member.occupation,
       memberSince: member.member_since,
+      registeredAt: toIsoOrNull(user.created_at),
       membershipStatus: member.membership_status,
       notes: member.notes,
       families: families,
@@ -301,4 +305,10 @@ export class MemberProfileService {
 
     logger.info('Member profile updated', { userId, memberId });
   }
+}
+
+function toIsoOrNull(value: Date | string | null | undefined): string | null {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }

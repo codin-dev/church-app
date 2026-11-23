@@ -46,3 +46,28 @@ describe('MemberProfileService certificate child suggestions', () => {
       .resolves.toEqual({ childNames: ['Luca Ionescu'], childGenders: {} });
   });
 });
+
+describe('MemberProfileService profile registration date', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('returns the account creation date as registeredAt, not the church membership date', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 3, email: 'ion@example.com', member_id: 12, created_at: new Date('2025-03-14T09:30:00Z') }] })
+      .mockResolvedValueOnce({ rows: [{ id: 12, full_name: 'Ion Popescu', member_since: null }] })
+      .mockResolvedValueOnce({ rows: [] });
+
+    const profile = await new MemberProfileService().getProfileByUserId(3);
+
+    expect(profile.registeredAt).toBe('2025-03-14T09:30:00.000Z');
+  });
+
+  it('returns null registeredAt when the account has no creation date', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 4, email: 'admin@example.com', member_id: null, created_at: null }] });
+
+    const profile = await new MemberProfileService().getProfileByUserId(4);
+
+    expect(profile.registeredAt).toBeNull();
+  });
+});

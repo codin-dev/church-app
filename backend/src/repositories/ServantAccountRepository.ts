@@ -15,6 +15,15 @@ export class ServantAccountRepository {
     return (result.rowCount ?? 0) > 0;
   }
 
+  /** Whether any active registered member holds a position of a type that leads the church */
+  async leadingServantExists(db: Db = pool): Promise<boolean> {
+    const result = await db.query(
+      `SELECT 1 FROM members m JOIN servant_types t ON t.name = m.church_position
+       WHERE t.leads_church AND m.deleted = false AND m.is_registered_member = true LIMIT 1`
+    );
+    return (result.rowCount ?? 0) > 0;
+  }
+
   async accountOfMember(memberId: number, db: Db = pool): Promise<number | null> {
     const result = await db.query('SELECT id FROM users WHERE member_id = $1', [memberId]);
     return result.rows[0]?.id ?? null;

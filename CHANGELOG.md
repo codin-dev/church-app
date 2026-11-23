@@ -8,6 +8,9 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- An administrator can give the first leading position (e.g. Pastor) and pick the main pastor even when the Pastor role was assigned from Utilizatori first, instead of the leading types being missing from "Slujitori".
+- "Profilul meu" shows "Membru din" with the membership date, or the date the account was created on the site when that is empty, instead of 1 January 1970.
+
 ## [0.4.0] - 2026-11-19
 
 - Songs now live in the songs hub and "Cântări" opens it. This update permanently deletes the old songs, song categories and service playlists (migration 090): before updating, back up the database, update the songs hub, connect it and move your songs into it, then check them there.

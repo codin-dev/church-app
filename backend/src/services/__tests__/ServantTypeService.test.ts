@@ -30,7 +30,7 @@ function setup(rows: ServantTypeRow[], senior: { memberId: number; typeId: numbe
   const signatories = {
     getSignatories: vi.fn(async () => ({ seniorPastor: senior ? { id: senior.memberId, full_name: 'X' } : null, secretary: null })),
   };
-  const accounts = { roleHolderExists: vi.fn(async () => true), accountsHoldingPosition: vi.fn(async () => [] as number[]) };
+  const accounts = { roleHolderExists: vi.fn(async () => true), leadingServantExists: vi.fn(async () => true), accountsHoldingPosition: vi.fn(async () => [] as number[]) };
   const service = new ServantTypeService(
     repository as unknown as ServantTypeRepository,
     signatories as never,
@@ -145,6 +145,13 @@ describe('ServantTypeService', () => {
 
       const installed = setup([plain]);
       await expect(installed.service.update(2, input({ name: 'Diacon', leadsChurch: true }), ADMIN)).rejects.toThrow('Doar un utilizator cu rolul Pastor');
+    });
+
+    it('an administrator can also do it while no member holds a leading position', async () => {
+      const noLeader = setup([plain]);
+      noLeader.accounts.leadingServantExists.mockResolvedValue(false);
+      await noLeader.service.update(2, input({ name: 'Diacon', leadsChurch: true }), ADMIN);
+      expect(noLeader.repository.update).toHaveBeenCalled();
     });
   });
 });

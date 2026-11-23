@@ -22,11 +22,13 @@ export const leaderOnlyMessage = async () =>
 
 /**
  * Only a Pastor role holder may touch what leads the church: give or take a leading position, or change which
- * types lead. Until someone holds the role (a fresh install) an administrator may do it.
+ * types lead. Until someone holds the role (a fresh install) an administrator may do it, and also while no
+ * member holds a leading position (the Pastor role was assigned from Utilizatori, so nobody could otherwise pick the first leader).
  */
 export async function mayManageLeaders(actor: ServantActor, accounts: ServantAccountRepository): Promise<boolean> {
   if (actor.roles.includes(LEADER_ROLE)) return true;
-  return actor.isAdmin && !(await accounts.roleHolderExists(LEADER_ROLE));
+  if (!actor.isAdmin) return false;
+  return !(await accounts.roleHolderExists(LEADER_ROLE)) || !(await accounts.leadingServantExists());
 }
 
 export async function assertMayManageLeaders(
