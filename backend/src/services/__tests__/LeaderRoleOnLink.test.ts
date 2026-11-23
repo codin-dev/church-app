@@ -12,7 +12,7 @@ const SECRETARY = { id: 2, roles: ['secretary'], isAdmin: false };
 function setup(opts: { leads?: boolean; holders?: boolean; assigned?: boolean; temporary?: boolean } = {}) {
   const deps = {
     types: { findByMemberId: vi.fn(async () => ({ name: 'Pastor', leads_church: opts.leads ?? true })) },
-    accounts: { roleHolderExists: vi.fn(async () => opts.holders ?? true), hasTemporaryPassword: vi.fn(async () => opts.temporary ?? false), markLeaderRolePending: vi.fn(async () => undefined) },
+    accounts: { roleHolderExists: vi.fn(async () => opts.holders ?? true), leadingServantExists: vi.fn(async () => true), hasTemporaryPassword: vi.fn(async () => opts.temporary ?? false), markLeaderRolePending: vi.fn(async () => undefined) },
     users: { assignRole: vi.fn(async () => opts.assigned ?? true) },
     roles: { findByKey: vi.fn(async () => ({ id: 20, key: 'pastor', displayName: 'Pastor', isSystem: true })) },
     audit: { insert: vi.fn(async () => undefined) },
