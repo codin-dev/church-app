@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Family pages and the member import preview show a member's age in full years, instead of counting the new year before the birthday (e.g. 15 instead of 14).
+
 ## [1.4.1] - 2026-11-23
 
 - An administrator can give the first leading position (e.g. Pastor) and pick the main pastor even when the Pastor role was assigned from Utilizatori first, instead of the leading types being missing from "Slujitori".
