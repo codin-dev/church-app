@@ -7,6 +7,7 @@ import TagFilter from '@/components/members/tags/TagFilter';
 import { Download, FolderOpen, Search, Upload } from 'lucide-react';
 import { API_BASE } from '@/lib/apiBase';
 import { useAuth } from '@/contexts/AuthContext';
+import { calculateAge } from '@/lib/dateUtils';
 
 type TabType = 'template' | 'export' | 'import';
 
@@ -679,16 +680,8 @@ export default function MemberImportExportPage() {
 
                             // Calculate age from birth_date
                             let ageDisplay = '-';
-                            if (row.data.data_nasterii) {
-                              const birthDate = new Date(row.data.data_nasterii);
-                              const today = new Date();
-                              let age = today.getFullYear() - birthDate.getFullYear();
-                              const monthDiff = today.getMonth() - birthDate.getMonth();
-                              if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-                                age--;
-                              }
-                              ageDisplay = `${age} ani`;
-                            }
+                            const age = calculateAge(row.data.data_nasterii);
+                            if (age !== null) ageDisplay = `${age} ani`;
 
                             return (
                               <tr key={row.rowNumber}>

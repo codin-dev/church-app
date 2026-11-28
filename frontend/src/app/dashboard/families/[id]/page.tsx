@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import HistorySection from '@/components/history/HistorySection';
 import AddDependentModal from './components/AddDependentModal';
 import { Plus, User } from 'lucide-react';
+import { calculateAge } from '@/lib/dateUtils';
 
 export default function FamilyDetailPage() {
   const { hasPermission, hasRole } = useAuth();
@@ -174,10 +175,6 @@ export default function FamilyDetailPage() {
     return new Date(date).toLocaleDateString('ro-RO');
   };
 
-  const calculateAge = (birthDate: string) => {
-    return new Date().getFullYear() - new Date(birthDate).getFullYear();
-  };
-
   const getRelationshipBadge = (type: string) => {
     const badges: Record<string, { label: string; className: string }> = {
       head: { label: 'Cap Familie', className: 'bg-purple-100 text-purple-800' },
@@ -309,7 +306,7 @@ export default function FamilyDetailPage() {
                 <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
                   <div>
                     <span className="text-slate-600">Vârstă:</span>{' '}
-                    <span className="font-medium">{calculateAge(headMember.birth_date)} ani</span>
+                    <span className="font-medium">{calculateAge(headMember.birth_date) ?? '-'} ani</span>
                   </div>
                   <div>
                     <span className="text-slate-600">Email:</span>{' '}
@@ -359,7 +356,7 @@ export default function FamilyDetailPage() {
                 <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
                   <div>
                     <span className="text-slate-600">Vârstă:</span>{' '}
-                    <span className="font-medium">{calculateAge(spouseMember.birth_date)} ani</span>
+                    <span className="font-medium">{calculateAge(spouseMember.birth_date) ?? '-'} ani</span>
                   </div>
                   <div>
                     <span className="text-slate-600">Email:</span>{' '}
@@ -451,7 +448,7 @@ export default function FamilyDetailPage() {
                     <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
                       <div>
                         <span className="text-slate-600">Vârstă:</span>{' '}
-                        <span className="font-medium">{calculateAge(child.birth_date)} ani</span>
+                        <span className="font-medium">{calculateAge(child.birth_date) ?? '-'} ani</span>
                       </div>
                       <div>
                         <span className="text-slate-600">Email:</span>{' '}
@@ -560,7 +557,7 @@ export default function FamilyDetailPage() {
                       <option value={0}>-- Selectează --</option>
                       {availableMembers.map((member) => (
                         <option key={member.id} value={member.id}>
-                          {member.full_name} ({member.gender === 'M' ? 'M' : 'F'}, {calculateAge(member.birth_date)} ani)
+                          {member.full_name} ({member.gender === 'M' ? 'M' : 'F'}, {calculateAge(member.birth_date) ?? '-'} ani)
                         </option>
                       ))}
                     </select>
