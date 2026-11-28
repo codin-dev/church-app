@@ -6,6 +6,7 @@ import { familyApi } from '@/lib/familyApi';
 import { memberApi } from '@/lib/memberApi';
 import { Member } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
+import { calculateAge } from '@/lib/dateUtils';
 
 export default function NewFamilyPage() {
   const { hasPermission } = useAuth();
@@ -175,7 +176,7 @@ export default function NewFamilyPage() {
                 <option value={0}>-- Selectează --</option>
                 {availableForHead.map((member) => (
                   <option key={member.id} value={member.id}>
-                    {member.full_name} ({member.gender === 'M' ? 'M' : 'F'}, {new Date().getFullYear() - new Date(member.birth_date).getFullYear()} ani)
+                    {member.full_name} ({member.gender === 'M' ? 'M' : 'F'}, {calculateAge(member.birth_date) ?? '-'} ani)
                   </option>
                 ))}
               </select>
@@ -211,7 +212,7 @@ export default function NewFamilyPage() {
                 <option value={0}>-- Fără soț/soție --</option>
                 {availableForSpouse.map((member) => (
                   <option key={member.id} value={member.id}>
-                    {member.full_name} ({member.gender === 'M' ? 'M' : 'F'}, {new Date().getFullYear() - new Date(member.birth_date).getFullYear()} ani)
+                    {member.full_name} ({member.gender === 'M' ? 'M' : 'F'}, {calculateAge(member.birth_date) ?? '-'} ani)
                   </option>
                 ))}
               </select>
@@ -238,7 +239,7 @@ export default function NewFamilyPage() {
                       className="w-4 h-4 text-brand-ink rounded focus:ring-focus"
                     />
                     <span className="text-sm">
-                      {member.full_name} ({member.gender === 'M' ? 'M' : 'F'}, {new Date().getFullYear() - new Date(member.birth_date).getFullYear()} ani)
+                      {member.full_name} ({member.gender === 'M' ? 'M' : 'F'}, {calculateAge(member.birth_date) ?? '-'} ani)
                     </span>
                   </label>
                 ))}
