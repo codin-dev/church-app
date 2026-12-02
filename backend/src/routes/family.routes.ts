@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { body } from 'express-validator';
+import { body, param } from 'express-validator';
 import { FamilyController } from '../controllers/FamilyController';
 import { validate } from '../middleware/validation';
 import { authenticate, authorize, requireAdmin } from '../middleware/auth';
@@ -92,6 +92,10 @@ router.post(
       .optional()
       .isArray()
       .withMessage('Lista copiilor trebuie să fie un array'),
+    body('spouseName')
+      .optional({ values: 'null' })
+      .isString()
+      .withMessage('Numele soțului/soției trebuie să fie un text'),
   ]),
   familyController.createFamilyWithRelationships
 );
@@ -133,6 +137,21 @@ router.put(
       .withMessage('ID-ul capului familiei este obligatoriu'),
   ]),
   familyController.updateHeadOfHousehold
+);
+
+// Name of the head's spouse who is not a church member (empty removes it)
+router.put(
+  '/:id/spouse-name',
+  authenticate,
+  authorize('manage_members'),
+  validate([
+    param('id').isInt().withMessage('ID invalid'),
+    body('spouseName')
+      .optional({ values: 'null' })
+      .isString()
+      .withMessage('Numele soțului/soției trebuie să fie un text'),
+  ]),
+  familyController.updateNonMemberSpouseName
 );
 
 // Update marriage date

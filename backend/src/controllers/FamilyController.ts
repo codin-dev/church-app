@@ -1,5 +1,6 @@
 import { Response } from 'express';
 import { FamilyService } from '../services/FamilyService';
+import { FamilySpouseNameService } from '../services/FamilySpouseNameService';
 import { MemberRepository } from '../repositories/MemberRepository';
 import { FamilyRelationshipRepository } from '../repositories/FamilyRelationshipRepository';
 import { asyncHandler } from '../middleware/errorHandler';
@@ -12,6 +13,7 @@ import { familyRole } from '../utils/familyRole';
 
 export class FamilyController {
   private familyService: FamilyService;
+  private familySpouseNameService = new FamilySpouseNameService();
   private memberRepository: MemberRepository;
   private familyRelationshipRepository: FamilyRelationshipRepository;
 
@@ -195,14 +197,15 @@ export class FamilyController {
 
   createFamilyWithRelationships = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {
-      const { familyName, headOfHouseholdId, spouseId, childrenIds } = req.body;
+      const { familyName, headOfHouseholdId, spouseId, childrenIds, spouseName } = req.body;
 
       const family = await this.familyService.createFamilyWithRelationships(
         familyName,
         headOfHouseholdId,
         spouseId,
         childrenIds,
-        req.user!.id
+        req.user!.id,
+        spouseName
       );
 
       res.status(201).json({
@@ -227,6 +230,21 @@ export class FamilyController {
       res.json({
         success: true,
         message: 'Capul familiei a fost actualizat cu succes',
+      });
+    }
+  );
+
+  updateNonMemberSpouseName = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response) => {
+      await this.familySpouseNameService.setNonMemberSpouseName(
+        parseInt(req.params.id),
+        req.body.spouseName,
+        req.user!.id
+      );
+
+      res.json({
+        success: true,
+        message: 'Numele soțului/soției a fost actualizat',
       });
     }
   );
@@ -385,6 +403,7 @@ export class FamilyController {
         `SELECT * FROM family_relationships
          WHERE family_id = $1
            AND relationship_type = 'spouse'
+           AND related_member_id IS NOT NULL
            AND (member_id = $2 OR related_member_id = $2)
          LIMIT 1`,
         [familyId, family.head_of_household_id]

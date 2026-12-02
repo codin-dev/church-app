@@ -49,6 +49,8 @@ export interface CreateFamilyRequest {
   headOfHouseholdId: number;
   spouseId?: number;
   childrenIds?: number[];
+  /** Spouse who is not a church member: only the name is kept */
+  spouseName?: string;
 }
 
 export interface AddMemberRequest {
@@ -88,6 +90,11 @@ export const familyApi = {
   // Update head of household
   updateHead: async (id: number, headOfHouseholdId: number): Promise<ApiResponse<void>> => {
     return api.put(`/families/${id}/head`, { headOfHouseholdId });
+  },
+
+  // Name of the head's spouse who is not a church member (empty removes it)
+  updateSpouseName: async (id: number, spouseName: string): Promise<ApiResponse<void>> => {
+    return api.put(`/families/${id}/spouse-name`, { spouseName });
   },
 
   // Update marriage date

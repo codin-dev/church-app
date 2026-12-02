@@ -6,6 +6,7 @@ import { Logger } from '../utils/logger';
 import { Family, FamilyWithStats, FamilyWithRelationships } from '../types';
 import { pool } from '../config/database';
 import { setAuditActor, withAuditActor } from '../audit/actor';
+import { cleanSpouseName } from './FamilySpouseNameService';
 
 const logger = new Logger('FamilyService');
 
@@ -103,11 +104,14 @@ export class FamilyService {
     headOfHouseholdId: number,
     spouseId: number | undefined,
     childrenIds: number[] | undefined,
-    actorId: number
+    actorId: number,
+    nonMemberSpouseName?: unknown
   ): Promise<Family> {
     if (!familyName || familyName.trim().length === 0) {
       throw new ValidationError('Numele familiei este obligatoriu');
     }
+    // A spouse who is a member wins: the name is only for a spouse outside the church
+    const spouseName = spouseId ? null : cleanSpouseName(nonMemberSpouseName);
 
     // Validate head of household exists and is a registered member
     const head = await this.memberRepository.findById(headOfHouseholdId);
@@ -182,6 +186,13 @@ export class FamilyService {
           headOfHouseholdId,
           null,
           true,
+          client
+        );
+      } else if (spouseName) {
+        await this.familyRelationshipRepository.setNonMemberSpouseName(
+          family.id,
+          headOfHouseholdId,
+          spouseName,
           client
         );
       }
@@ -262,8 +273,10 @@ export class FamilyService {
         throw new NotFoundError('Soțul/Soția nu a fost găsit(ă)');
       }
 
-      // Add bidirectional spouse relationship
+      // Add bidirectional spouse relationship; a name kept for a spouse outside the church goes
       await withAuditActor({ userId: actorId }, async client => {
+        await this.familyRelationshipRepository.removeNonMemberSpouse(familyId, memberId, client);
+        await this.familyRelationshipRepository.removeNonMemberSpouse(familyId, relatedMemberId, client);
         await this.familyRelationshipRepository.addSpouseRelationship(
           familyId,
           memberId,
