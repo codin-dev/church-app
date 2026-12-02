@@ -125,7 +125,8 @@ export function normalizePhoneInForm(form: MemberForm): MemberForm {
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function today(): string {
+/** Today's local date as YYYY-MM-DD (the max for date inputs) */
+export function todayISO(): string {
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -137,7 +138,7 @@ export function validateMemberSection(section: MemberSection, form: MemberForm):
     if (!form.first_name.trim()) return 'Completează prenumele.';
     if (!form.last_name.trim()) return 'Completează numele.';
     if (!form.birth_date) return 'Completează data nașterii.';
-    if (form.birth_date > today()) return 'Data nașterii nu poate fi în viitor.';
+    if (form.birth_date > todayISO()) return 'Data nașterii nu poate fi în viitor.';
     if (!form.gender) return 'Alege genul.';
   }
   if (section === 'contact') {
