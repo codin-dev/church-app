@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');
 const REG = 'localhost:5000/org';
 
-// Fakes on PATH: docker, npm, and node (scan-terms runs for real, `node --test` is only logged)
+// Fakes on PATH: docker, npm, and node (`node --test` is only logged)
 const FAKE_DOCKER = `#!/usr/bin/env bash
 printf '%s\\n' "$*" >> "$FAKE_LOG"
 case "$1" in
@@ -41,14 +41,9 @@ const fakeGit = real => `#!/usr/bin/env bash
 if [ "$1" = ls-remote ] && [ -n "\${FAKE_GIT_WARN:-}" ]; then echo "warning: Permanently added host to known hosts" >&2; fi
 exec "${real}" "$@"
 `;
-const FAKE_SCAN_IMAGE = `#!/usr/bin/env bash
-printf 'scan %s\\n' "$1" >> "$FAKE_STEPS"
-case "$1" in *"\${FAKE_SCAN_FAIL:-@@}"*) exit "\${FAKE_SCAN_RC:-1}" ;; esac
-exit 0
-`;
 
 /** A scratch git clone with the release scripts and fakes first on PATH */
-function sandbox(fn, { changelog = '# Changelog\n\n## [1.2.3] - 2026-11-01\n- first\n', terms = 'zzforbiddenzz\n', origin = true } = {}) {
+function sandbox(fn, { changelog = '# Changelog\n\n## [1.2.3] - 2026-11-01\n- first\n', origin = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'release-test-'));
   try {
     const repo = join(root, 'repo');
@@ -65,9 +60,6 @@ function sandbox(fn, { changelog = '# Changelog\n\n## [1.2.3] - 2026-11-01\n- fi
     writeFileSync(join(repo, '.gitignore'), 'secret.env\n');
     writeFileSync(join(repo, 'README.md'), 'hello\n');
     if (changelog !== null) writeFileSync(join(repo, 'CHANGELOG.md'), changelog);
-    // The sandbox copy of the image scan is a stub: the real one needs a Docker daemon
-    writeFileSync(join(repo, 'scripts', 'release', 'scan-image.sh'), FAKE_SCAN_IMAGE);
-    chmodSync(join(repo, 'scripts', 'release', 'scan-image.sh'), 0o755);
     const bin = join(root, 'bin');
     mkdirSync(bin);
     const realGit = spawnSync('bash', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
@@ -75,7 +67,6 @@ function sandbox(fn, { changelog = '# Changelog\n\n## [1.2.3] - 2026-11-01\n- fi
       writeFileSync(join(bin, n), body);
       chmodSync(join(bin, n), 0o755);
     }
-    writeFileSync(join(root, 'terms.txt'), terms);
     const log = join(root, 'docker.log');
     const steps = join(root, 'steps.log');
     writeFileSync(log, '');
@@ -91,7 +82,7 @@ function sandbox(fn, { changelog = '# Changelog\n\n## [1.2.3] - 2026-11-01\n- fi
     const run = (args, env = {}) => spawnSync('bash', [join(repo, 'scripts', 'release', 'release.sh'), ...args], {
       cwd: repo, encoding: 'utf8',
       env: {
-        PATH: `${bin}:${process.env.PATH}`, HOME: root, FAKE_LOG: log, FAKE_STEPS: steps, FORBIDDEN_TERMS_FILE: join(root, 'terms.txt'),
+        PATH: `${bin}:${process.env.PATH}`, HOME: root, FAKE_LOG: log, FAKE_STEPS: steps,
         ...ident, REGISTRY: REG, ...env,
       },
     });
@@ -124,27 +115,6 @@ test('refuses a registry that does not match the strict pattern', () => sandbox(
   assert.equal(t.dockerLog(), '');
 }));
 
-test('refuses a registry whose name is on the term list, without printing the term', () => sandbox(t => {
-  const r = t.run(['1.2.3'], { REGISTRY: 'localhost:5000/zzforbiddenzz' });
-  assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /neutr/i);
-  assert.doesNotMatch(r.stderr + r.stdout, /zzforbiddenzz/);
-  assert.equal(t.dockerLog(), '');
-  untouched(t);
-}));
-
-test('a real registry always uses the default term list and prints its line count', () => sandbox(t => {
-  let r = t.run(['1.2.3'], { REGISTRY: 'registry.test/org' });
-  assert.notEqual(r.status, 0, 'the override list must be ignored; the default list is missing here');
-  assert.match(r.stderr, /forbidden-terms|listă|lista/i);
-  mkdirSync(join(t.root, '.config', 'chapp'), { recursive: true });
-  writeFileSync(join(t.root, '.config', 'chapp', 'forbidden-terms.txt'), 'qqotherqq\n# c\nwwthirdww\n');
-  r = t.run(['1.2.3'], { REGISTRY: 'registry.test/org', FORBIDDEN_TERMS_FILE: join(t.root, 'terms.txt') });
-  assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /\b3\b.*(linii|line)|(linii|line).*\b3\b/);
-  assert.doesNotMatch(r.stdout + r.stderr, /qqotherqq|wwthirdww/);
-}));
-
 test('refuses a dirty tree, untracked files included', () => sandbox(t => {
   writeFileSync(join(t.repo, 'README.md'), 'changed\n');
   assert.notEqual(t.run(['1.2.3']).status, 0);
@@ -171,30 +141,6 @@ test('refuses when the CHANGELOG section is empty', () => sandbox(t => {
 test('refuses when CHANGELOG is missing', () => sandbox(t => {
   assert.match(t.run(['1.2.3']).stderr, /CHANGELOG/);
 }, { changelog: null }));
-
-test('refuses when the tree scan finds a term', () => sandbox(t => {
-  writeFileSync(join(t.repo, 'notes.txt'), 'this has zzforbiddenzz inside\n');
-  t.git('add', '-A'); t.git('commit', '-q', '-m', 'term');
-  const r = t.run(['1.2.3']);
-  assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /scan/i);
-  assert.doesNotMatch(r.stderr + r.stdout, /zzforbiddenzz/);
-  assert.doesNotMatch(t.dockerLog(), /build/);
-  untouched(t);
-}));
-
-test('a missing term list stops the release', () => sandbox(t => {
-  const r = t.run(['1.2.3'], { FORBIDDEN_TERMS_FILE: '/nonexistent/list.txt' });
-  assert.notEqual(r.status, 0);
-  assert.doesNotMatch(t.dockerLog(), /build/);
-}));
-
-test('the tagged tree is scanned before the first push', () => sandbox(t => {
-  // The registry value is excepted from the first check; only the scan of the tagged commit can catch it
-  const r = t.run(['1.2.3'], { REGISTRY: 'localhost:5000/zzforbiddenzz' });
-  assert.notEqual(r.status, 0);
-  untouched(t);
-}, { terms: 'zzforbiddenzz\n!registry.txt\n' }));
 
 test('refuses a version that is already published, and says to check by hand when the answer is unclear', () => sandbox(t => {
   let r = t.run(['1.2.3'], { FAKE_PUBLISHED: '1' });
@@ -249,11 +195,10 @@ test('a failing default step stops the release before any build', () => {
 });
 
 test('the environment cannot replace a step', () => sandbox(t => {
-  const r = t.run(['1.2.3'], { RELEASE_TEST_CMD: 'echo SKIPPED >> "$FAKE_STEPS"', RELEASE_BUILD_CMD: 'true', RELEASE_SCAN_IMAGE_CMD: 'true' });
+  const r = t.run(['1.2.3'], { RELEASE_TEST_CMD: 'echo SKIPPED >> "$FAKE_STEPS"', RELEASE_BUILD_CMD: 'true' });
   assert.equal(r.status, 0, r.stderr);
   assert.doesNotMatch(t.steps(), /SKIPPED/);
   assert.match(t.dockerLog(), /build/);
-  assert.match(t.steps(), /scan /);
 }));
 
 test('images are built for linux/amd64 from an archive of the commit, so ignored files stay out', () => sandbox(t => {
@@ -302,17 +247,6 @@ test('an image that is not amd64 is not pushed', () => sandbox(t => {
   untouched(t);
 }));
 
-test('refuses when an image scan finds a term or cannot run, and pushes nothing', () => {
-  for (const env of [{ FAKE_SCAN_FAIL: 'frontend' }, { FAKE_SCAN_FAIL: 'backend' }, { FAKE_SCAN_FAIL: 'backend', FAKE_SCAN_RC: '2' }]) {
-    sandbox(t => {
-      const r = t.run(['1.2.3'], env);
-      assert.notEqual(r.status, 0);
-      untouched(t);
-      assert.match(readFileSync(join(t.repo, 'deploy', 'release.env'), 'utf8'), /APP_VERSION=<version>/);
-    });
-  }
-});
-
 test('a failure on the second push says which image is out and how to recover; no tag', () => sandbox(t => {
   const r = t.run(['1.2.3'], { FAKE_PUSH_FAIL: 'backend' });
   assert.notEqual(r.status, 0);
@@ -334,7 +268,6 @@ test('pushes both images and tags the commit only after every check', () => sand
   const r = t.run(['1.2.3']);
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(pushes(t.dockerLog()).sort(), [`push ${REG}/church-app-backend:1.2.3`, `push ${REG}/church-app-frontend:1.2.3`]);
-  assert.match(t.steps(), new RegExp(`scan ${REG}/church-app-backend:1.2.3[\\s\\S]*scan ${REG}/church-app-frontend:1.2.3`));
   assert.equal(t.git('tag').stdout.trim(), 'v1.2.3');
   assert.match(readFileSync(join(t.repo, 'deploy', 'release.env'), 'utf8'), /^REGISTRY=<registry>$/m);
   assert.equal(t.git('rev-parse', 'HEAD').stdout.trim(), before, 'the branch did not move');
@@ -348,14 +281,20 @@ test('pushes both images and tags the commit only after every check', () => sand
   assert.equal(t.git('ls-remote', '--tags', 'origin').stdout, '', 'the script itself pushes no tag');
 }));
 
-test('release.sh and scan-image.sh are executable in git', () => {
-  for (const f of ['release.sh', 'scan-image.sh']) {
+test('release.sh is executable in git', () => {
+  for (const f of ['release.sh']) {
     const mode = spawnSync('git', ['ls-files', '-s', `scripts/release/${f}`], { cwd: repoRoot, encoding: 'utf8' }).stdout;
     assert.match(mode, /^100755 /, f);
   }
   assert.ok(statSync(join(here, 'release.sh')).mode & 0o100);
   assert.ok(existsSync(join(here, 'release.sh')));
 });
+
+test('a release needs no forbidden-terms list: the scan runs only on pull requests', () => sandbox(t => {
+  const r = t.run(['1.2.3'], { REGISTRY: 'registry.test/org' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!existsSync(join(t.root, '.config', 'chapp', 'forbidden-terms.txt')));
+}));
 
 test('--first-publish accepts only a denied or unauthorized answer', () => {
   sandbox(t => {
@@ -392,13 +331,6 @@ test('an ssh warning on stderr of ls-remote is not read as a tag', () => sandbox
   const r = t.run(['1.2.3'], { FAKE_GIT_WARN: '1' });
   assert.equal(r.status, 0, r.stderr);
 }));
-
-test('a term list that cannot be used has its own message', () => sandbox(t => {
-  const r = t.run(['1.2.3']);
-  assert.notEqual(r.status, 0);
-  assert.doesNotMatch(r.stderr, /nu este acceptat/);
-  assert.match(r.stderr, /listă|lista/i);
-}, { terms: '# only a comment\n' }));
 
 test('a CHANGELOG section with only a ### heading is empty', () => sandbox(t => {
   const r = t.run(['1.2.3']);

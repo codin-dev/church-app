@@ -5,7 +5,7 @@
 # church-app-deploy-X.Y.Z.tar.gz: the deploy/ folder of the tagged commit (release.env holds the real
 # REGISTRY and APP_VERSION). A client installs from that archive alone: no git, no clone.
 # Order: checks (version, tag local and on origin, release.env in the tag, CHANGELOG section, no release yet)
-# -> build the archive -> scan it -> create the release -> print the download command for clients.
+# -> build the archive -> create the release -> print the download command for clients.
 # Needs the GitHub CLI (gh), logged in with access to the repository.
 set -euo pipefail
 
@@ -26,10 +26,6 @@ asset="church-app-deploy-$version.tar.gz"
 command -v gh >/dev/null 2>&1 || die "Lipsește GitHub CLI (gh). Instalați-l și autentificați-vă (gh auth login)."
 repo="$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)" ||
   die "Nu pot afla depozitul GitHub (gh repo view). Verificați gh auth status și remote-ul origin."
-
-terms="${FORBIDDEN_TERMS_FILE:-$HOME/.config/chapp/forbidden-terms.txt}"
-export FORBIDDEN_TERMS_FILE="$terms"
-[ -s "$terms" ] || die "Lista privată de termeni lipsește sau e goală ($terms). Nu public nimic."
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/github-release.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
@@ -64,10 +60,6 @@ tar -xzf "$work/$asset" -C "$work/check"
 [ -x "$work/check/deploy/install.sh" ] || die "Arhiva nu conține deploy/install.sh executabil."
 [ -f "$work/check/deploy/compose.coolify.yml" ] || die "Arhiva nu conține deploy/compose.coolify.yml."
 [ -x "$work/check/deploy/coolify-compose.sh" ] || die "Arhiva nu conține deploy/coolify-compose.sh executabil."
-node scripts/release/scan-terms.mjs "$work/check" >"$work/scan.log" 2>&1 || {
-  cat "$work/scan.log" >&2
-  die "Arhiva a găsit termeni interziși sau scanarea a eșuat. Nu public nimic."
-}
 
 say "Creez release-ul $tag pe $repo"
 gh release create "$tag" "$work/$asset" --repo "$repo" --verify-tag --title "$version" --notes-file "$work/notes.md" >/dev/null ||

@@ -2,12 +2,11 @@
 # Adds linux/arm64 to a version that is already published: REGISTRY=<host>/<owner> scripts/release/release-arm64.sh <X.Y.Z>
 # Run it after release.sh (the Intel/AMD release) of the same version, on an Arm machine (the Arm workflow does).
 # Order: checks (version, registry name, tag vX.Y.Z, both images published) -> build both images (linux/arm64) from
-# an archive of the tag -> scan both -> push <image>:X.Y.Z-arm64 -> merge <image>:X.Y.Z (the amd64 image already
-# there) and the arm64 one into one multi-arch <image>:X.Y.Z. Nothing is pushed before every build and scan passed.
+# an archive of the tag -> push <image>:X.Y.Z-arm64 -> merge <image>:X.Y.Z (the amd64 image already
+# there) and the arm64 one into one multi-arch <image>:X.Y.Z. Nothing is pushed before every build passed.
 # An image whose :X.Y.Z already has arm64 is left alone; if both have it, the script says so and stops.
 # You must already be logged in to the registry (docker login); the script never logs in.
-# Env: REGISTRY (required, lowercase host/owner). FORBIDDEN_TERMS_FILE is honoured only when REGISTRY is on
-# localhost or 127.0.0.1 (tests); a real run uses the default list.
+# Env: REGISTRY (required, lowercase host/owner).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,19 +27,11 @@ host_re='[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]+)?'
 seg_re='[a-z0-9]+([._-][a-z0-9]+)*'
 [[ "$registry" =~ ^${host_re}(/${seg_re})+$ ]] ||
   die "REGISTRY lipsește sau nu are forma <gazdă>/<organizație> cu litere mici (ex.: ghcr.io/organizatie). Valoarea nu poate fi un text de umplutură."
-registry_host="${registry%%/*}"
 tag="v$version"
 bases=("$registry/church-app-backend" "$registry/church-app-frontend")
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/release-arm64.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
-
-case "$registry_host" in
-  localhost|localhost:*|127.0.0.1|127.0.0.1:*) terms="${FORBIDDEN_TERMS_FILE:-$HOME/.config/chapp/forbidden-terms.txt}" ;;
-  *) terms="$HOME/.config/chapp/forbidden-terms.txt" ;;
-esac
-export FORBIDDEN_TERMS_FILE="$terms"
-[ -s "$terms" ] || die "Lista privată de termeni lipsește sau e goală ($terms). Nu public nimic."
 
 say "Verific tag-ul $tag"
 git rev-parse -q --verify "refs/tags/$tag^{commit}" >/dev/null ||
@@ -78,11 +69,6 @@ for base in "${todo[@]}"; do
     die "Construirea imaginii $name (arm64) a eșuat. Nu public nimic."
   arch="$(docker image inspect --format '{{.Architecture}}' "$base:$version-arm64")" || die "Nu pot inspecta imaginea $base:$version-arm64."
   [ "$arch" = "arm64" ] || die "Imaginea $base:$version-arm64 nu este arm64 (este \"$arch\"). Nu public nimic."
-done
-
-for base in "${todo[@]}"; do
-  say "Scanez imaginea $base:$version-arm64 (durează)"
-  "$here/scan-image.sh" "$base:$version-arm64" || die "Scanarea imaginii $base:$version-arm64 a eșuat sau a găsit termeni interziși. Nu public nimic."
 done
 
 say "Public imaginile arm64"

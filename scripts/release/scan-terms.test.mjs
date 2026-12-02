@@ -133,13 +133,6 @@ test('the number of excepted paths is printed and unused exceptions warn', () =>
   });
 });
 
-test('scan-image.sh exits 2 for a missing image or no argument', () => {
-  const sh = join(dirname(script), 'scan-image.sh');
-  assert.equal(spawnSync('bash', [sh], { encoding: 'utf8' }).status, 2);
-  const res = spawnSync('bash', [sh, 't1scan-does-not-exist:none'], { encoding: 'utf8' });
-  assert.equal(res.status, 2);
-});
-
 test('several roots share the exceptions written relative to each root', () => {
   withRoot((root) => {
     for (const d of ['one', 'two']) {

@@ -2,7 +2,7 @@
 # It publishes the amd64 images (Intel/AMD servers). arm64 follows with the other workflow, release-arm64.yml:
 # run it afterwards with the same version.
 # It runs the same scripts as a release from a laptop, on a native x86 runner:
-#   scripts/release/release.sh   checks, tests, builds and scans the images, pushes them to GHCR, creates the tag
+#   scripts/release/release.sh   checks, tests, builds the images, pushes them to GHCR, creates the tag
 #   git push of the tag
 #   scripts/release/github-release.sh   GitHub Release with the CHANGELOG notes and the deploy archive
 #   scripts/release/prune-images.sh   keeps the newest 10 image versions in GHCR
@@ -40,18 +40,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-
-      - name: Write the private list of forbidden terms
-        env:
-          FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
-        run: |
-          if [ -z "$FORBIDDEN_TERMS" ]; then
-            echo "::error::The FORBIDDEN_TERMS secret is missing; nothing is published."
-            exit 1
-          fi
-          install -d -m 700 "$HOME/.config/chapp"
-          printf '%s\n' "$FORBIDDEN_TERMS" > "$HOME/.config/chapp/forbidden-terms.txt"
-          chmod 600 "$HOME/.config/chapp/forbidden-terms.txt"
 
       - name: Install dependencies (release.sh runs the tests)
         run: |
@@ -93,7 +81,3 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: scripts/release/prune-images.sh "$OWNER" 10
-
-      - name: Remove the private list
-        if: always()
-        run: rm -f "$HOME/.config/chapp/forbidden-terms.txt"
