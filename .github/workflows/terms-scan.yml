@@ -2,10 +2,11 @@
 # its people, its domain). The list is never in the repo: it comes from the FORBIDDEN_TERMS secret.
 name: Forbidden terms scan
 
-# No push trigger: main and dev only change through PRs, which are already scanned.
+# Runs once per change, on the PR into dev. Not on the release PR (dev -> main: the same content, already
+# scanned) and not during the release itself (a release never rebuilds anything that skipped this check).
 on:
   pull_request:
-    branches: [main, dev]
+    branches: [dev]
   workflow_dispatch:
 
 permissions:
