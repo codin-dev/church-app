@@ -54,8 +54,7 @@ export default function EditMemberPage() {
         setUserId(response.data.user_id ?? null);
         if (response.data.gender === 'M') {
           ministryRolesApi.getMemberRoles(memberId)
-            .then(roles => setSelectedRoleIds(new Set(// The API answers with { id, name } although the type says role_id: accept both, as the old page did.
-            (roles.data ?? []).map(role => (role as { role_id?: number; id?: number }).role_id ?? (role as { id: number }).id))))
+            .then(roles => setSelectedRoleIds(new Set((roles.data ?? []).map(role => role.id))))
             .catch(() => undefined);
         }
       })
