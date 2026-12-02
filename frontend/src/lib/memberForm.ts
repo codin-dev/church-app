@@ -96,11 +96,15 @@ export function memberToForm(member: Member): MemberForm {
   };
 }
 
+/** Columns the backend can store as '' to clear them (a DATE or INT column rejects '') */
+const DATE_FIELDS: (keyof MemberForm)[] = ['birth_date', 'member_since', 'baptism_date'];
+
 /**
- * The API payload for the given sections only. Empty values are left out (the backend keeps what it has),
- * spouse fields only for married people, membership fields only for registered members.
+ * The API payload for the given sections only: spouse fields only for married people, membership fields only for
+ * registered members. Empty values are left out (the backend keeps what it has), except when editing: a text field
+ * that had a value in `original` and was emptied is sent as '' so the backend clears it.
  */
-export function formToPayload(form: MemberForm, sections: MemberSection[]): Partial<Member> {
+export function formToPayload(form: MemberForm, sections: MemberSection[], original?: MemberForm): Partial<Member> {
   const payload: Record<string, string | number> = {};
   for (const section of sections) {
     for (const field of SECTION_FIELDS[section]) {
@@ -108,7 +112,12 @@ export function formToPayload(form: MemberForm, sections: MemberSection[]): Part
       if (MEMBERSHIP_FIELDS.includes(field) && !form.is_registered_member) continue;
       if (field === 'member_method' && !form.member_since) continue;
       const value = String(form[field]).trim();
-      if (!value) continue;
+      if (!value) {
+        const cleared = original && String(original[field]).trim() !== ''
+          && !DATE_FIELDS.includes(field) && !NUMBER_FIELDS.includes(field);
+        if (cleared) payload[field] = '';
+        continue;
+      }
       payload[field] = NUMBER_FIELDS.includes(field) ? Number.parseInt(value, 10) : value;
     }
   }

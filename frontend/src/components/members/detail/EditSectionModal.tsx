@@ -57,7 +57,7 @@ export default function EditSectionModal({ member, section, onClose, onSaved, on
     setSaving(true);
     setError('');
     try {
-      await memberApi.update(member.id, formToPayload(ready, [section]));
+      await memberApi.update(member.id, formToPayload(ready, [section], memberToForm(member)));
       onSaved();
     } catch (saveError) {
       setError(saveError instanceof Error && saveError.message ? saveError.message : 'Nu am putut salva. Încearcă din nou.');

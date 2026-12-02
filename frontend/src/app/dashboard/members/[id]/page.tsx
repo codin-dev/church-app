@@ -198,12 +198,14 @@ export default function MemberDetailPage() {
               Scrisoare nouă
             </Link>
           )}
-          <Link
-            href={`/dashboard/members/${member.id}/edit`}
-            className="bg-brand text-white px-4 py-2 rounded-xl hover:bg-brand-deep min-h-12"
-          >
-            Editează pas cu pas
-          </Link>
+          {canEdit && (
+            <Link
+              href={`/dashboard/members/${member.id}/edit`}
+              className="bg-brand text-white px-4 py-2 rounded-xl hover:bg-brand-deep min-h-12"
+            >
+              Editează pas cu pas
+            </Link>
+          )}
           <button
             onClick={() => router.back()}
             className="bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"

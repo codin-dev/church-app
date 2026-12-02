@@ -30,6 +30,8 @@ export default function EditMemberPage() {
   const isAdmin = user?.roles.includes('admin') ?? false;
 
   const [form, setForm] = useState<MemberForm | null>(null);
+  // As loaded, so that emptied fields are sent as cleared
+  const [original, setOriginal] = useState<MemberForm | null>(null);
   const [fullName, setFullName] = useState('');
   const [userId, setUserId] = useState<number | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -50,6 +52,7 @@ export default function EditMemberPage() {
       .then(response => {
         if (!response.data) throw new Error();
         setForm(memberToForm(response.data));
+        setOriginal(memberToForm(response.data));
         setFullName(response.data.full_name);
         setUserId(response.data.user_id ?? null);
         if (response.data.gender === 'M') {
@@ -81,7 +84,7 @@ export default function EditMemberPage() {
     setForm(ready);
     setSaving(true);
     try {
-      await memberApi.update(memberId, formToPayload(ready, ['personal', 'contact', 'address', 'church', 'notes']));
+      await memberApi.update(memberId, formToPayload(ready, ['personal', 'contact', 'address', 'church', 'notes'], original ?? undefined));
       if (ready.gender === 'M') await ministryRolesApi.setMemberRoles(memberId, Array.from(selectedRoleIds));
       router.push(`/dashboard/members/${memberId}`);
     } catch (error) {

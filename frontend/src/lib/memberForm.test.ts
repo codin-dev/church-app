@@ -98,3 +98,19 @@ test('validateMemberSection checks the email shape', () => {
     'Adresa de email nu este validă.',
   );
 });
+
+test('formToPayload clears a text field that was emptied while editing', () => {
+  const original = { ...emptyMemberForm(true), email: 'vechi@example.com', notes: 'notă', address_street: 'Str. Veche' };
+  const edited = { ...original, email: '', notes: '', address_street: '' };
+  const payload = formToPayload(edited, ['contact', 'notes', 'address'], original);
+  assert.equal(payload.email, '');
+  assert.equal(payload.notes, '');
+  assert.equal(payload.address_street, '');
+});
+
+test('formToPayload leaves out fields that were already empty, and dates and numbers it cannot clear', () => {
+  const original = { ...emptyMemberForm(true), baptism_date: '2001-01-01', address_floor: '2' };
+  const edited = { ...original, baptism_date: '', address_floor: '' };
+  const payload = formToPayload(edited, ['church', 'address'], original);
+  assert.deepEqual(Object.keys(payload), []);
+});

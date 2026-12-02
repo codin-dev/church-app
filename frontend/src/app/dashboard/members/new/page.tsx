@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { memberApi } from '@/lib/memberApi';
 import { familyApi, FamilyStats } from '@/lib/familyApi';
@@ -35,6 +35,8 @@ function NewMemberWizard() {
   const [family, setFamily] = useState<FamilyStats | null>(null);
   const [saving, setSaving] = useState(false);
   const [maxVisited, setMaxVisited] = useState(presetType ? 1 : 0);
+  // Set once the family endpoint created the child: a retry after a failed contact update must not create it again
+  const createdChildId = useRef<number | null>(null);
 
   const steps = type === 'dependent' ? DEPENDENT_STEPS : MEMBER_STEPS;
   const titles = type === 'dependent' ? DEPENDENT_TITLES : MEMBER_TITLES;
@@ -74,13 +76,16 @@ function NewMemberWizard() {
 
   const saveDependent = async (ready: MemberForm): Promise<number> => {
     if (isChild && family) {
-      const response = await familyApi.addDependent(family.id, {
-        first_name: ready.first_name.trim(),
-        last_name: ready.last_name.trim(),
-        birth_date: ready.birth_date,
-        gender: ready.gender as 'M' | 'F',
-      });
-      const id = Number(response.data?.id);
+      if (createdChildId.current === null) {
+        const response = await familyApi.addDependent(family.id, {
+          first_name: ready.first_name.trim(),
+          last_name: ready.last_name.trim(),
+          birth_date: ready.birth_date,
+          gender: ready.gender as 'M' | 'F',
+        });
+        createdChildId.current = Number(response.data?.id);
+      }
+      const id = createdChildId.current;
       const contact = formToPayload(ready, ['contact']);
       if (Object.keys(contact).length > 0) await memberApi.update(id, contact);
       return id;
