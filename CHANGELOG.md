@@ -9,6 +9,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 ## [Unreleased]
 
 - Family pages and the member import preview show a member's age in full years, instead of counting the new year before the birthday (e.g. 15 instead of 14).
+- A family can record the name of the head's spouse who is not a church member: when adding the family (filled in from the head's member record, or the spouse picked from the members list when that name matches one), and on the family page, where it can be shown, edited or removed.
 
 ## [1.4.1] - 2026-11-23
 

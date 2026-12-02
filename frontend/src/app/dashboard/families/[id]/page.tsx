@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import HistorySection from '@/components/history/HistorySection';
 import AddDependentModal from './components/AddDependentModal';
+import SpouseSection from './components/SpouseSection';
 import { Plus, User } from 'lucide-react';
 import { calculateAge } from '@/lib/dateUtils';
 
@@ -209,7 +210,6 @@ export default function FamilyDetailPage() {
   }
 
   const headMember = family.members.find(m => m.relationship_type === 'head');
-  const spouseMember = family.members.find(m => m.relationship_type === 'spouse');
   const childrenMembers = family.members.filter(m => m.relationship_type === 'child');
   const availableFamilyMembers = family.members.filter(m => m.relationship_type !== 'head');
 
@@ -321,71 +321,18 @@ export default function FamilyDetailPage() {
             </div>
           )}
 
-          {/* Spouse */}
-          <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
-            <h2 className="text-xl font-semibold mb-4">Soț/Soție</h2>
-            {spouseMember ? (
-              <div className="bg-pink-50 p-4 rounded-lg">
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    {hasPermission('view_members') ? (
-                      <Link
-                        href={`/dashboard/members/${spouseMember.id}`}
-                        className="text-lg font-medium text-brand-ink hover:text-brand-deep"
-                      >
-                        {spouseMember.full_name}
-                      </Link>
-                    ) : (
-                      <span className="text-lg font-medium text-slate-900">
-                        {spouseMember.full_name}
-                      </span>
-                    )}
-                    <div className="mt-1">
-                      {getRelationshipBadge('spouse')}
-                    </div>
-                  </div>
-                  {canManageFamily && (
-                    <button
-                      onClick={() => handleRemoveMember(spouseMember.id, spouseMember.full_name)}
-                      className="text-red-600 hover:text-red-800 text-sm"
-                    >
-                      Elimină
-                    </button>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
-                  <div>
-                    <span className="text-slate-600">Vârstă:</span>{' '}
-                    <span className="font-medium">{calculateAge(spouseMember.birth_date) ?? '-'} ani</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-600">Email:</span>{' '}
-                    <span className="font-medium">{spouseMember.email || 'N/A'}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-600">Telefon:</span>{' '}
-                    <span className="font-medium">{spouseMember.phone_number || 'N/A'}</span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <p className="text-slate-500 mb-4">Niciun soț/soție adăugat</p>
-                {canManageFamily && (
-                  <button
-                    onClick={() => {
-                      loadAvailableMembers();
-                      setAddMemberData({ memberId: 0, relationshipType: 'spouse' });
-                      setShowAddMemberModal(true);
-                    }}
-                    className="bg-brand text-white px-4 py-2 rounded-xl hover:bg-brand-deep min-h-12"
-                  >
-                    Adaugă Soț/Soție
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+          <SpouseSection
+            family={family}
+            canManage={canManageFamily}
+            canViewMembers={hasPermission('view_members')}
+            onRemoveMember={handleRemoveMember}
+            onChooseMember={() => {
+              loadAvailableMembers();
+              setAddMemberData({ memberId: 0, relationshipType: 'spouse' });
+              setShowAddMemberModal(true);
+            }}
+            onChanged={loadFamily}
+          />
 
           {/* Children */}
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
