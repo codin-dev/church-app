@@ -8,6 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Adding a person starts by choosing a dependent (only name, birth date and gender, optionally a phone, an email or the family they are a child of) or a registered member (in short steps with a final check). On a member's page each card has a "Modifică" button that edits just that part, and "Editează pas cu pas" edits everything in steps.
 - Family pages and the member import preview show a member's age in full years, instead of counting the new year before the birthday (e.g. 15 instead of 14).
 
 ## [1.4.1] - 2026-11-23
