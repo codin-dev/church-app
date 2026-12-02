@@ -8,6 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Adding a person starts by choosing a dependent (only name, birth date and gender, optionally a phone, an email or the family they are a child of) or a registered member (in short steps with a final check). On a member's page each card has a "Modifică" button that edits just that part, and "Editează pas cu pas" edits everything in steps.
 - Family pages and the member import preview show a member's age in full years, instead of counting the new year before the birthday (e.g. 15 instead of 14).
 - A family can record the name of the head's spouse who is not a church member: when adding the family (filled in from the head's member record, or the spouse picked from the members list when that name matches one), and on the family page, where it can be shown, edited or removed.
 

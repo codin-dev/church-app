@@ -6,12 +6,6 @@ export interface MinistryRole {
   description: string | null;
 }
 
-export interface MemberMinistryRole {
-  role_id: number;
-  role_name: string;
-  role_description: string | null;
-}
-
 export interface MemberWithMinistryRole {
   id: number;
   first_name: string;
@@ -25,7 +19,7 @@ export const ministryRolesApi = {
   },
 
   getMemberRoles: async (memberId: number) => {
-    return api.get<MemberMinistryRole[]>(`/ministry-roles/members/${memberId}`);
+    return api.get<MinistryRole[]>(`/ministry-roles/members/${memberId}`);
   },
 
   setMemberRoles: async (memberId: number, roleIds: number[]) => {
