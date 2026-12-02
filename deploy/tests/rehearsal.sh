@@ -124,9 +124,9 @@ fi
 { cat "$WORK/src/CHANGELOG.md" 2>/dev/null || true; printf '\n'; for v in 0.0.3 0.0.2 0.0.1; do printf '## [%s] - 2026-01-01\n- rehearsal\n\n' "$v"; done; } >"$WORK/changelog.new"
 mv "$WORK/changelog.new" "$WORK/src/CHANGELOG.md"
 git -C "$WORK/src" add CHANGELOG.md && git -C "$WORK/src" commit -q -m "rehearsal: changelog"
-release() { (cd "$WORK/src" && REGISTRY="$REGISTRY" FORBIDDEN_TERMS_FILE="${FORBIDDEN_TERMS_FILE:-$HOME/.config/chapp/forbidden-terms.txt}" bash scripts/release/release.sh --first-publish "$1") >"$WORK/release-$1.log" 2>&1 \
+release() { (cd "$WORK/src" && REGISTRY="$REGISTRY" bash scripts/release/release.sh --first-publish "$1") >"$WORK/release-$1.log" 2>&1 \
   || { tail -20 "$WORK/release-$1.log" >&2; cp "$WORK/release-$1.log" "${TMPDIR:-/tmp}/$P-release-$1.log"; say "full log kept: ${TMPDIR:-/tmp}/$P-release-$1.log"; return 1; }; }
-release 0.0.1 && release 0.0.2 && ok "releases 0.0.1 and 0.0.2 built (amd64), scanned and pushed" || { bad "release of 0.0.1/0.0.2"; exit 1; }
+release 0.0.1 && release 0.0.2 && ok "releases 0.0.1 and 0.0.2 built (amd64) and pushed" || { bad "release of 0.0.1/0.0.2"; exit 1; }
 # 0.0.3: the backend exits as soon as it starts (what a broken release looks like to update.sh)
 { printf 'process.exit(1);\n'; cat "$WORK/src/backend/src/index.ts"; } >"$WORK/index.ts.new" && mv "$WORK/index.ts.new" "$WORK/src/backend/src/index.ts"
 git -C "$WORK/src" commit -q -am "rehearsal: backend exits at startup"

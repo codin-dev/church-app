@@ -11,13 +11,13 @@ Along the way, every PR to `dev` that changes the app adds its line under `## [U
 3. In GitHub: **Actions → Release 2: Intel/AMD (amd64) → Run workflow**, branch `main`, type the version (`X.Y.Z`), **Run workflow**.
 4. Wait until it has finished (a second queued release run replaces a pending one), then run **Actions → Release 3: ARM (arm64) → Run workflow**, branch `main`, with the same version. It adds arm64 to the published images, so `<image>:X.Y.Z` becomes one multi-arch image (the Compose files do not change). It refuses if the Intel/AMD release of that version does not exist, and it can be run again safely: an image that already has arm64 is left alone.
 
-The Intel/AMD workflow (`.github/workflows/release-amd64.yml`) writes the `FORBIDDEN_TERMS` secret to `~/.config/chapp/forbidden-terms.txt` on the runner, logs in to GHCR with the workflow's own token, runs `release.sh`, pushes the tag and runs `github-release.sh`. The client archive's address is at the end of the "Create the GitHub Release" step's log, and on the release page. The ARM workflow (`.github/workflows/release-arm64.yml`) runs `scripts/release/release-arm64.sh` on a native Arm runner (`ubuntu-24.04-arm`): it builds the arm64 images from the tag, scans them, pushes `X.Y.Z-arm64` and merges it with `X.Y.Z`. From a laptop: `REGISTRY=<registry>/<owner> scripts/release/release-arm64.sh X.Y.Z` (on an Arm machine, or slowly under emulation).
+The Intel/AMD workflow (`.github/workflows/release-amd64.yml`) logs in to GHCR with the workflow's own token, runs `release.sh`, pushes the tag and runs `github-release.sh`. The client archive's address is at the end of the "Create the GitHub Release" step's log, and on the release page. The ARM workflow (`.github/workflows/release-arm64.yml`) runs `scripts/release/release-arm64.sh` on a native Arm runner (`ubuntu-24.04-arm`): it builds the arm64 images from the tag, pushes `X.Y.Z-arm64` and merges it with `X.Y.Z`. From a laptop: `REGISTRY=<registry>/<owner> scripts/release/release-arm64.sh X.Y.Z` (on an Arm machine, or slowly under emulation).
 
 Retention: after the GitHub Release, the workflow runs `scripts/release/prune-images.sh`, which keeps the newest 10 versions tagged `X.Y.Z` of each image in GHCR and deletes the older ones. Untagged versions are left alone (they can be parts of a tagged image). Git tags and GitHub Releases stay; a deleted image can be rebuilt from its tag with `release.sh`. A failure there is only a warning: the release is already out. By hand: `scripts/release/prune-images.sh <owner> [keep]`, with a gh token that may delete packages (`delete:packages`).
 
 One-time setup, before the first run from Actions: on each of the two package pages (`church-app-backend`, `church-app-frontend`) open **Package settings → Manage Actions access**, add the `church-app` repository and give it the **Admin** role. Without access the push to GHCR is refused (`denied`); with only **Write** the push works but removing old versions fails (the release itself is still published).
 
-A release takes about 20-30 Actions minutes, because the image scan is slow. The private repository has 2000 minutes a month on GitHub Free; the other workflows are set up to stay well below that (see the comments at the top of each file in `.github/workflows/`).
+A release takes about 15-20 Actions minutes. The private repository has 2000 minutes a month on GitHub Free; the other workflows are set up to stay well below that (see the comments at the top of each file in `.github/workflows/`).
 
 ## The fallback: from your own computer
 
@@ -29,7 +29,6 @@ The same scripts, run locally. It is slower on an Apple Silicon Mac (the amd64 i
 2. Commit everything. The git tree must be clean, with no new uncommitted files.
 3. Start a local test database: the backend tests run with `REQUIRE_PG=1`.
 4. Log in to the registry with `docker login`. The script does not authenticate by itself.
-5. Have the private list of forbidden terms on your computer, in `~/.config/chapp/forbidden-terms.txt`. Without it the script publishes nothing. The list never goes into the repository.
 
 ## The command
 
@@ -43,16 +42,17 @@ The `--first-publish` option is only used the first time a package is published.
 
 ## What the script does, in order
 
-1. Checks the version, the registry name (this name goes through the scan too), the clean tree, that the tag `vX.Y.Z` exists neither locally nor on `origin`, and the section in `CHANGELOG.md`.
-2. Scans the file tree for forbidden terms.
-3. Checks in the registry that the version is not already published. A published version is never overwritten.
-4. Runs the backend tests (`REQUIRE_PG=1`), then the frontend and script tests.
-5. Builds both images for linux/amd64, from an archive of the current commit, and checks the architecture.
-6. Scans the two images.
-7. Builds the tag's commit and scans it.
-8. Publishes the images (frontend first, then backend) and creates the tag `vX.Y.Z` locally.
+1. Checks the version, the registry name, the clean tree, that the tag `vX.Y.Z` exists neither locally nor on `origin`, and the section in `CHANGELOG.md`.
+2. Checks in the registry that the version is not already published. A published version is never overwritten.
+3. Runs the backend tests (`REQUIRE_PG=1`), then the frontend and script tests.
+4. Builds both images for linux/amd64, from an archive of the current commit, and checks the architecture.
+5. Builds the tag's commit.
+6. Publishes the images (frontend first, then backend) and creates the tag `vX.Y.Z` locally.
 
-Nothing is published before all the checks and scans pass. A scan that cannot start stops the publishing. No environment variable can skip a step.
+Nothing is published before all the checks pass. No environment variable can skip a step.
+
+The release does not scan for forbidden terms. That scan runs once per change, on the pull request into `dev`
+(`.github/workflows/terms-scan.yml`), and a release only ships code that came in through those pull requests.
 
 ## The tag
 
@@ -73,7 +73,7 @@ It needs the GitHub CLI (`gh`), logged in with access to the repository. The scr
 1. checks that the tag exists locally and on `origin` (same commit) and that its `deploy/release.env` holds the real values;
 2. takes the notes from the version's section in `CHANGELOG.md`;
 3. refuses if the release already exists (a published release is never overwritten);
-4. builds `church-app-deploy-X.Y.Z.tar.gz` from the tag's `deploy/` folder, without `deploy/tests`, and scans it for forbidden terms;
+4. builds `church-app-deploy-X.Y.Z.tar.gz` from the tag's `deploy/` folder, without `deploy/tests`;
 5. creates the release with that archive attached;
 6. prints the archive's API address (`https://api.github.com/repos/<owner>/<repo>/releases/assets/<id>`).
 

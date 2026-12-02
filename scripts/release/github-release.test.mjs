@@ -27,12 +27,12 @@ const git = (cwd, ...args) => {
   return r.stdout.trim();
 };
 
-function fixture({ releaseEnv = 'REGISTRY=ghcr.io/exemplu\nAPP_VERSION=1.2.3\n', pushTag = true, extra, omit } = {}) {
+function fixture({ releaseEnv = 'REGISTRY=ghcr.io/exemplu\nAPP_VERSION=1.2.3\n', pushTag = true, omit } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ghrel-'));
   const repo = join(dir, 'repo');
   const origin = join(dir, 'origin.git');
   mkdirSync(join(repo, 'scripts', 'release'), { recursive: true });
-  for (const f of ['github-release.sh', 'scan-terms.mjs', 'scan-content.mjs']) cpSync(join(here, f), join(repo, 'scripts', 'release', f));
+  for (const f of ['github-release.sh']) cpSync(join(here, f), join(repo, 'scripts', 'release', f));
   mkdirSync(join(repo, 'deploy', 'tests'), { recursive: true });
   writeFileSync(join(repo, 'deploy', 'install.sh'), '#!/usr/bin/env bash\necho install\n');
   chmodSync(join(repo, 'deploy', 'install.sh'), 0o755);
@@ -44,7 +44,6 @@ function fixture({ releaseEnv = 'REGISTRY=ghcr.io/exemplu\nAPP_VERSION=1.2.3\n',
   writeFileSync(join(repo, 'deploy', 'tests', 'x.test.mjs'), '// test\n');
   writeFileSync(join(repo, 'deploy', 'release.env'), 'REGISTRY=<registry>\n');
   writeFileSync(join(repo, 'CHANGELOG.md'), '# Changelog\n\n## [1.2.3] - 2026-11-06\n\nFirst version.\n');
-  if (extra) writeFileSync(join(repo, 'deploy', 'notes.txt'), extra);
   git(dir, 'init', '-q', '--bare', origin);
   git(repo, 'init', '-q', '-b', 'main');
   git(repo, 'config', 'user.email', 't@example.com');
@@ -62,7 +61,6 @@ function fixture({ releaseEnv = 'REGISTRY=ghcr.io/exemplu\nAPP_VERSION=1.2.3\n',
   mkdirSync(bin);
   writeFileSync(join(bin, 'gh'), FAKE_GH);
   chmodSync(join(bin, 'gh'), 0o755);
-  writeFileSync(join(dir, 'terms.txt'), 'zzqxforbidden\n');
   return { dir, repo, bin };
 }
 
@@ -75,7 +73,6 @@ function run(fx, env = {}) {
       PATH: `${fx.bin}:${process.env.PATH}`,
       FAKE_LOG: join(fx.dir, 'gh.log'),
       FAKE_OUT: join(fx.dir, 'asset.tar.gz'),
-      FORBIDDEN_TERMS_FILE: join(fx.dir, 'terms.txt'),
       ...env,
     },
   });
@@ -140,16 +137,6 @@ test('never overwrites an existing release', () => {
     const r = run(fx, { FAKE_RELEASE_EXISTS: '1' });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /există deja/);
-    assert.doesNotMatch(r.log, /release create/);
-  } finally { rmSync(fx.dir, { recursive: true, force: true }); }
-});
-
-test('refuses an archive with a forbidden term', () => {
-  const fx = fixture({ extra: 'zzqxforbidden\n' });
-  try {
-    const r = run(fx);
-    assert.equal(r.status, 1);
-    assert.match(r.stderr, /termeni interziși/);
     assert.doesNotMatch(r.log, /release create/);
   } finally { rmSync(fx.dir, { recursive: true, force: true }); }
 });

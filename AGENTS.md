@@ -17,6 +17,7 @@ These rules bind every coding agent (Claude Code, Codex, others) and every human
   people, its town or its domain. Use example names only (`exemplu.ro`, `example.com`, invented people).
 - Before every commit: `node scripts/release/scan-terms.mjs .` must report 0 matches. The private list
   lives outside the repo (`~/.config/chapp/forbidden-terms.txt`; in CI the `FORBIDDEN_TERMS` secret).
+  CI runs this scan once, on the PR into `dev`; releases do not scan again.
   Never copy, print or quote its contents.
 - No real member data, anywhere: not in seeds, tests, fixtures, screenshots or docs.
 - No secrets in the repo or in documented commands.
