@@ -28,6 +28,54 @@ export class FamilyRelationshipRepository {
     return result.rows[0];
   }
 
+  /**
+   * Records the name of the member's spouse who is not a church member, replacing the name
+   * stored before. An empty name removes it.
+   */
+  async setNonMemberSpouseName(
+    familyId: number,
+    memberId: number,
+    name: string | null,
+    client: PoolClient
+  ): Promise<void> {
+    if (!name) {
+      await this.removeNonMemberSpouse(familyId, memberId, client);
+      return;
+    }
+    const updated = await client.query(
+      `UPDATE family_relationships
+       SET non_member_spouse_name = $3, updated_at = CURRENT_TIMESTAMP
+       WHERE family_id = $1 AND member_id = $2
+       AND relationship_type = 'spouse' AND related_member_id IS NULL`,
+      [familyId, memberId, name]
+    );
+    if (updated.rowCount === 0) {
+      await this.addSpouseRelationship(familyId, memberId, null, name, true, client);
+    }
+  }
+
+  async removeNonMemberSpouse(familyId: number, memberId: number, client: PoolClient): Promise<void> {
+    await client.query(
+      `DELETE FROM family_relationships
+       WHERE family_id = $1 AND member_id = $2
+       AND relationship_type = 'spouse' AND related_member_id IS NULL`,
+      [familyId, memberId]
+    );
+  }
+
+  /** True when the member's spouse in this family is a church member. */
+  async hasMemberSpouse(familyId: number, memberId: number): Promise<boolean> {
+    const result = await pool.query(
+      `SELECT 1 FROM family_relationships
+       WHERE family_id = $1 AND relationship_type = 'spouse'
+       AND related_member_id IS NOT NULL
+       AND (member_id = $2 OR related_member_id = $2)
+       LIMIT 1`,
+      [familyId, memberId]
+    );
+    return result.rows.length > 0;
+  }
+
   async addParentChildRelationship(
     familyId: number,
     parentId: number,
@@ -187,6 +235,7 @@ export class FamilyRelationshipRepository {
        WHERE fr.relationship_type = 'spouse'
        AND (fr.member_id = $1 OR fr.related_member_id = $1)
        AND COALESCE(m.last_name || ' ' || m.first_name, fr.non_member_spouse_name) IS NOT NULL
+       ORDER BY (m.id IS NULL), fr.id
        LIMIT 1`,
       [memberId]
     );

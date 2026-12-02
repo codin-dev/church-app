@@ -7,6 +7,7 @@ import { memberApi } from '@/lib/memberApi';
 import { Member } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { calculateAge } from '@/lib/dateUtils';
+import { spouseFromRecord } from '@/lib/spouseMatch';
 
 export default function NewFamilyPage() {
   const { hasPermission } = useAuth();
@@ -18,6 +19,7 @@ export default function NewFamilyPage() {
     familyName: '',
     headOfHouseholdId: 0,
     spouseId: 0,
+    spouseName: '',
     childrenIds: [] as number[],
   });
 
@@ -67,17 +69,27 @@ export default function NewFamilyPage() {
   // Get head member
   const headMember = members.find(m => m.id === formData.headOfHouseholdId);
 
-  // Filter spouse candidates based on head's gender
-  const getSpouseCandidates = () => {
-    if (!headMember) return [];
-
-    // Spouse must be opposite gender AND registered member
-    const oppositeGender = headMember.gender === 'M' ? 'F' : 'M';
+  // Spouse must be a registered member of the opposite gender
+  const spouseCandidatesFor = (head: Member | undefined) => {
+    if (!head) return [];
+    const oppositeGender = head.gender === 'M' ? 'F' : 'M';
     return members.filter(m =>
-      m.is_registered_member === true && // Must be registered
-      m.id !== formData.headOfHouseholdId && // Not the head
-      m.gender === oppositeGender // Opposite gender
+      m.is_registered_member === true &&
+      m.id !== head.id &&
+      m.gender === oppositeGender
     );
+  };
+
+  // The spouse starts from the name written in the head's member record
+  const handleHeadChange = (headId: number) => {
+    const head = members.find(m => m.id === headId);
+    const spouse = spouseFromRecord(head?.spouse_name, spouseCandidatesFor(head));
+    setFormData(prev => ({
+      ...prev,
+      headOfHouseholdId: headId,
+      ...spouse,
+      childrenIds: prev.childrenIds.filter(id => id !== headId && id !== spouse.spouseId),
+    }));
   };
 
   // Filter children candidates
@@ -107,6 +119,7 @@ export default function NewFamilyPage() {
         familyName: formData.familyName,
         headOfHouseholdId: formData.headOfHouseholdId,
         spouseId: formData.spouseId > 0 ? formData.spouseId : undefined,
+        spouseName: formData.spouseId === 0 && formData.spouseName.trim() ? formData.spouseName.trim() : undefined,
         childrenIds: formData.childrenIds.length > 0 ? formData.childrenIds : undefined,
       };
 
@@ -141,7 +154,7 @@ export default function NewFamilyPage() {
   );
 
   // Spouse: opposite gender from head, not already in a family
-  const availableForSpouse = getSpouseCandidates();
+  const availableForSpouse = spouseCandidatesFor(headMember);
 
   // Children: not already in a family (as a member), not head, not spouse
   const availableForChildren = getChildrenCandidates();
@@ -169,7 +182,7 @@ export default function NewFamilyPage() {
               </label>
               <select id="new-headOfHouseholdId"
                 value={formData.headOfHouseholdId}
-                onChange={(e) => setFormData({ ...formData, headOfHouseholdId: Number(e.target.value) })}
+                onChange={(e) => handleHeadChange(Number(e.target.value))}
                 required
                 className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:border-focus focus:ring-focus/20 focus:outline-none"
               >
@@ -217,6 +230,26 @@ export default function NewFamilyPage() {
                 ))}
               </select>
             </div>
+
+            {formData.spouseId === 0 && (
+              <div className="mt-4">
+                <label htmlFor="new-spouseName" className="block text-sm font-semibold text-slate-800 mb-2">
+                  Numele soțului/soției, dacă nu este membru al bisericii
+                </label>
+                <input id="new-spouseName"
+                  type="text"
+                  value={formData.spouseName}
+                  onChange={(e) => setFormData({ ...formData, spouseName: e.target.value })}
+                  maxLength={255}
+                  placeholder="ex: Maria Popescu"
+                  aria-describedby="new-spouseName-hint"
+                  className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:border-focus focus:ring-focus/20 focus:outline-none"
+                />
+                <p id="new-spouseName-hint" className="mt-2 text-sm text-slate-600">
+                  Lăsați gol dacă nu este căsătorit(ă). Numele apare la familie, fără să fie adăugat ca membru.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Step 3: Children (Optional) */}
