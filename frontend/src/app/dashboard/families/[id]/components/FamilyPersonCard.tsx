@@ -55,14 +55,14 @@ export default function FamilyPersonCard({ person, role, canView, onRemove }: Pr
           <button onClick={onRemove} className="text-red-600 hover:text-red-800 text-sm">Elimină</button>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-sm">
         <div>
           <span className="text-slate-600">Vârstă:</span>{' '}
           <span className="font-medium">{calculateAge(person.birth_date) ?? '-'} ani</span>
         </div>
         <div>
           <span className="text-slate-600">Email:</span>{' '}
-          <span className="font-medium">{person.email || 'N/A'}</span>
+          <span className="font-medium break-all">{person.email || 'N/A'}</span>
         </div>
         <div>
           <span className="text-slate-600">Telefon:</span>{' '}

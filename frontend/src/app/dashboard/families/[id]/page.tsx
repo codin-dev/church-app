@@ -204,8 +204,8 @@ export default function FamilyDetailPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <div className="flex-1">
+      <div className="flex flex-wrap justify-between items-start gap-3 mb-6">
+        <div className="flex-1 min-w-0">
           {editingName ? (
             <div className="flex items-center gap-2">
               <input
@@ -232,7 +232,7 @@ export default function FamilyDetailPage() {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 className="font-display text-3xl font-semibold text-ink tracking-tight">{family.family.family_name}</h1>
               {canManageFamily && (
                 <button
@@ -258,7 +258,7 @@ export default function FamilyDetailPage() {
           {/* Head of Household */}
           {headMember && (
             <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
-              <div className="flex justify-between items-start mb-4">
+              <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1 mb-4">
                 <h2 className="text-xl font-semibold">Cap de Familie</h2>
                 {canManageFamily && (
                   <button

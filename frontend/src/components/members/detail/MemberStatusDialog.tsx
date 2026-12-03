@@ -122,7 +122,7 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
             <p className="text-sm text-slate-600">{member.full_name} · acum {STATUS_LABELS[current].toLowerCase()}</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-slate-500">Pasul {step} din 3</span>
+            <span className="whitespace-nowrap text-sm text-slate-500">Pasul {step} din 3</span>
             <button type="button" onClick={onClose} disabled={saving} aria-label="Închide"
               className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100">
               <X className="h-5 w-5" aria-hidden="true" />

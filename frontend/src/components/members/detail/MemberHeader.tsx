@@ -62,7 +62,7 @@ export default function MemberHeader({ member, printing, onPrint, can, onRequest
           </button>
           {can.edit && (
             <Link href={`/dashboard/members/${member.id}/edit`} className={`${buttonClass} bg-brand text-white hover:bg-brand-deep`}>
-              <Pencil className="h-4 w-4" aria-hidden="true" /> Editează pas cu pas
+              <Pencil className="h-4 w-4" aria-hidden="true" /> Editează
             </Link>
           )}
           <ActionsMenu
