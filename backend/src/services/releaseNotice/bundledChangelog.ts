@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { ChangelogSection, parseChangelog } from './changelog';
+import { isReleaseVersion } from './versions';
 
 /**
  * The image ships the changelog at `<backend root>/changelog/CHANGELOG.md` (`/app/changelog/CHANGELOG.md`).
@@ -32,4 +33,19 @@ let cached: ChangelogSection[] | null = null;
 export function bundledChangelog(): ChangelogSection[] {
   if (cached === null) cached = readChangelogFile(bundledChangelogPath());
   return cached;
+}
+
+/** Called once at startup: a release build without its changelog can never show "what is new". Never throws. */
+export function warnIfChangelogMissing(
+  version: string,
+  warn: (message: string) => void,
+  sections: () => ChangelogSection[] = bundledChangelog
+): void {
+  try {
+    if (isReleaseVersion(version) && sections().length === 0) {
+      warn("Bundled CHANGELOG.md not found: no 'what is new' notice");
+    }
+  } catch {
+    // a startup check must never stop the server
+  }
 }

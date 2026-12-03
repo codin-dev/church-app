@@ -14,6 +14,8 @@ import { SetupService } from './setup/SetupService';
 import { errorHandler } from './middleware/errorHandler';
 import { Logger } from './utils/logger';
 import { startUpdateFeed } from './services/releaseNotice/UpdateFeedService';
+import { warnIfChangelogMissing } from './services/releaseNotice/bundledChangelog';
+import { appVersion } from './config/version';
 import healthRoutes from './routes/health.routes';
 import systemRoutes from './routes/system.routes';
 import authRoutes from './routes/auth.routes';
@@ -258,6 +260,7 @@ const startServer = async () => {
     }
 
     await recordRunningVersionOnStart(); // logs its own failures; never stops the server
+    warnIfChangelogMissing(appVersion(), (message) => logger.warn(message));
 
     app.listen(config.server.port, () => {
       logger.info(`Server running on port ${config.server.port}`);

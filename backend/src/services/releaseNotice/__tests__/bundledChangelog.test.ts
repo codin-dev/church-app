@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { bundledChangelogPath, readChangelogFile } from '../bundledChangelog';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bundledChangelogPath, readChangelogFile, warnIfChangelogMissing } from '../bundledChangelog';
 
 const dirs: string[] = [];
 const tempDir = () => {
@@ -45,5 +45,26 @@ describe('readChangelogFile', () => {
 
   it('returns an empty list when the file is missing', () => {
     expect(readChangelogFile(path.join(tempDir(), 'missing.md'))).toEqual([]);
+  });
+});
+
+describe('warnIfChangelogMissing', () => {
+  it('warns once for a release version without a bundled changelog', () => {
+    const warn = vi.fn();
+    warnIfChangelogMissing('1.5.0', warn, () => []);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("Bundled CHANGELOG.md not found: no 'what is new' notice");
+  });
+
+  it('stays quiet when the changelog is there or the build is not a release', () => {
+    const warn = vi.fn();
+    warnIfChangelogMissing('1.5.0', warn, () => [{ version: '1.5.0', notes: '- a' }]);
+    warnIfChangelogMissing('dev', warn, () => []);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('never throws', () => {
+    const warn = vi.fn();
+    expect(() => warnIfChangelogMissing('1.5.0', warn, () => { throw new Error('boom'); })).not.toThrow();
   });
 });
