@@ -2,6 +2,7 @@
 # It runs scripts/release/release-arm64.sh on a native Arm runner: builds both images for arm64 from the tag,
 # pushes <image>:X.Y.Z-arm64 and merges it with <image>:X.Y.Z into one multi-arch image, so the
 # Compose files do not change. Run it after the Intel/AMD workflow, with the same version.
+# The last step adds the version to the update feed (a public Gist; see "Update feed" in docs/RELEASING.md).
 # Same GHCR access as the Intel/AMD workflow (Manage Actions access with Write or Admin on the two packages).
 # If the account cannot use the native Arm runner (ubuntu-24.04-arm), switch runs-on to ubuntu-latest, add a step
 # `docker/setup-qemu-action` before the build and raise timeout-minutes to 120; the build then runs under emulation.
@@ -45,3 +46,29 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           UPDATE_FEED_URL: ${{ vars.UPDATE_FEED_URL }}
         run: REGISTRY="ghcr.io/${OWNER,,}" scripts/release/release-arm64.sh "$VERSION"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Write the private list
+        env:
+          FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+        run: |
+          if [ -z "$FORBIDDEN_TERMS" ]; then
+            echo "::error::The FORBIDDEN_TERMS secret is missing; the update feed cannot be scanned."
+            exit 1
+          fi
+          printf '%s\n' "$FORBIDDEN_TERMS" > "$RUNNER_TEMP/forbidden-terms.txt"
+
+      - name: Add the version to the update feed
+        env:
+          GH_TOKEN: ${{ secrets.UPDATE_FEED_TOKEN }}
+          UPDATE_FEED_GIST_ID: ${{ vars.UPDATE_FEED_GIST_ID }}
+          VERSION: ${{ inputs.version }}
+          FORBIDDEN_TERMS_FILE: ${{ runner.temp }}/forbidden-terms.txt
+        run: node scripts/release/update-feed.mjs "$VERSION"
+
+      - name: Remove the private list
+        if: always()
+        run: rm -f "$RUNNER_TEMP/forbidden-terms.txt"
