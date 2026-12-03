@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- In Settings, the card „Despre aplicație” has a button „Verifică dacă există o versiune nouă”: administrators and secretaries can check for a new version right away instead of waiting for the twice-a-day check. A new version opens the notice at once.
+
 ## [1.5.1] - 2026-12-03
 
 - Administrators and secretaries see when a new version is available and, after an update, what changed in every version since the previous one. The server checks a public file on GitHub twice a day; set `UPDATE_FEED_URL` to an empty value to turn this off (servers installed with install.sh).

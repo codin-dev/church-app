@@ -158,3 +158,23 @@ describe('ReleaseNoticeService.markSeen', () => {
     expect(repo.markSeen).not.toHaveBeenCalled();
   });
 });
+
+describe('ReleaseNoticeService.updateCheck', () => {
+  it('lists the newer versions even after this person closed that notice', () => {
+    const { service, repo } = build({ feed: ['1.3.0', '1.2.0'], seen: { updateAvailable: '1.3.0' } });
+    const notice = service.updateCheck();
+    expect(notice.updateAvailable?.latest).toBe('1.3.0');
+    expect(notice.whatsNew).toBeNull();
+    expect(repo.seen).not.toHaveBeenCalled();
+  });
+
+  it('has nothing available when the install is the newest', () => {
+    const { service } = build({ feed: ['1.2.0'] });
+    expect(service.updateCheck()).toEqual({ current: '1.2.0', updateAvailable: null, whatsNew: null });
+  });
+
+  it('has nothing available for a non-release build', () => {
+    const { service } = build({ current: 'dev', feed: ['1.3.0'] });
+    expect(service.updateCheck().updateAvailable).toBeNull();
+  });
+});
