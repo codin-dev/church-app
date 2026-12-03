@@ -76,14 +76,9 @@ export class FamilyService {
       throw new NotFoundError('Familia nu a fost găsită');
     }
 
-    const membersCount = await this.familyRepository.getMembersCount(id);
-
-    if (membersCount > 0) {
-      throw new ValidationError(
-        `Nu se poate șterge familia. Există ${membersCount} membri asociați.`
-      );
-    }
-
+    // The members themselves are kept: only the family and, through ON DELETE CASCADE, its
+    // relationships are removed. Refusing a family with members left a single parent with one
+    // child impossible to delete, since that child cannot be removed without emptying the family.
     await withAuditActor({ userId: actorId }, client => this.familyRepository.delete(id, client));
 
     logger.info('Family deleted', { familyId: id });

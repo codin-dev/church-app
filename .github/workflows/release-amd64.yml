@@ -60,6 +60,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           OWNER: ${{ github.repository_owner }}
+          UPDATE_FEED_URL: ${{ vars.UPDATE_FEED_URL }}
         run: REGISTRY="ghcr.io/${OWNER,,}" scripts/release/release.sh "$VERSION"
 
       - name: Push the tag

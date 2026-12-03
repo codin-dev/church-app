@@ -4,6 +4,8 @@ import { prepareConnectionEnv, createPool } from './connection';
 export const INTENTIONALLY_EMPTY: Record<string, string> = {
   pgmigrations: 'evidența migrațiilor (gestionată de migrate.ts)',
   local_dev_marker: 'creat de seed; conține un rând doar după reset, nu e date de domeniu',
+  app_version_history: 'written at startup when the running version changes',
+  release_notice_seen: 'written when an administrator or secretary closes a release notice',
   refresh_tokens: 'tokenuri de sesiune, create la autentificare',
   password_reset_tokens: 'tokenuri temporare, create la resetarea parolei',
   webauthn_challenges: 'provocări temporare WebAuthn, create la autentificare',

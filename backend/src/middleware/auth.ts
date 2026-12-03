@@ -5,7 +5,7 @@ import { AuthenticatedRequest } from '../types';
 import { UnauthorizedError, ForbiddenError } from '../utils/errors';
 import { asyncHandler } from './errorHandler';
 import { loadLiveAccess } from '../access/accessCache';
-import { hasPermission, isAdmin } from '../access/checks';
+import { hasPermission, isAdmin, isAdminOrSecretary } from '../access/checks';
 
 interface JwtPayload {
   userId: number;
@@ -81,6 +81,18 @@ export const requireAdmin = asyncHandler(
     }
     if (!isAdmin(req.user)) {
       throw new ForbiddenError('Doar administratorii au acces aici');
+    }
+    next();
+  }
+);
+
+export const requireAdminOrSecretary = asyncHandler(
+  async (req: AuthenticatedRequest, _res: Response, next: NextFunction) => {
+    if (!req.user) {
+      throw new UnauthorizedError();
+    }
+    if (!isAdminOrSecretary(req.user)) {
+      throw new ForbiddenError('Doar administratorii și secretarii au acces aici');
     }
     next();
   }

@@ -23,6 +23,7 @@ Coolify's magic variables are generated on the first deploy, kept across redeplo
 | `APP_VERSION` (default: the release the file was printed for) | `APP_VERSION`, and the image tag of both services | Yes: this is the update and the rollback ([update-rollback.md](update-rollback.md#coolify-update-and-rollback)) |
 | `WEBAUTHN_RP_ID` (default empty: the host of the address) | `WEBAUTHN_RP_ID` | Only for a migration, before the first deploy ([migrate-existing.md](migrate-existing.md)); otherwise passkeys stop matching |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (default empty) | the same | Empty: the backend makes a pair on its first start and keeps it in the database, encrypted with the e-mail key. Both set: they win (a migration or a restore keeps the old pair). Only one set: both are ignored with a warning |
+| `UPDATE_FEED_URL` (not in the file) | none: the Coolify file does not pass it, so the address baked into the image is used | No. The backend fetches that public file every 12 hours to tell administrators and secretaries about new versions; it needs outbound HTTPS to `gist.githubusercontent.com`. An unreachable address only hides the notice |
 | `BACKUP_KEEP`, `JWT_ACCESS_EXPIRY`, `JWT_REFRESH_EXPIRY`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX_REQUESTS`, `PUBLIC_CERTIFICATE_OTP_RATE_LIMIT_PER_HOUR`, `NOTIFICATION_PROVIDER` | the same | Yes (defaults `7`, `15m`, `7d`, `900000`, `1000`, `200`, `console`), then Redeploy |
 
 The songs hub needs no variable: an administrator connects it in Setări → "Bibliotecă de cântări", and the "Cântări" menu item then opens the hub. The reverse proxy must overwrite `X-Forwarded-Host` (Coolify's does).
@@ -97,6 +98,7 @@ Test hooks, never on a real server: `INSTALL_SKIP_CHECKS`, `INSTALL_OS_RELEASE`,
 | --- | --- |
 | `FRONTEND_URL` | Overrides the address used in links. Not needed on a new install. When it differs from the saved domain, also set `WEBAUTHN_RP_ID` (host name, no `https://`) and `WEBAUTHN_ORIGIN` (full address with `https://`) to the same address, or passkeys stop matching the links |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Mail server, when not set in the app's settings; `SMTP_USER` and `SMTP_PASSWORD` go into archives and come back on restore |
+| `UPDATE_FEED_URL` | Address of the public update feed, baked into the backend image; the backend reads it every 12 hours to tell administrators and secretaries about new versions. Set it to an empty value (`UPDATE_FEED_URL=` in `.env`) to turn the check off. Needs outbound HTTPS to `gist.githubusercontent.com` |
 | `SMSO_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `REDIS_URL` | SMS and cache credentials; also carried by archives |
 
 `DB_*` are written into archives but never put back by a restore.

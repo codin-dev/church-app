@@ -226,6 +226,29 @@ test('the images carry the version and, for a GitHub origin, the source reposito
   }
 }));
 
+test('the backend build gets the feed address and a copy of CHANGELOG.md; the frontend gets neither', () => sandbox(t => {
+  const feed = 'https://feed.example.com/church-app-latest.json';
+  const r = t.run(['1.2.3'], { UPDATE_FEED_URL: feed });
+  assert.equal(r.status, 0, r.stderr);
+  const builds = t.dockerLog().split('\n').filter(l => l.startsWith('build '));
+  const backend = builds.find(l => l.includes('church-app-backend'));
+  const frontend = builds.find(l => l.includes('church-app-frontend'));
+  assert.ok(backend.includes(`--build-arg UPDATE_FEED_URL=${feed}`), backend);
+  assert.ok(!frontend.includes('UPDATE_FEED_URL'), frontend);
+  assert.equal(t.ctx('backend').includes('CHANGELOG.md'), true);
+  assert.equal(t.ctx('frontend').includes('CHANGELOG.md'), false);
+  assert.doesNotMatch(r.stderr, /UPDATE_FEED_URL/);
+}));
+
+test('without UPDATE_FEED_URL the backend build gets an empty value, a warning is printed and the release goes on', () => sandbox(t => {
+  const r = t.run(['1.2.3'], { UPDATE_FEED_URL: '' });
+  assert.equal(r.status, 0, r.stderr);
+  const backend = t.dockerLog().split('\n').find(l => l.startsWith('build ') && l.includes('church-app-backend'));
+  assert.match(backend, /--build-arg UPDATE_FEED_URL= /);
+  assert.ok(r.stderr.includes('UPDATE_FEED_URL lipsește: imaginea nu va anunța versiunile noi.'), r.stderr);
+  assert.equal(pushes(t.dockerLog()).length, 2);
+}));
+
 test('both images are built with the version as APP_VERSION', () => sandbox(t => {
   const r = t.run(['1.2.3']);
   assert.equal(r.status, 0, r.stderr);
