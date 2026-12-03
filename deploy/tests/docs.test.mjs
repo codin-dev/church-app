@@ -22,6 +22,7 @@ const ALLOWED_DOMAINS = [
   'docs.docker.com',
   'backblazeb2.com', // the S3 endpoints of the backup example, s3.<region>.backblazeb2.com
   'sslip.io', // the temporary addresses Coolify pre-fills, which the guides say to replace
+  'gist.githubusercontent.com', // where the app reads the public update feed
 ];
 // IPv4 addresses allowed in the guides: the documentation range 203.0.113.0/24 plus local placeholders.
 const ALLOWED_IPV4_PREFIXES = ['203.0.113.'];

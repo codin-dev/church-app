@@ -27,6 +27,10 @@ COPY . .
 # Build TypeScript
 RUN npm run build
 
+# The release scripts copy CHANGELOG.md into the build context; when it is missing (a build from backend/ alone)
+# the folder stays empty and the app simply has no changelog to show
+RUN mkdir -p changelog && if [ -f CHANGELOG.md ]; then cp CHANGELOG.md changelog/; fi
+
 # ------------------------------------------------------------
 # STAGE 2: matching PostgreSQL client tools
 # ------------------------------------------------------------
@@ -51,6 +55,9 @@ RUN mkdir -p /out/bin /out/lib \
 FROM node:24-alpine
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
+# Address of the update feed the app polls for new versions (empty: no notices)
+ARG UPDATE_FEED_URL=
+ENV UPDATE_FEED_URL=$UPDATE_FEED_URL
 LABEL org.opencontainers.image.description="Church management app: backend API (Express, PostgreSQL)"
 
 # ------------------------------------------------------------
@@ -113,6 +120,7 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/src/templates ./src/templates
 COPY --from=builder /app/migrations ./migrations
+COPY --from=builder /app/changelog ./changelog
 # pg_dump/pg_restore 17 with their own libraries. LD_LIBRARY_PATH is set only by backup-install.sh, for pg_dump alone,
 # never globally: Node and Chromium must keep loading the system libraries
 COPY --from=pgtools /out /opt/pgtools

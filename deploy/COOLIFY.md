@@ -185,6 +185,8 @@ Try a restore once, on a spare server, before you need it: a backup you never tr
 
 Do not paste a newer file over the old one to update: Coolify keeps `APP_VERSION` from the first paste, so only the variable changes the version.
 
+**New-version notice (optional):** the Backend checks a public file on GitHub twice a day and tells administrators and secretaries when a new version is available, and what changed after an update. The address is the variable `UPDATE_FEED_URL`; it is already set inside the image, so you do not need to add it. The Coolify file does not pass this variable to the Backend, so on Coolify the check cannot be turned off with a variable (on a server installed with `install.sh`, an empty `UPDATE_FEED_URL=` line in `.env` turns it off). The server needs outbound HTTPS to `gist.githubusercontent.com`; if it cannot reach it, the notice simply does not appear and nothing else is affected.
+
 **Rollback** (the new version does not work): put the old version back in `APP_VERSION` and press **Pull latest and restart**. If the app still does not work, the new version had already changed the database: restore the database copy you made in step 1 (10e). Everything saved since then is lost.
 
 ## 12. The access key was replaced

@@ -13,6 +13,9 @@ import { requireSetupComplete } from './middleware/requireSetupComplete';
 import { SetupService } from './setup/SetupService';
 import { errorHandler } from './middleware/errorHandler';
 import { Logger } from './utils/logger';
+import { startUpdateFeed } from './services/releaseNotice/UpdateFeedService';
+import { warnIfChangelogMissing } from './services/releaseNotice/bundledChangelog';
+import { appVersion } from './config/version';
 import healthRoutes from './routes/health.routes';
 import systemRoutes from './routes/system.routes';
 import authRoutes from './routes/auth.routes';
@@ -59,6 +62,7 @@ import letterTypeRoutes from './routes/letterType.routes';
 import letterRoutes from './routes/letter.routes';
 import songsHubRoutes from './routes/songsHub.routes';
 import { createSetupRouter } from './setup/setup.routes';
+import { recordRunningVersionOnStart } from './repositories/ReleaseNoticeRepository';
 import { loadVapidKeys } from './services/vapidKeys';
 import { loadSavedDomain } from './setup/DomainService';
 import { recoverPendingProxy } from './setup/proxyRecovery';
@@ -255,12 +259,16 @@ const startServer = async () => {
       logger.warn(`Web push is off: the VAPID keys could not be loaded (${(error as Error).message})`);
     }
 
+    await recordRunningVersionOnStart(); // logs its own failures; never stops the server
+    warnIfChangelogMissing(appVersion(), (message) => logger.warn(message));
+
     app.listen(config.server.port, () => {
       logger.info(`Server running on port ${config.server.port}`);
       logger.info(`Environment: ${config.server.nodeEnv}`);
     });
     startAgendaReminders();
     startOidcPurge();
+    startUpdateFeed();
   } catch (error) {
     logger.error('Failed to start server', error as Error);
     process.exit(1);
