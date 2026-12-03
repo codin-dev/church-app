@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Adds a published release to the update feed: a public Gist file `church-app-latest.json` that the app reads to
-// tell administrators and secretaries about new versions. Run by the "Release 3: ARM (arm64)" workflow.
+// tell administrators and secretaries about new versions. Run by both "Release 2: Intel/AMD (amd64)" and
+// "Release 3: ARM (arm64)": whichever runs first adds the version, the other finds it there and changes nothing.
 // Usage: UPDATE_FEED_GIST_ID=<id> GH_TOKEN=<token with the gist scope> node scripts/release/update-feed.mjs <X.Y.Z>
 // GH_TOKEN is required only in GitHub Actions; run locally, gh uses its own login.
-// Order: read the gist file -> notes from CHANGELOG.md at the tag -> publish date from the GitHub Release
-// -> build the feed -> scan it for forbidden terms -> PATCH the gist.
-// Needs the GitHub CLI (gh). Exit codes: 0 done, 1 refused (the message says why), 2 wrong usage.
+// Order: read the gist file (stop, exit 0, when the version is already there) -> notes from CHANGELOG.md at the tag
+// -> publish date from the GitHub Release -> build the feed -> scan it for forbidden terms -> PATCH the gist.
+// Needs the GitHub CLI (gh). Exit codes: 0 done or already there, 1 refused (the message says why), 2 wrong usage.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -107,12 +108,17 @@ function main(argv) {
     if (!gistId) throw new Error('Lipsește variabila UPDATE_FEED_GIST_ID (variabila depozitului cu id-ul Gist-ului).');
     if (process.env.GITHUB_ACTIONS && !process.env.GH_TOKEN) throw new Error('Lipsește GH_TOKEN: în workflow vine din secretul UPDATE_FEED_TOKEN (token cu permisiunea gist).');
 
+    const existing = readFeed(gistId);
+    if (existing?.releases.some((r) => r.version === version)) {
+      console.log(`Fișierul de noutăți conține deja versiunea ${version}. Nu schimb nimic.`);
+      return 0;
+    }
     const notes = notesFor(version);
     // The gist token has no access to the private repository: the release is read with the workflow's own token
     const releaseEnv = process.env.GITHUB_TOKEN ? { ...process.env, GH_TOKEN: process.env.GITHUB_TOKEN } : process.env;
     const publishedAt = gh(['release', 'view', `v${version}`, '--json', 'publishedAt', '--jq', '.publishedAt'], undefined, releaseEnv).trim();
     if (!publishedAt) throw new Error(`Release-ul v${version} nu are dată de publicare.`);
-    const feed = addRelease(readFeed(gistId), { version, publishedAt, notes });
+    const feed = addRelease(existing, { version, publishedAt, notes });
     const content = `${JSON.stringify(feed, null, 2)}\n`;
     if (Buffer.byteLength(content, 'utf8') >= MAX_FEED_BYTES) throw new Error(`Fișierul de noutăți ar avea ${Buffer.byteLength(content, 'utf8')} octeți; limita este sub ${MAX_FEED_BYTES}. Nu public nimic.`);
     scan(content);
