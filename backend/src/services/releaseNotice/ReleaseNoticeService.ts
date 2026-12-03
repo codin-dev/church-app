@@ -51,6 +51,15 @@ export class ReleaseNoticeService {
     };
   }
 
+  /**
+   * What a check asked for from the settings page shows: the versions newer than the installed one, even when this
+   * person already closed that notice. Never the "what's new" part, which belongs to the automatic notice.
+   */
+  updateCheck(): ReleaseNotice {
+    const { current } = this.deps;
+    return { current, updateAvailable: isReleaseVersion(current) ? this.updateAvailable(null) : null, whatsNew: null };
+  }
+
   /** Records a notice as seen only when `version` is the newest one it shows to this user right now. */
   async markSeen(userId: number, kind: ReleaseNoticeKind, version: string): Promise<boolean> {
     const notice = await this.forUser(userId);

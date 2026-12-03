@@ -11,9 +11,13 @@ vi.mock('../../access/accessCache', () => ({
 vi.mock('../../config/database', () => ({
   pool: { query: vi.fn(async () => ({ rows: [] })) },
 }));
-const feed = vi.hoisted(() => ({ versions: [] as string[] }));
+const feed = vi.hoisted(() => ({ versions: [] as string[], configured: false, readOk: true, reads: 0 }));
 vi.mock('../../services/releaseNotice/UpdateFeedService', () => ({
-  updateFeed: { releases: () => feed.versions.map((version) => ({ version, publishedAt: '2026-12-01', notes: '- a' })) },
+  updateFeed: {
+    releases: () => feed.versions.map((version) => ({ version, publishedAt: '2026-12-01', notes: '- a' })),
+    configured: () => feed.configured,
+    checkNow: async () => { feed.reads += 1; return feed.readOk; },
+  },
 }));
 vi.mock('../../services/releaseNotice/bundledChangelog', () => ({
   bundledChangelog: () => [{ version: '1.4.2', notes: '- nou' }],
@@ -78,6 +82,10 @@ describe('GET /api/v1/system/version', () => {
     expect((await get('/api/v1/system/version', sign(['member']))).status).toBe(403);
   });
 
+  it('returns the version for a secretary', async () => {
+    expect((await get('/api/v1/system/version', sign(['secretary']))).status).toBe(200);
+  });
+
   it('returns the version for an admin', async () => {
     const res = await get('/api/v1/system/version', sign(['admin']));
     expect(res.status).toBe(200);
@@ -88,10 +96,6 @@ describe('GET /api/v1/system/version', () => {
     feed.versions = ['1.5.0', '1.4.2'];
     const res = await get('/api/v1/system/version', sign(['admin']));
     expect((await res.json()).data).toEqual({ version: '1.4.2', latest: '1.5.0' });
-  });
-
-  it('is 403 for a secretary', async () => {
-    expect((await get('/api/v1/system/version', sign(['secretary']))).status).toBe(403);
   });
 });
 
@@ -154,6 +158,53 @@ describe('POST /api/v1/system/release-notice/seen', () => {
     expect(res.status).toBe(204);
     expect(await res.text()).toBe('');
     expect(repo.markSeen).toHaveBeenCalledWith(1, 'whats_new', '1.4.2');
+  });
+});
+
+describe('POST /api/v1/system/update-check', () => {
+  const post = (token?: string) => fetch(`${baseUrl}/api/v1/system/update-check`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  it('is 401 without a token', async () => {
+    expect((await post()).status).toBe(401);
+  });
+
+  it('is 403 for a member', async () => {
+    expect((await post(sign(['member']))).status).toBe(403);
+  });
+
+  beforeEach(() => { feed.versions = []; feed.configured = false; feed.readOk = true; feed.reads = 0; });
+
+  it('answers a secretary, and says so when no feed is configured', async () => {
+    const res = await post(sign(['secretary']));
+    expect(feed.reads).toBe(0);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      success: true,
+      data: { configured: false, checked: false, notice: { current: '1.4.2', updateAvailable: null, whatsNew: null } },
+    });
+  });
+
+  it('reads the feed now and lists the newer versions, even ones this person already closed', async () => {
+    feed.configured = true;
+    feed.versions = ['1.5.0', '1.4.2'];
+    repo.seen.mockResolvedValueOnce({ updateAvailable: '1.5.0', whatsNew: null } as never);
+    const res = await post(sign(['admin']));
+    const { data } = await res.json();
+    expect(feed.reads).toBe(1);
+    expect(data.configured).toBe(true);
+    expect(data.checked).toBe(true);
+    expect(data.notice.updateAvailable.latest).toBe('1.5.0');
+    expect(data.notice.whatsNew).toBeNull();
+  });
+
+  it('says when the feed could not be read', async () => {
+    feed.configured = true;
+    feed.readOk = false;
+    const { data } = await (await post(sign(['admin']))).json();
+    expect(data).toMatchObject({ configured: true, checked: false });
   });
 });
 
