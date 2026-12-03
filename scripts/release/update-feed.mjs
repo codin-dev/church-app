@@ -2,6 +2,7 @@
 // Adds a published release to the update feed: a public Gist file `church-app-latest.json` that the app reads to
 // tell administrators and secretaries about new versions. Run by the "Release 3: ARM (arm64)" workflow.
 // Usage: UPDATE_FEED_GIST_ID=<id> GH_TOKEN=<token with the gist scope> node scripts/release/update-feed.mjs <X.Y.Z>
+// GH_TOKEN is required only in GitHub Actions; run locally, gh uses its own login.
 // Order: read the gist file -> notes from CHANGELOG.md at the tag -> publish date from the GitHub Release
 // -> build the feed -> scan it for forbidden terms -> PATCH the gist.
 // Needs the GitHub CLI (gh). Exit codes: 0 done, 1 refused (the message says why), 2 wrong usage.
@@ -84,7 +85,11 @@ function scan(content) {
   try {
     writeFileSync(join(dir, FEED_FILE), content);
     const r = spawnSync('node', [join(here, 'scan-terms.mjs'), dir], { encoding: 'utf8' });
-    if (r.status !== 0) throw new Error('Verificarea termenilor interziși a oprit publicarea fișierului de noutăți.');
+    // The scan output names the terms: it is never printed here
+    if (r.status !== 0) {
+      throw new Error('Verificarea termenilor interziși a oprit publicarea fișierului de noutăți. '
+        + 'Rulați local `node scripts/release/scan-terms.mjs .` ca să vedeți unde apar.');
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -100,7 +105,7 @@ function main(argv) {
     if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Versiunea „${version}” nu are forma X.Y.Z.`);
     const gistId = process.env.UPDATE_FEED_GIST_ID;
     if (!gistId) throw new Error('Lipsește variabila UPDATE_FEED_GIST_ID (variabila depozitului cu id-ul Gist-ului).');
-    if (!process.env.GH_TOKEN) throw new Error('Lipsește GH_TOKEN: în workflow vine din secretul UPDATE_FEED_TOKEN (token cu permisiunea gist).');
+    if (process.env.GITHUB_ACTIONS && !process.env.GH_TOKEN) throw new Error('Lipsește GH_TOKEN: în workflow vine din secretul UPDATE_FEED_TOKEN (token cu permisiunea gist).');
 
     const notes = notesFor(version);
     // The gist token has no access to the private repository: the release is read with the workflow's own token

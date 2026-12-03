@@ -95,7 +95,7 @@ Set up once:
 
 The script refuses (and publishes nothing) when the version is older than the newest in the file, when the `CHANGELOG.md` section of the tag is empty, when the notes of a version reach 20 000 characters, when the file would reach 100 KB, when the Gist file is not valid JSON, or when the forbidden-terms scan finds a match.
 
-If the step fails: the images and the GitHub Release are already published, so nothing else needs repeating. Fix the cause and run it from your own computer, with `gh` logged in with the `gist` scope and access to the repository (leave `GITHUB_TOKEN` unset):
+If the step fails: the images and the GitHub Release are already published, so nothing else needs repeating. Fix the cause and run it from your own computer, with `gh` logged in with the `gist` scope and access to the repository. Leave `GH_TOKEN` and `GITHUB_TOKEN` unset: outside GitHub Actions the script does not ask for a token and `gh` uses its own login.
 
 ```bash
 UPDATE_FEED_GIST_ID=<gist-id> node scripts/release/update-feed.mjs X.Y.Z

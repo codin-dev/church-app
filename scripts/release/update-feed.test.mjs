@@ -135,11 +135,19 @@ test('CLI refuses without UPDATE_FEED_GIST_ID and names it', () => {
   assert.equal(r.patch, null);
 });
 
-test('CLI refuses without GH_TOKEN and names the secret', () => {
+test('CLI in GitHub Actions refuses without GH_TOKEN and names the secret', () => {
   const fx = fixture();
-  const r = run(fx, { env: { GH_TOKEN: '' } });
+  const r = run(fx, { env: { GH_TOKEN: '', GITHUB_ACTIONS: 'true' } });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /UPDATE_FEED_TOKEN/);
+  assert.equal(r.patch, null);
+});
+
+test('CLI run locally without GH_TOKEN uses the gh login', () => {
+  const fx = fixture();
+  const r = run(fx, { env: { GH_TOKEN: '', GITHUB_ACTIONS: '', GITHUB_TOKEN: '' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(JSON.parse(r.patch.files[FILE].content).releases[0].version, '1.5.0');
 });
 
 test('CLI refuses a version that is not X.Y.Z', () => {
@@ -184,6 +192,8 @@ test('CLI stops when the scan finds a forbidden term', () => {
   const r = run(fx);
   assert.equal(r.status, 1);
   assert.equal(r.patch, null);
+  assert.match(r.stderr, /node scripts\/release\/scan-terms\.mjs \./);
+  assert.doesNotMatch(r.stderr + r.stdout, /forbiddenword/);
 });
 
 test('CLI reads the release with GITHUB_TOKEN and the gist with GH_TOKEN', () => {
