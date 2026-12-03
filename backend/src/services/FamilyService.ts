@@ -79,11 +79,9 @@ export class FamilyService {
     // The members themselves are kept: only the family and, through ON DELETE CASCADE, its
     // relationships are removed. Refusing a family with members left a single parent with one
     // child impossible to delete, since that child cannot be removed without emptying the family.
-    const membersCount = await this.familyRepository.getMembersCount(id);
-
     await withAuditActor({ userId: actorId }, client => this.familyRepository.delete(id, client));
 
-    logger.info('Family deleted', { familyId: id, membersUnlinked: membersCount });
+    logger.info('Family deleted', { familyId: id });
   }
 
   async getFamilyWithMembers(id: number) {
