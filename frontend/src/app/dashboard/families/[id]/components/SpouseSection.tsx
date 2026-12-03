@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { LeftTag, personCardClass, personNameClass } from './memberLeft';
 import Link from 'next/link';
 import { familyApi, FamilyWithRelationships } from '@/lib/familyApi';
 import { calculateAge } from '@/lib/dateUtils';
@@ -63,21 +64,22 @@ export default function SpouseSection({
     <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
       <h2 className="text-xl font-semibold mb-4">Soț/Soție</h2>
       {spouseMember ? (
-        <div className="bg-pink-50 p-4 rounded-lg">
+        <div className={personCardClass(spouseMember, 'bg-pink-50')}>
           <div className="flex justify-between items-start mb-2">
             <div>
               {canViewMembers ? (
                 <Link
                   href={`/dashboard/members/${spouseMember.id}`}
-                  className="text-lg font-medium text-brand-ink hover:text-brand-deep"
+                  className={personNameClass(spouseMember, 'text-lg font-medium text-brand-ink hover:text-brand-deep')}
                 >
                   {spouseMember.full_name}
                 </Link>
               ) : (
-                <span className="text-lg font-medium text-slate-900">{spouseMember.full_name}</span>
+                <span className={personNameClass(spouseMember, 'text-lg font-medium text-slate-900')}>{spouseMember.full_name}</span>
               )}
               <div className="mt-1">
                 <span className="px-2 py-1 rounded-full text-xs font-medium bg-pink-100 text-pink-800">Soț/Soție</span>
+                <LeftTag person={spouseMember} />
               </div>
             </div>
             {canManage && (

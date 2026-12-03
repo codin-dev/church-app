@@ -73,3 +73,39 @@ export async function reactivateAccountsOfMember(
   }
   return rows.map(r => r.id as number);
 }
+
+export interface AccountImpact {
+  email: string;
+  /** What the change does to this account: blocked, kept active (protected or own account), reactivated, or nothing */
+  effect: 'blocked' | 'kept' | 'reactivated' | 'none';
+}
+
+/**
+ * What a status change would do to the member's accounts, by the same rules as the two functions above,
+ * without changing anything: shown to the person before they confirm.
+ */
+export async function previewAccountsOfMember(
+  db: Pick<PoolClient, 'query'>, memberId: number, actorId: number, status: string
+): Promise<AccountImpact[]> {
+  const { rows } = await db.query(
+    `SELECT u.id, u.email, u.is_active,
+       (u.gdpr_consent_withdrawn IS NOT TRUE AND (SELECT l.action = 'user_deactivated' AND l.details ? 'memberStatus'
+          FROM access_audit_log l WHERE l.target_user_id = u.id AND l.action IN ('user_deactivated', 'user_reactivated')
+          ORDER BY l.id DESC LIMIT 1) IS TRUE) AS blocked_by_status
+     FROM users u WHERE u.member_id = $1 ORDER BY u.id`,
+    [memberId]
+  );
+  const actorIsAdmin = (await roleNames(db as PoolClient, actorId)).includes(ADMIN_ROLE);
+  const result: AccountImpact[] = [];
+  for (const row of rows) {
+    let effect: AccountImpact['effect'] = 'none';
+    if (status === 'active') {
+      if (!row.is_active && row.blocked_by_status) effect = 'reactivated';
+    } else if (row.is_active) {
+      const roles = await roleNames(db as PoolClient, row.id);
+      effect = row.id === actorId || (!actorIsAdmin && roles.some(r => PROTECTED_ROLES.includes(r))) ? 'kept' : 'blocked';
+    }
+    result.push({ email: row.email, effect });
+  }
+  return result;
+}

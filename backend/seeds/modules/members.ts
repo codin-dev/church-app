@@ -38,6 +38,14 @@ export const membersModule: SeedModule = {
         ]
       );
       ids.push(rows[0].id);
+      // A former member's departure is also the last entry of their status history
+      if (m.status !== 'active') {
+        await client.query(
+          `INSERT INTO member_status_history (member_id, status, effective_date, reason, transfer_to_church)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [rows[0].id, m.status, iso(m.leftDate ?? today), m.reason, m.transferTo]
+        );
+      }
     }
     ctx.ids.members = ids;
     ctx.ids.memberFamilyIdx = members.map(m => m.familyIdx);

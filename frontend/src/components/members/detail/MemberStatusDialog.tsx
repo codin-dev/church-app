@@ -1,130 +1,148 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { memberApi } from '@/lib/memberApi';
-
-type MemberStatusChoice = 'active' | 'transfer' | 'manual' | 'deceased' | 'excluded';
+import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import { memberApi, type MemberStatusImpact } from '@/lib/memberApi';
+import { todayInBucharest } from '@/lib/projectFormat';
+import {
+  choiceFor, detailsError, emptyForm, statusPayload, STATUS_LABELS, type MemberStatusValue, type StatusForm,
+} from '@/lib/memberStatusChange';
+import type { Member } from '@/types';
+import StatusChoiceStep from './status/StatusChoiceStep';
+import StatusDetailsStep from './status/StatusDetailsStep';
+import StatusSummaryStep from './status/StatusSummaryStep';
 
 interface MemberStatusDialogProps {
-  memberId: number;
+  member: Member;
+  /** Opens straight on the details of this status (e.g. "Reactivează" from the banner) */
+  initialStatus?: MemberStatusValue;
   onClose: () => void;
+  /** Called after the change, with a short message for the page to show */
+  onChanged: (message: string) => void;
 }
 
-/** Marks a member as transferred, excluded, deceased or inactive (or active again) */
-export default function MemberStatusDialog({ memberId, onClose }: MemberStatusDialogProps) {
-  const router = useRouter();
-  const [moveData, setMoveData] = useState({
-    status: 'manual' as MemberStatusChoice,
-    reason: '',
-    transferToChurch: '',
-    notes: '',
-  });
+/** The form for a status the member already has: its details, so a mistake can be fixed */
+function formFromMember(member: Member, status: MemberStatusValue, today: string): StatusForm {
+  const form = { ...emptyForm(today), status };
+  if (status !== member.member_status || status === 'active') return form;
+  return {
+    ...form,
+    effectiveDate: member.left_date ? String(member.left_date).slice(0, 10) : today,
+    reason: member.reason_for_leaving ?? '',
+    transferToChurch: member.transfer_to_church ?? '',
+    notes: member.left_notes ?? '',
+  };
+}
 
-  const handleUpdate = async () => {
-    if (!moveData.reason || moveData.reason.trim().length === 0) {
-      alert('Vă rugăm să specificați un motiv.');
-      return;
-    }
+/** Three steps: what happened, the details it needs, what the change will do. Replaces the old select form. */
+export default function MemberStatusDialog({ member, initialStatus, onClose, onChanged }: MemberStatusDialogProps) {
+  const today = todayInBucharest();
+  const current = (member.member_status || 'active') as MemberStatusValue;
+  const [step, setStep] = useState(initialStatus ? 2 : 1);
+  const [form, setForm] = useState<StatusForm>(() =>
+    initialStatus ? formFromMember(member, initialStatus, today) : emptyForm(today));
+  const [error, setError] = useState('');
+  const [impact, setImpact] = useState<MemberStatusImpact | null>(null);
+  const [loadingImpact, setLoadingImpact] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-    if (moveData.status === 'transfer' && (!moveData.transferToChurch || moveData.transferToChurch.trim().length === 0)) {
-      alert('Vă rugăm să specificați biserica de transfer.');
-      return;
-    }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !saving) onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose, saving]);
 
-    const confirmationMessage = moveData.status === 'active'
-      ? 'Sigur doriți să reactivați acest membru? Contul său va fi reactivat.'
-      : 'Sigur doriți să actualizați statusul acestui membru? Contul său va fi blocat dacă statusul nu este activ.';
-    if (!confirm(confirmationMessage)) return;
+  const patch = (change: Partial<StatusForm>) => { setForm(f => ({ ...f, ...change })); setError(''); };
 
+  const loadImpact = async (status: MemberStatusValue) => {
+    setLoadingImpact(true);
+    setImpact(null);
     try {
-      const response = await memberApi.updateMemberStatus(memberId, moveData);
-      if (response.success) {
-        alert('Statusul membrului a fost actualizat cu succes.');
-        router.push('/dashboard/members');
-      }
-    } catch (error) {
-      alert('Eroare la actualizarea statusului membrului.');
+      const response = await memberApi.getStatusImpact(member.id, status);
+      const data = response.data ?? { accounts: [], family: [] };
+      setImpact(data);
+      setForm(f => ({ ...f, familyMemberIds: data.family.filter(m => m.suggested).map(m => m.id) }));
+    } catch {
+      setError('Nu am putut verifica contul și familia. Încercați din nou.');
+    } finally {
+      setLoadingImpact(false);
     }
   };
 
+  const next = async () => {
+    if (step === 1) {
+      if (!form.status) { setError('Alegeți una din variante.'); return; }
+      setStep(2);
+      return;
+    }
+    if (step === 2) {
+      const problem = detailsError(form, today);
+      if (problem) { setError(problem); return; }
+      setStep(3);
+      loadImpact(form.status!);
+      return;
+    }
+    setSaving(true);
+    try {
+      await memberApi.updateMemberStatus(member.id, statusPayload(form));
+      const others = form.status === 'transfer' ? form.familyMemberIds.length : 0;
+      const label = STATUS_LABELS[form.status!].toLowerCase();
+      onChanged(others > 0
+        ? `${member.full_name} și încă ${others === 1 ? 'o persoană' : `${others} persoane`} din familie au fost transferați.`
+        : form.status === 'active' ? `${member.full_name} este din nou membru activ.` : `${member.full_name} este acum ${label}.`);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'Nu am putut salva schimbarea. Încercați din nou.');
+      setSaving(false);
+    }
+  };
+
+  const back = () => { setError(''); if (step > 1) setStep(step - 1); else onClose(); };
+  const choose = (status: MemberStatusValue) => { setForm(formFromMember(member, status, today)); setError(''); };
+  const toggleFamily = (id: number) => setForm(f => ({
+    ...f, familyMemberIds: f.familyMemberIds.includes(id) ? f.familyMemberIds.filter(x => x !== id) : [...f.familyMemberIds, id],
+  }));
+
+  const confirmLabel = form.status ? choiceFor(form.status).confirmLabel : 'Confirmă';
+  const danger = step === 3 && form.status !== 'active';
+
   return (
-    <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md">
-        <h3 className="text-xl font-semibold mb-4">Actualizează Status Membru</h3>
-
-        <div className="space-y-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="presentation">
+      <div role="dialog" aria-modal="true" aria-labelledby="status-dialog-title"
+        className="flex max-h-[92vh] w-full max-w-lg flex-col rounded-2xl bg-surface shadow-xl">
+        <div className="flex items-start justify-between gap-3 border-b border-line p-5">
           <div>
-            <label className="block text-sm font-semibold text-slate-800 mb-1">
-              Status *
-            </label>
-            <select
-              value={moveData.status}
-              onChange={(e) => setMoveData({ ...moveData, status: e.target.value as MemberStatusChoice })}
-              className="w-full px-3 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:border-focus focus:ring-focus/20"
-            >
-              <option value="active">Activ</option>
-              <option value="transfer">Transfer</option>
-              <option value="excluded">Exclus (disciplinar)</option>
-              <option value="deceased">Decedat</option>
-              <option value="manual">Manual/Altul</option>
-            </select>
+            <h2 id="status-dialog-title" className="text-xl font-semibold text-slate-900">Schimbă statusul</h2>
+            <p className="text-sm text-slate-600">{member.full_name} · acum {STATUS_LABELS[current].toLowerCase()}</p>
           </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-slate-800 mb-1">
-              Motiv *
-            </label>
-            <input
-              type="text"
-              value={moveData.reason}
-              onChange={(e) => setMoveData({ ...moveData, reason: e.target.value })}
-              className="w-full px-3 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:border-focus focus:ring-focus/20"
-              placeholder="Specificați motivul..."
-            />
-          </div>
-
-          {moveData.status === 'transfer' && (
-            <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1">
-                Biserică Transfer *
-              </label>
-              <input
-                type="text"
-                value={moveData.transferToChurch}
-                onChange={(e) => setMoveData({ ...moveData, transferToChurch: e.target.value })}
-                className="w-full px-3 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:border-focus focus:ring-focus/20"
-                placeholder="Numele bisericii"
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-semibold text-slate-800 mb-1">
-              Note (opțional)
-            </label>
-            <textarea
-              value={moveData.notes}
-              onChange={(e) => setMoveData({ ...moveData, notes: e.target.value })}
-              className="w-full px-3 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:border-focus focus:ring-focus/20"
-              rows={3}
-              placeholder="Note suplimentare..."
-            />
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-slate-500">Pasul {step} din 3</span>
+            <button type="button" onClick={onClose} disabled={saving} aria-label="Închide"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
           </div>
         </div>
+        <div className="flex gap-1.5 px-5 pt-4" aria-hidden="true">
+          {[1, 2, 3].map(i => <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-brand' : 'bg-slate-200'}`} />)}
+        </div>
 
-        <div className="flex gap-2 mt-6">
-          <button
-            onClick={handleUpdate}
-            className="flex-1 bg-surface border border-red-200 text-red-700 px-4 py-2 rounded-xl hover:bg-red-50 min-h-12"
-          >
-            Actualizează
+        <div className="overflow-y-auto p-5">
+          {step === 1 && <StatusChoiceStep current={current} selected={form.status} onSelect={choose} />}
+          {step === 2 && <StatusDetailsStep form={form} today={today} onChange={patch} />}
+          {step === 3 && (
+            <StatusSummaryStep memberName={member.full_name} form={form} impact={impact} loading={loadingImpact} onToggleFamily={toggleFamily} />
+          )}
+          {error && <p role="alert" className="mt-4 text-sm font-medium text-red-700">{error}</p>}
+        </div>
+
+        <div className="flex flex-col-reverse gap-2 border-t border-line p-5 sm:flex-row sm:justify-end">
+          <button type="button" onClick={back} disabled={saving}
+            className="min-h-12 rounded-xl border border-line-strong bg-surface px-5 text-slate-800 hover:bg-slate-50 disabled:opacity-50">
+            {step === 1 ? 'Anulează' : 'Înapoi'}
           </button>
-          <button
-            onClick={onClose}
-            className="flex-1 bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"
-          >
-            Anulează
+          <button type="button" onClick={next} disabled={saving || (step === 3 && loadingImpact)}
+            className={`min-h-12 rounded-xl px-6 font-semibold text-white disabled:opacity-50 ${danger ? 'bg-red-700 hover:bg-red-800' : 'bg-brand hover:bg-brand-deep'}`}>
+            {step < 3 ? 'Continuă' : saving ? 'Se salvează…' : confirmLabel}
           </button>
         </div>
       </div>

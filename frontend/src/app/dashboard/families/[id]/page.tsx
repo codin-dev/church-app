@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import HistorySection from '@/components/history/HistorySection';
 import AddDependentModal from './components/AddDependentModal';
 import SpouseSection from './components/SpouseSection';
+import { hasLeft, LeftTag, personCardClass, personNameClass } from './components/memberLeft';
 import { Plus, User } from 'lucide-react';
 import { calculateAge } from '@/lib/dateUtils';
 
@@ -283,23 +284,24 @@ export default function FamilyDetailPage() {
                   </button>
                 )}
               </div>
-              <div className="bg-purple-50 p-4 rounded-lg">
+              <div className={personCardClass(headMember, 'bg-purple-50')}>
                 <div className="flex justify-between items-start mb-2">
                   <div>
                     {hasPermission('view_members') ? (
                       <Link
                         href={`/dashboard/members/${headMember.id}`}
-                        className="text-lg font-medium text-brand-ink hover:text-brand-deep"
+                        className={personNameClass(headMember, 'text-lg font-medium text-brand-ink hover:text-brand-deep')}
                       >
                         {headMember.full_name}
                       </Link>
                     ) : (
-                      <span className="text-lg font-medium text-slate-900">
+                      <span className={personNameClass(headMember, 'text-lg font-medium text-slate-900')}>
                         {headMember.full_name}
                       </span>
                     )}
                     <div className="mt-1">
                       {getRelationshipBadge('head')}
+                      <LeftTag person={headMember} />
                     </div>
                   </div>
                 </div>
@@ -364,23 +366,24 @@ export default function FamilyDetailPage() {
             ) : (
               <div className="space-y-3">
                 {childrenMembers.map((child) => (
-                  <div key={child.id} className="bg-brand-50 p-4 rounded-lg">
+                  <div key={child.id} className={personCardClass(child, 'bg-brand-50')}>
                     <div className="flex justify-between items-start mb-2">
                       <div>
                         {hasPermission('view_members') ? (
                           <Link
                             href={`/dashboard/members/${child.id}`}
-                            className="text-lg font-medium text-brand-ink hover:text-brand-deep"
+                            className={personNameClass(child, 'text-lg font-medium text-brand-ink hover:text-brand-deep')}
                           >
                             {child.full_name}
                           </Link>
                         ) : (
-                          <span className="text-lg font-medium text-slate-900">
+                          <span className={personNameClass(child, 'text-lg font-medium text-slate-900')}>
                             {child.full_name}
                           </span>
                         )}
                         <div className="mt-1">
                           {getRelationshipBadge('child')}
+                          <LeftTag person={child} />
                         </div>
                       </div>
                       {canManageFamily && (
@@ -423,6 +426,11 @@ export default function FamilyDetailPage() {
               <div>
                 <p className="text-slate-600">Total Membri</p>
                 <p className="font-medium text-lg">{family.members.length}</p>
+                {family.members.some(hasLeft) && (
+                  <p className="text-slate-600">
+                    {family.members.filter(m => !hasLeft(m)).length} activi · {family.members.filter(hasLeft).length} plecați
+                  </p>
+                )}
               </div>
               <div>
                 <p className="text-slate-600">Data Creare</p>
