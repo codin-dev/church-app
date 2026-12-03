@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- A family can be deleted from the families list even when it still has people in it (for example one parent with one child, which could not be removed before). The people are kept in the app, only without a family.
+
 ## [1.5.0] - 2026-12-02
 
 - Adding a person starts by choosing a dependent (only name, birth date and gender, optionally a phone, an email or the family they are a child of) or a registered member (in short steps with a final check). On a member's page each card has a "Modifică" button that edits just that part, and "Editează pas cu pas" edits everything in steps.

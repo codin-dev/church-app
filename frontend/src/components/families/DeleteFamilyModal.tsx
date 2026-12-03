@@ -9,7 +9,7 @@ interface DeleteFamilyModalProps {
   onConfirm: () => void;
 }
 
-/** Confirmation dialog for deleting an empty family. */
+/** Confirmation dialog for deleting a family; its members stay in the app, only unlinked. */
 export default function DeleteFamilyModal({ family, deleting, onCancel, onConfirm }: DeleteFamilyModalProps) {
   return (
     <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
@@ -19,6 +19,9 @@ export default function DeleteFamilyModal({ family, deleting, onCancel, onConfir
 
           <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 mb-6">
             <p className="text-sm text-yellow-800">Această acțiune va șterge permanent familia din baza de date.</p>
+            <p className="text-sm text-yellow-800 mt-2">
+              Persoanele din familie nu sunt șterse: rămân în aplicație, doar fără familie.
+            </p>
           </div>
 
           <div className="mb-6">

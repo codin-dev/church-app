@@ -71,15 +71,6 @@ export class FamilyRepository {
     await client.query('DELETE FROM families WHERE id = $1', [id]);
   }
 
-  async getMembersCount(familyId: number): Promise<number> {
-    const result = await pool.query(
-      `SELECT COUNT(DISTINCT member_id) as count FROM family_relationships
-       WHERE family_id = $1`,
-      [familyId]
-    );
-    return parseInt(result.rows[0].count);
-  }
-
   async getFamilyWithRelationships(familyId: number): Promise<FamilyWithRelationships | null> {
     // Get family
     const familyResult = await pool.query(

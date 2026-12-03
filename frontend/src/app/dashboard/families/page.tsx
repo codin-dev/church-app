@@ -94,7 +94,7 @@ export default function FamiliesPage() {
       label={`Acțiuni pentru ${family.family_name}`}
       items={[
         { label: 'Vezi familia', icon: Eye, href: `/dashboard/families/${family.id}` },
-        { label: 'Șterge', icon: Trash2, danger: true, onClick: () => setFamilyToDelete(family), hidden: family.member_count > 0 },
+        { label: 'Șterge', icon: Trash2, danger: true, onClick: () => setFamilyToDelete(family) },
       ]}
     />
   );
