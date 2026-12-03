@@ -13,6 +13,7 @@ import { requireSetupComplete } from './middleware/requireSetupComplete';
 import { SetupService } from './setup/SetupService';
 import { errorHandler } from './middleware/errorHandler';
 import { Logger } from './utils/logger';
+import { startUpdateFeed } from './services/releaseNotice/UpdateFeedService';
 import healthRoutes from './routes/health.routes';
 import systemRoutes from './routes/system.routes';
 import authRoutes from './routes/auth.routes';
@@ -264,6 +265,7 @@ const startServer = async () => {
     });
     startAgendaReminders();
     startOidcPurge();
+    startUpdateFeed();
   } catch (error) {
     logger.error('Failed to start server', error as Error);
     process.exit(1);
