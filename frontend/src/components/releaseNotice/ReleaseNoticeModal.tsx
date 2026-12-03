@@ -6,6 +6,26 @@ import { getReleaseNotice, markReleaseNoticeSeen } from '@/lib/api/system';
 import { formatReleaseDate, noticeToShow, versionsBehind, type ReleaseNotice } from '@/lib/releaseNotice';
 import ReleaseNotesList, { type NotesEntry } from './ReleaseNotesList';
 
+const DIALOG_ID = 'release-notice-dialog';
+
+/**
+ * True while another modal dialog (for example the notification preferences prompt) is on the page, so this
+ * notice waits for it instead of opening on top of it. Watches the DOM because those dialogs load on their own.
+ */
+function useOtherModalOpen(ownId: string): boolean {
+  const [other, setOther] = useState(false);
+  useEffect(() => {
+    const check = () => setOther(
+      Array.from(document.querySelectorAll('[aria-modal="true"]')).some(el => el.id !== ownId)
+    );
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [ownId]);
+  return other;
+}
+
 /**
  * Tells administrators and secretaries about a new app version or what the installed update brought.
  * Fetched once per mount; a failed request shows nothing. Escape closes without marking the notice seen.
@@ -24,12 +44,14 @@ export default function ReleaseNoticeModal() {
     getReleaseNotice().then(setNotice).catch(() => setNotice(null));
   }, [allowed]);
 
+  const otherModalOpen = useOtherModalOpen(DIALOG_ID);
   const shown = notice ? noticeToShow(notice) : null;
-  const visible = allowed && open && notice !== null && shown !== null;
+  const visible = allowed && open && notice !== null && shown !== null && !otherModalOpen;
 
   useEffect(() => {
     if (!visible) return;
-    button.current?.focus();
+    // preventScroll: focusing the button at the bottom would scroll long notes past the title
+    button.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -69,6 +91,7 @@ export default function ReleaseNoticeModal() {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 sm:items-center">
       <div
+        id={DIALOG_ID}
         role="dialog"
         aria-modal="true"
         aria-labelledby="release-notice-title"
