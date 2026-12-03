@@ -21,7 +21,7 @@ case "$1" in
       case "$4" in *"\${FAKE_ARM_ON:-@@}"*) echo "Platform: linux/amd64"; echo "Platform: linux/arm64" ;; *) echo "Platform: linux/amd64" ;; esac
     fi
     exit 0 ;;
-  build) echo "context \${@: -1}" >> "$FAKE_LOG"; exit 0 ;;
+  build) ctx="\${@: -1}"; echo "context $ctx" >> "$FAKE_LOG"; ls -A "$ctx" > "$FAKE_LOG.ctx.$(basename "$ctx")"; exit 0 ;;
   image) echo "\${FAKE_ARCH:-arm64}"; exit 0 ;;
   push) case "$2" in *"\${FAKE_PUSH_FAIL:-@@}"*) echo "push failed" >&2; exit 1 ;; esac; exit 0 ;;
   *) exit 0 ;;
@@ -40,6 +40,7 @@ function sandbox(fn, { tag = true } = {}) {
       mkdirSync(join(repo, d));
       writeFileSync(join(repo, d, 'Dockerfile'), 'FROM scratch\n');
     }
+    writeFileSync(join(repo, 'CHANGELOG.md'), '# Changelog\n\n## [1.2.3] - 2026-11-01\n- first\n');
     const bin = join(root, 'bin');
     mkdirSync(bin);
     writeFileSync(join(bin, 'docker'), FAKE_DOCKER);
@@ -56,7 +57,7 @@ function sandbox(fn, { tag = true } = {}) {
       cwd: repo, encoding: 'utf8',
       env: { PATH: `${bin}:${process.env.PATH}`, HOME: root, FAKE_LOG: log, ...ident, REGISTRY: REG, ...env },
     });
-    return fn({ run, dockerLog: () => readFileSync(log, 'utf8') });
+    return fn({ run, dockerLog: () => readFileSync(log, 'utf8'), ctx: n => readFileSync(`${log}.ctx.${n}`, 'utf8') });
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 
@@ -107,6 +108,28 @@ test('happy path: two arm64 builds, two -arm64 pushes, two imagetools merges in 
     assert.ok(creates.includes(`buildx imagetools create -t ${i}:1.2.3 ${i}:1.2.3 ${i}:1.2.3-arm64`), creates.join('\n'));
   }
   assert.match(r.stdout, /arm64/);
+}));
+
+test('the backend build gets the feed address and a copy of CHANGELOG.md; the frontend gets neither', () => sandbox(t => {
+  const feed = 'https://feed.example.com/church-app-latest.json';
+  const r = t.run(['1.2.3'], { UPDATE_FEED_URL: feed });
+  assert.equal(r.status, 0, r.stderr);
+  const builds = lines(t.dockerLog(), 'build ');
+  const backend = builds.find(l => l.includes('church-app-backend'));
+  const frontend = builds.find(l => l.includes('church-app-frontend'));
+  assert.ok(backend.includes(`--build-arg UPDATE_FEED_URL=${feed}`), backend);
+  assert.ok(!frontend.includes('UPDATE_FEED_URL'), frontend);
+  assert.equal(t.ctx('backend').includes('CHANGELOG.md'), true);
+  assert.equal(t.ctx('frontend').includes('CHANGELOG.md'), false);
+}));
+
+test('without UPDATE_FEED_URL the backend build gets an empty value, a warning is printed and the build goes on', () => sandbox(t => {
+  const r = t.run(['1.2.3'], { UPDATE_FEED_URL: '' });
+  assert.equal(r.status, 0, r.stderr);
+  const backend = lines(t.dockerLog(), 'build ').find(l => l.includes('church-app-backend'));
+  assert.match(backend, /--build-arg UPDATE_FEED_URL= /);
+  assert.ok(r.stderr.includes('UPDATE_FEED_URL lipsește: imaginea nu va anunța versiunile noi.'), r.stderr);
+  assert.equal(lines(t.dockerLog(), 'push ').length, 2);
 }));
 
 test('an image that is not arm64 after the build pushes nothing', () => sandbox(t => {

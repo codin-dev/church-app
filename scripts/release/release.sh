@@ -96,7 +96,11 @@ if [[ "$origin_url" =~ ^(https://|git@|ssh://git@)github\.com[:/]([A-Za-z0-9_.-]
   repo_name="${BASH_REMATCH[3]%.git}"
   labels+=(--label "org.opencontainers.image.source=https://github.com/${BASH_REMATCH[2]}/$repo_name")
 fi
-docker build --platform linux/amd64 --build-arg "APP_VERSION=$version" "${labels[@]}" -t "$image_backend" "$work/src/backend" || die "Construirea imaginii backend a eșuat."
+update_feed_url="${UPDATE_FEED_URL:-}"
+[ -n "$update_feed_url" ] || echo "UPDATE_FEED_URL lipsește: imaginea nu va anunța versiunile noi." >&2
+# The backend image bundles the changelog (it needs it in its own build context) and the update feed address
+cp "$work/src/CHANGELOG.md" "$work/src/backend/CHANGELOG.md"
+docker build --platform linux/amd64 --build-arg "APP_VERSION=$version" --build-arg "UPDATE_FEED_URL=$update_feed_url" "${labels[@]}" -t "$image_backend" "$work/src/backend" || die "Construirea imaginii backend a eșuat."
 docker build --platform linux/amd64 --build-arg "APP_VERSION=$version" "${labels[@]}" -t "$image_frontend" "$work/src/frontend" || die "Construirea imaginii frontend a eșuat."
 for image in "$image_backend" "$image_frontend"; do
   arch="$(docker image inspect --format '{{.Architecture}}' "$image")" || die "Nu pot inspecta imaginea $image."

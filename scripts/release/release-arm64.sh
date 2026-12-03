@@ -63,9 +63,17 @@ if [[ "$origin_url" =~ ^(https://|git@|ssh://git@)github\.com[:/]([A-Za-z0-9_.-]
   repo_name="${BASH_REMATCH[3]%.git}"
   labels+=(--label "org.opencontainers.image.source=https://github.com/${BASH_REMATCH[2]}/$repo_name")
 fi
+update_feed_url="${UPDATE_FEED_URL:-}"
+[ -n "$update_feed_url" ] || echo "UPDATE_FEED_URL lipsește: imaginea nu va anunța versiunile noi." >&2
 for base in "${todo[@]}"; do
   name="${base##*/}"; dir="${name#church-app-}"
-  docker build --platform linux/arm64 --build-arg "APP_VERSION=$version" "${labels[@]}" -t "$base:$version-arm64" "$work/src/$dir" ||
+  extra=()
+  if [ "$dir" = backend ]; then
+    # Only the backend image bundles the changelog and knows the update feed address
+    cp "$work/src/CHANGELOG.md" "$work/src/backend/CHANGELOG.md"
+    extra=(--build-arg "UPDATE_FEED_URL=$update_feed_url")
+  fi
+  docker build --platform linux/arm64 --build-arg "APP_VERSION=$version" ${extra[@]+"${extra[@]}"} "${labels[@]}" -t "$base:$version-arm64" "$work/src/$dir" ||
     die "Construirea imaginii $name (arm64) a eșuat. Nu public nimic."
   arch="$(docker image inspect --format '{{.Architecture}}' "$base:$version-arm64")" || die "Nu pot inspecta imaginea $base:$version-arm64."
   [ "$arch" = "arm64" ] || die "Imaginea $base:$version-arm64 nu este arm64 (este \"$arch\"). Nu public nimic."
