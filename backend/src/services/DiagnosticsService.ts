@@ -438,6 +438,12 @@ export class DiagnosticsService {
         [keepMemberId, removeMemberId]
       );
 
+      // The removed record's status history (transfers, departures) belongs to the kept member
+      await client.query(
+        'UPDATE member_status_history SET member_id = $1 WHERE member_id = $2',
+        [keepMemberId, removeMemberId]
+      );
+
       // Same for links that point at the removed member
       await client.query(
         `

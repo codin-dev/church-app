@@ -9,25 +9,17 @@ import { NotFoundError, ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
 import { Member } from '../types';
 import { pool } from '../config/database';
-import { PoolClient } from 'pg';
-import { AuditSource, setAuditActor, withAuditActor } from '../audit/actor';
-import { AccessAuditRepository } from '../repositories/AccessAuditRepository';
-import { UserRepository } from '../repositories/UserRepository';
-import { AuthService } from './AuthService';
-import { invalidateAccess } from '../access/accessCache';
+import { AuditSource, withAuditActor } from '../audit/actor';
 import { MemberLeaderGuard } from './MemberLeaderGuard';
-import { blockAccountsOfMember, reactivateAccountsOfMember } from './memberStatusAccounts';
 import type { ServantActor } from './ServantLeadership';
 import { MemberTagService } from './MemberTagService';
+import { MemberStatusService } from './MemberStatusService';
 
 const logger = new Logger('MemberService');
 
 export class MemberService {
   private memberRepository: MemberRepository;
   private familyRepository: FamilyRepository;
-  private accessAudit: AccessAuditRepository;
-  private userRepository: UserRepository;
-  private authService: AuthService;
   private accessUsers: AccessUserService;
   private leaderGuard = new MemberLeaderGuard();
   private memberTags = new MemberTagService();
@@ -35,9 +27,6 @@ export class MemberService {
   constructor() {
     this.memberRepository = new MemberRepository();
     this.familyRepository = new FamilyRepository();
-    this.accessAudit = new AccessAuditRepository();
-    this.userRepository = new UserRepository();
-    this.authService = new AuthService();
     this.accessUsers = new AccessUserService();
   }
 
@@ -296,98 +285,8 @@ export class MemberService {
   }
 
   /**
-   * Cascade transfer to dependent family members
-   * Called when a member is transferred - automatically transfers their dependents
-   * if this member is the last/only active registered parent
-   */
-  private async cascadeTransferToDependents(
-    client: PoolClient,
-    memberId: number,
-    transferToChurch: string | undefined,
-    userId: number
-  ): Promise<void> {
-    // Find all families this member belongs to
-    const familiesResult = await client.query(
-      `SELECT DISTINCT family_id
-       FROM family_relationships
-       WHERE member_id = $1`,
-      [memberId]
-    );
-
-    for (const familyRow of familiesResult.rows) {
-      const familyId = familyRow.family_id;
-
-      // Get all registered, active members (potential parents) in this family
-      const activeParentsResult = await client.query(
-        `SELECT DISTINCT m.id, m.full_name
-         FROM members m
-         WHERE m.id IN (
-           -- Head of household
-           SELECT head_of_household_id FROM families WHERE id = $1
-           UNION
-           -- Other family members
-           SELECT member_id FROM family_relationships WHERE family_id = $1
-         )
-         AND m.is_registered_member = true
-         AND m.member_status = 'active'
-         AND m.deleted = false
-         AND m.id != $2`, // Exclude the member being transferred
-        [familyId, memberId]
-      );
-
-      // If there are no other active registered parents, transfer all dependents
-      if (activeParentsResult.rows.length === 0) {
-        // Get all dependents (non-registered members) in this family
-        const dependentsResult = await client.query(
-          `SELECT m.id, m.full_name
-           FROM members m
-           INNER JOIN family_relationships fr ON m.id = fr.member_id
-           WHERE fr.family_id = $1
-           AND m.is_registered_member = false
-           AND m.member_status = 'active'
-           AND m.deleted = false`,
-          [familyId]
-        );
-
-        // Transfer each dependent
-        for (const dependent of dependentsResult.rows) {
-          await this.memberRepository.updateMemberStatus(
-            dependent.id,
-            'transfer',
-            {
-              reasonForLeaving: `Transfer automat - părintele ${memberId} transferat`,
-              transferToChurch: transferToChurch || null,
-              notes: `Transferat automat deoarece nu mai există părinți activi în familie`,
-            },
-            userId,
-            client
-          );
-
-          logger.info('Dependent member automatically transferred', {
-            dependentId: dependent.id,
-            dependentName: dependent.full_name,
-            parentId: memberId,
-            familyId,
-          });
-        }
-
-        logger.info('Cascade transfer completed for family', {
-          familyId,
-          memberId,
-          dependentsTransferred: dependentsResult.rows.length,
-        });
-      } else {
-        logger.info('Other active parents exist, skipping cascade transfer', {
-          familyId,
-          memberId,
-          activeParentsCount: activeParentsResult.rows.length,
-        });
-      }
-    }
-  }
-
-  /**
-   * Update member status (replaces moveToFormerMembers functionality)
+   * Update member status (replaces moveToFormerMembers functionality). Kept for callers that pass the
+   * fields one by one; the status dialog goes through MemberStatusService with a date and family choice.
    */
   async updateMemberStatus(
     memberId: number,
@@ -398,66 +297,6 @@ export class MemberService {
     userId: number,
     source?: AuditSource
   ): Promise<Member> {
-    const member = await this.memberRepository.findById(memberId);
-
-    if (!member) {
-      throw new NotFoundError('Membru nu a fost găsit');
-    }
-
-    // Validate status
-    const validStatuses = ['active', 'transfer', 'excluded', 'deceased', 'manual'];
-    if (!validStatuses.includes(status)) {
-      throw new ValidationError('Status invalid');
-    }
-
-    let blockedAccounts: number[] = [];
-    let reactivatedAccounts: number[] = [];
-
-    const result = await withAuditActor({ userId, source }, async client => {
-      // Block the member's accounts when they are no longer active (with the guards in memberStatusAccounts)
-      if (status !== 'active') {
-        blockedAccounts = await blockAccountsOfMember(client, this.accessAudit, memberId, userId, status);
-        if (blockedAccounts.length) logger.info('User accounts blocked for non-active member', { blockedAccounts, memberId, status });
-      }
-
-      // Update member status using repository
-      const updatedMember = await this.memberRepository.updateMemberStatus(
-        memberId,
-        status as any,
-        {
-          reasonForLeaving: reason,
-          transferToChurch,
-          notes,
-        },
-        userId,
-        client
-      );
-
-      // Only the accounts that a member status change blocked come back
-      if (status === 'active' && member.member_status !== 'active') {
-        reactivatedAccounts = await reactivateAccountsOfMember(client, this.accessAudit, memberId, userId, status);
-        if (reactivatedAccounts.length) logger.info('User accounts reactivated for active member', { reactivatedAccounts, memberId });
-      }
-
-      logger.info('Member status updated', { memberId, status, reason, userId });
-
-      // If status is 'transfer', cascade to dependents
-      if (status === 'transfer') {
-        await setAuditActor(client, { userId, source: 'cascade_transfer' });
-        await this.cascadeTransferToDependents(client, memberId, transferToChurch, userId);
-      }
-
-      return updatedMember;
-    });
-
-    // A blocked account is signed out everywhere at once, as when it is deactivated from the access page
-    for (const accountId of blockedAccounts) {
-      await this.authService.revokeAllUserTokens(accountId, 'Cont blocat la schimbarea statusului de membru');
-      await this.userRepository.markSessionsRevoked(accountId);
-      invalidateAccess(accountId);
-    }
-    reactivatedAccounts.forEach(accountId => invalidateAccess(accountId));
-
-    return result;
+    return new MemberStatusService().updateMemberStatus(memberId, { status, reason, transferToChurch, notes }, userId, source);
   }
 }

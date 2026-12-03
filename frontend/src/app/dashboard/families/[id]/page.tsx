@@ -10,6 +10,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import HistorySection from '@/components/history/HistorySection';
 import AddDependentModal from './components/AddDependentModal';
 import SpouseSection from './components/SpouseSection';
+import { hasLeft } from './components/memberLeft';
+import FamilyPersonCard from './components/FamilyPersonCard';
+import ChooseMemberModal from './components/ChooseMemberModal';
 import { Plus, User } from 'lucide-react';
 import { calculateAge } from '@/lib/dateUtils';
 
@@ -176,20 +179,6 @@ export default function FamilyDetailPage() {
     return new Date(date).toLocaleDateString('ro-RO');
   };
 
-  const getRelationshipBadge = (type: string) => {
-    const badges: Record<string, { label: string; className: string }> = {
-      head: { label: 'Cap Familie', className: 'bg-purple-100 text-purple-800' },
-      spouse: { label: 'Soț/Soție', className: 'bg-pink-100 text-pink-800' },
-      child: { label: 'Copil', className: 'bg-brand-100 text-brand-ink' },
-    };
-    const badge = badges[type] || { label: type, className: 'bg-slate-100 text-slate-800' };
-    return (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${badge.className}`}>
-        {badge.label}
-      </span>
-    );
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -215,8 +204,8 @@ export default function FamilyDetailPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <div className="flex-1">
+      <div className="flex flex-wrap justify-between items-start gap-3 mb-6">
+        <div className="flex-1 min-w-0">
           {editingName ? (
             <div className="flex items-center gap-2">
               <input
@@ -243,7 +232,7 @@ export default function FamilyDetailPage() {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 className="font-display text-3xl font-semibold text-ink tracking-tight">{family.family.family_name}</h1>
               {canManageFamily && (
                 <button
@@ -269,7 +258,7 @@ export default function FamilyDetailPage() {
           {/* Head of Household */}
           {headMember && (
             <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
-              <div className="flex justify-between items-start mb-4">
+              <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1 mb-4">
                 <h2 className="text-xl font-semibold">Cap de Familie</h2>
                 {canManageFamily && (
                   <button
@@ -283,41 +272,7 @@ export default function FamilyDetailPage() {
                   </button>
                 )}
               </div>
-              <div className="bg-purple-50 p-4 rounded-lg">
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    {hasPermission('view_members') ? (
-                      <Link
-                        href={`/dashboard/members/${headMember.id}`}
-                        className="text-lg font-medium text-brand-ink hover:text-brand-deep"
-                      >
-                        {headMember.full_name}
-                      </Link>
-                    ) : (
-                      <span className="text-lg font-medium text-slate-900">
-                        {headMember.full_name}
-                      </span>
-                    )}
-                    <div className="mt-1">
-                      {getRelationshipBadge('head')}
-                    </div>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
-                  <div>
-                    <span className="text-slate-600">Vârstă:</span>{' '}
-                    <span className="font-medium">{calculateAge(headMember.birth_date) ?? '-'} ani</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-600">Email:</span>{' '}
-                    <span className="font-medium">{headMember.email || 'N/A'}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-600">Telefon:</span>{' '}
-                    <span className="font-medium">{headMember.phone_number || 'N/A'}</span>
-                  </div>
-                </div>
-              </div>
+              <FamilyPersonCard person={headMember} role="head" canView={hasPermission('view_members')} />
             </div>
           )}
 
@@ -364,49 +319,13 @@ export default function FamilyDetailPage() {
             ) : (
               <div className="space-y-3">
                 {childrenMembers.map((child) => (
-                  <div key={child.id} className="bg-brand-50 p-4 rounded-lg">
-                    <div className="flex justify-between items-start mb-2">
-                      <div>
-                        {hasPermission('view_members') ? (
-                          <Link
-                            href={`/dashboard/members/${child.id}`}
-                            className="text-lg font-medium text-brand-ink hover:text-brand-deep"
-                          >
-                            {child.full_name}
-                          </Link>
-                        ) : (
-                          <span className="text-lg font-medium text-slate-900">
-                            {child.full_name}
-                          </span>
-                        )}
-                        <div className="mt-1">
-                          {getRelationshipBadge('child')}
-                        </div>
-                      </div>
-                      {canManageFamily && (
-                        <button
-                          onClick={() => handleRemoveMember(child.id, child.full_name)}
-                          className="text-red-600 hover:text-red-800 text-sm"
-                        >
-                          Elimină
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
-                      <div>
-                        <span className="text-slate-600">Vârstă:</span>{' '}
-                        <span className="font-medium">{calculateAge(child.birth_date) ?? '-'} ani</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-600">Email:</span>{' '}
-                        <span className="font-medium">{child.email || 'N/A'}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-600">Telefon:</span>{' '}
-                        <span className="font-medium">{child.phone_number || 'N/A'}</span>
-                      </div>
-                    </div>
-                  </div>
+                  <FamilyPersonCard
+                    key={child.id}
+                    person={child}
+                    role="child"
+                    canView={hasPermission('view_members')}
+                    onRemove={canManageFamily ? () => handleRemoveMember(child.id, child.full_name) : undefined}
+                  />
                 ))}
               </div>
             )}
@@ -423,6 +342,11 @@ export default function FamilyDetailPage() {
               <div>
                 <p className="text-slate-600">Total Membri</p>
                 <p className="font-medium text-lg">{family.members.length}</p>
+                {family.members.some(hasLeft) && (
+                  <p className="text-slate-600">
+                    {family.members.filter(m => !hasLeft(m)).length} activi · {family.members.filter(hasLeft).length} plecați
+                  </p>
+                )}
               </div>
               <div>
                 <p className="text-slate-600">Data Creare</p>
@@ -477,126 +401,47 @@ export default function FamilyDetailPage() {
         </div>
       </div>
 
-      {/* Add Member Modal */}
       {showAddMemberModal && (
-        <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-md w-full">
-            <div className="p-6">
-              <h2 className="text-2xl font-bold text-slate-900 mb-4">
-                Adaugă {addMemberData.relationshipType === 'spouse' ? 'Soț/Soție' : 'Copil'}
-              </h2>
-
-              {loadingMembers ? (
-                <div className="text-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand mx-auto"></div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-800 mb-2">
-                      Selectează Membru
-                    </label>
-                    <select
-                      value={addMemberData.memberId}
-                      onChange={(e) => setAddMemberData({ ...addMemberData, memberId: Number(e.target.value) })}
-                      className="w-full px-3 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:border-focus focus:ring-focus/20"
-                    >
-                      <option value={0}>-- Selectează --</option>
-                      {availableMembers.map((member) => (
-                        <option key={member.id} value={member.id}>
-                          {member.full_name} ({member.gender === 'M' ? 'M' : 'F'}, {calculateAge(member.birth_date) ?? '-'} ani)
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex gap-2 mt-6">
-                    <button
-                      onClick={handleAddMember}
-                      disabled={addMemberData.memberId === 0}
-                      className="flex-1 bg-brand text-white px-4 py-2 rounded-xl hover:bg-brand-deep disabled:bg-brand-300 disabled:cursor-not-allowed min-h-12"
-                    >
-                      Adaugă
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowAddMemberModal(false);
-                        setAddMemberData({ memberId: 0, relationshipType: 'child' });
-                      }}
-                      className="flex-1 bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"
-                    >
-                      Anulează
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        <ChooseMemberModal
+          title={`Adaugă ${addMemberData.relationshipType === 'spouse' ? 'Soț/Soție' : 'Copil'}`}
+          label="Selectează Membru"
+          selectId="family-add-member"
+          options={availableMembers.map(member => ({
+            id: member.id,
+            label: `${member.full_name} (${member.gender === 'M' ? 'M' : 'F'}, ${calculateAge(member.birth_date) ?? '-'} ani)`,
+          }))}
+          value={addMemberData.memberId}
+          loading={loadingMembers}
+          confirmLabel="Adaugă"
+          onChange={memberId => setAddMemberData({ ...addMemberData, memberId })}
+          onConfirm={handleAddMember}
+          onCancel={() => {
+            setShowAddMemberModal(false);
+            setAddMemberData({ memberId: 0, relationshipType: 'child' });
+          }}
+        />
       )}
 
-      {/* Change Head Modal */}
       {showChangeHeadModal && (
-        <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-md w-full">
-            <div className="p-6">
-              <h2 className="text-2xl font-bold text-slate-900 mb-4">
-                Schimbă Cap de Familie
-              </h2>
-
-              {loadingMembers ? (
-                <div className="text-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand mx-auto"></div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4">
-                    <p className="text-sm text-yellow-800">
-                      Capul curent va fi transformat în membru normal al familiei.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label htmlFor="id-newHeadId" className="block text-sm font-semibold text-slate-800 mb-2">
-                      Selectează Noul Cap de Familie (din membrii actuali ai familiei)
-                    </label>
-                    <select id="id-newHeadId"
-                      value={newHeadId}
-                      onChange={(e) => setNewHeadId(Number(e.target.value))}
-                      className="w-full px-3 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:border-focus focus:ring-focus/20"
-                    >
-                      <option value={0}>-- Selectează --</option>
-                      {availableFamilyMembers.map((member) => (
-                        <option key={member.id} value={member.id}>
-                          {member.full_name} ({member.relationship_type === 'spouse' ? 'Soț/Soție' : 'Copil'})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex gap-2 mt-6">
-                    <button
-                      onClick={handleChangeHead}
-                      disabled={newHeadId === 0}
-                      className="flex-1 bg-brand text-white px-4 py-2 rounded-xl hover:bg-brand-deep disabled:bg-brand-300 disabled:cursor-not-allowed min-h-12"
-                    >
-                      Schimbă
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowChangeHeadModal(false);
-                        setNewHeadId(0);
-                      }}
-                      className="flex-1 bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"
-                    >
-                      Anulează
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        <ChooseMemberModal
+          title="Schimbă Cap de Familie"
+          notice="Capul curent va fi transformat în membru normal al familiei."
+          label="Selectează Noul Cap de Familie (din membrii actuali ai familiei)"
+          selectId="id-newHeadId"
+          options={availableFamilyMembers.map(member => ({
+            id: member.id,
+            label: `${member.full_name} (${member.relationship_type === 'spouse' ? 'Soț/Soție' : 'Copil'})`,
+          }))}
+          value={newHeadId}
+          loading={loadingMembers}
+          confirmLabel="Schimbă"
+          onChange={setNewHeadId}
+          onConfirm={handleChangeHead}
+          onCancel={() => {
+            setShowChangeHeadModal(false);
+            setNewHeadId(0);
+          }}
+        />
       )}
 
       {/* Add Dependent Modal */}

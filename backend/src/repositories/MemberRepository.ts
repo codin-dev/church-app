@@ -1,6 +1,6 @@
 import { Pool, PoolClient } from 'pg';
 import { pool } from '../config/database';
-import { Member, MemberStatus } from '../types';
+import { Member, MemberStatus, MemberStatusHistoryEntry } from '../types';
 import { buildDiacriticRegex } from '../utils/stringUtils';
 import { sortColumn, sortDirection } from '../utils/sqlSort';
 
@@ -387,9 +387,11 @@ export class MemberRepository {
     memberId: number,
     status: MemberStatus,
     data: {
-      reasonForLeaving: string;
+      reasonForLeaving: string | null;
       transferToChurch?: string | null;
       notes?: string | null;
+      /** The day the change took effect (YYYY-MM-DD); today when absent */
+      effectiveDate?: string | null;
     },
     userId: number,
     db: Db
@@ -397,7 +399,7 @@ export class MemberRepository {
     const result = await db.query(
       `UPDATE members SET
         member_status = $1,
-        left_date = CASE WHEN $1::VARCHAR = 'active' THEN NULL ELSE CURRENT_TIMESTAMP END,
+        left_date = CASE WHEN $1::VARCHAR = 'active' THEN NULL ELSE COALESCE($7::date, CURRENT_DATE) END,
         reason_for_leaving = $2,
         transfer_to_church = $3,
         left_notes = $4,
@@ -413,6 +415,7 @@ export class MemberRepository {
         data.notes || null,
         userId,
         memberId,
+        data.effectiveDate || null,
       ]
     );
 
@@ -420,7 +423,29 @@ export class MemberRepository {
       throw new Error('Member not found');
     }
 
+    await db.query(
+      `INSERT INTO member_status_history (member_id, status, effective_date, reason, transfer_to_church, notes, changed_by)
+       VALUES ($1, $2, COALESCE($3::date, CURRENT_DATE), $4, $5, $6, $7)`,
+      [memberId, status, data.effectiveDate || null, data.reasonForLeaving || null,
+        data.transferToChurch || null, data.notes || null, userId]
+    );
+
     return result.rows[0];
+  }
+
+  /** A member's status changes, the latest first */
+  async findStatusHistory(memberId: number): Promise<MemberStatusHistoryEntry[]> {
+    const result = await pool.query(
+      `SELECT h.id, h.status, to_char(h.effective_date, 'YYYY-MM-DD') AS effective_date, h.reason,
+              h.transfer_to_church, h.notes, h.created_at, cm.full_name AS changed_by_name
+       FROM member_status_history h
+       LEFT JOIN users u ON u.id = h.changed_by
+       LEFT JOIN members cm ON cm.id = u.member_id
+       WHERE h.member_id = $1
+       ORDER BY h.effective_date DESC, h.id DESC`,
+      [memberId]
+    );
+    return result.rows;
   }
 
   /**

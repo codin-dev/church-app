@@ -18,7 +18,7 @@ let db: Client;
 
 describe.skipIf(!binDir)('merging duplicate members', () => {
   beforeAll(async () => {
-    await pg.start('088');
+    await pg.start('999');
     const fresh = await pg.freshDb();
     db = fresh.db;
     holder.pool = fresh.pool;
@@ -37,5 +37,19 @@ describe.skipIf(!binDir)('merging duplicate members', () => {
 
     const tags = (await db.query('SELECT member_id, tag_id FROM member_tag_assignments ORDER BY tag_id')).rows;
     expect(tags).toEqual([{ member_id: keep, tag_id: a }, { member_id: keep, tag_id: b }]);
+  });
+
+  it('moves the status history of the removed record to the kept member', async () => {
+    const actor = await insertUser(db, 'secretar2@example.test', null);
+    const keep = await insertMember(db, 'Ion');
+    const remove = await insertMember(db, 'Ion');
+    await db.query(
+      `INSERT INTO member_status_history (member_id, status, effective_date, transfer_to_church)
+       VALUES ($1, 'transfer', '2024-05-01', 'Biserica Speranța')`, [remove]);
+
+    await new DiagnosticsService().mergeMembers(keep, remove, actor);
+
+    const rows = (await db.query('SELECT member_id FROM member_status_history WHERE transfer_to_church = $1', ['Biserica Speranța'])).rows;
+    expect(rows).toEqual([{ member_id: keep }]);
   });
 });
