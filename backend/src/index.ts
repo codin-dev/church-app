@@ -59,6 +59,7 @@ import letterTypeRoutes from './routes/letterType.routes';
 import letterRoutes from './routes/letter.routes';
 import songsHubRoutes from './routes/songsHub.routes';
 import { createSetupRouter } from './setup/setup.routes';
+import { recordRunningVersionOnStart } from './repositories/ReleaseNoticeRepository';
 import { loadVapidKeys } from './services/vapidKeys';
 import { loadSavedDomain } from './setup/DomainService';
 import { recoverPendingProxy } from './setup/proxyRecovery';
@@ -254,6 +255,8 @@ const startServer = async () => {
       // Never stops the server; push stays off (e.g. the email encryption key changed since the keys were stored)
       logger.warn(`Web push is off: the VAPID keys could not be loaded (${(error as Error).message})`);
     }
+
+    await recordRunningVersionOnStart(); // logs its own failures; never stops the server
 
     app.listen(config.server.port, () => {
       logger.info(`Server running on port ${config.server.port}`);
