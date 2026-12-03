@@ -1,0 +1,89 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { getReleaseNotice, markReleaseNoticeSeen } from '@/lib/api/system';
+import { formatReleaseDate, noticeToShow, versionsBehind, type ReleaseNotice } from '@/lib/releaseNotice';
+import ReleaseNotesList, { type NotesEntry } from './ReleaseNotesList';
+
+/**
+ * Tells administrators and secretaries about a new app version or what the installed update brought.
+ * Fetched once per mount; a failed request shows nothing. Escape closes without marking the notice seen.
+ */
+export default function ReleaseNoticeModal() {
+  const { hasRole } = useAuth();
+  const allowed = hasRole('admin') || hasRole('secretary');
+  const [notice, setNotice] = useState<ReleaseNotice | null>(null);
+  const [open, setOpen] = useState(true);
+  const button = useRef<HTMLButtonElement>(null);
+  const requested = useRef(false);
+
+  useEffect(() => {
+    if (!allowed || requested.current) return;
+    requested.current = true;
+    getReleaseNotice().then(setNotice).catch(() => setNotice(null));
+  }, [allowed]);
+
+  const shown = notice ? noticeToShow(notice) : null;
+  const visible = allowed && open && notice !== null && shown !== null;
+
+  useEffect(() => {
+    if (!visible) return;
+    button.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [visible]);
+
+  const acknowledge = useCallback(async () => {
+    if (shown) await markReleaseNoticeSeen(shown.kind, shown.version).catch(() => undefined);
+    setOpen(false);
+  }, [shown]);
+
+  if (!visible || !notice || !shown) return null;
+
+  let title: string;
+  let intro: React.ReactNode = null;
+  let entries: NotesEntry[];
+  let omitted = false;
+  if (shown.kind === 'whats_new' && notice.whatsNew) {
+    const { from, versions } = notice.whatsNew;
+    title = `Ce este nou în versiunea ${notice.current}`;
+    if (from && versions.length > 1) intro = <p className="text-lg text-slate-700">Ați trecut de la versiunea {from} la {notice.current}</p>;
+    entries = versions;
+  } else if (notice.updateAvailable) {
+    const { latest, missing, olderVersionsOmitted } = notice.updateAvailable;
+    title = `Versiune nouă disponibilă: ${latest}`;
+    intro = (
+      <>
+        <p className="text-lg text-slate-700">Versiunea instalată: {notice.current}</p>
+        {missing.length > 1 && <p className="text-lg text-slate-700">({versionsBehind(missing.length)} în urmă)</p>}
+      </>
+    );
+    entries = missing.map(m => ({ version: m.version, date: formatReleaseDate(m.publishedAt), notes: m.notes }));
+    omitted = olderVersionsOmitted;
+  } else {
+    return null;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 sm:items-center">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="release-notice-title"
+        className="flex max-h-[90vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
+      >
+        <h2 id="release-notice-title" className="text-xl font-semibold text-ink">{title}</h2>
+        {intro && <div className="space-y-1">{intro}</div>}
+        <ReleaseNotesList entries={entries} olderOmitted={omitted} />
+        {shown.kind === 'update_available' && (
+          <p className="text-lg text-slate-700">Actualizarea o face persoana care a instalat aplicația pe server.</p>
+        )}
+        <button ref={button} type="button" onClick={acknowledge} className="min-h-12 self-end rounded-xl bg-brand px-6 text-lg font-semibold text-white">
+          Am înțeles
+        </button>
+      </div>
+    </div>
+  );
+}
