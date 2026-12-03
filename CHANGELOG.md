@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- A member's record is reorganised: the status, membership and account sit in a „Situație” card with their action next to each, the rarer actions are in one „⋮” menu, and the record has tabs (Profil, Familie, Documente, Adeverințe, Istoric). Changing a member's status is now a three-step dialog: choose what happened, give the date it happened (it can be in the past, and the yearly report counts it in that year), then see what it does to the account and, on a transfer, choose who of the family moves too. Every status change is kept in a history on the record. On a family's page, a member who left stays in the family but is shown greyed and struck through, with the status and date.
+
 ## [1.5.2] - 2026-12-03
 
 - In Settings, the card „Despre aplicație” has a button „Verifică dacă există o versiune nouă”: administrators and secretaries can check for a new version right away instead of waiting for the twice-a-day check. A new version opens the notice at once.

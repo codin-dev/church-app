@@ -38,6 +38,18 @@ export interface Permission {
 
 export type MemberStatus = 'active' | 'transfer' | 'excluded' | 'deceased' | 'manual';
 
+/** One entry of a member's status history */
+export interface MemberStatusHistoryEntry {
+  id: number;
+  status: MemberStatus;
+  effective_date: string;
+  reason: string | null;
+  transfer_to_church: string | null;
+  notes: string | null;
+  created_at: string;
+  changed_by_name: string | null;
+}
+
 export interface Member {
   id: number;
   deleted: boolean;

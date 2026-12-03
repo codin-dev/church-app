@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import FamilyPersonCard from './FamilyPersonCard';
 import { familyApi, FamilyWithRelationships } from '@/lib/familyApi';
-import { calculateAge } from '@/lib/dateUtils';
 
 interface SpouseSectionProps {
   family: FamilyWithRelationships;
@@ -63,47 +62,12 @@ export default function SpouseSection({
     <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
       <h2 className="text-xl font-semibold mb-4">Soț/Soție</h2>
       {spouseMember ? (
-        <div className="bg-pink-50 p-4 rounded-lg">
-          <div className="flex justify-between items-start mb-2">
-            <div>
-              {canViewMembers ? (
-                <Link
-                  href={`/dashboard/members/${spouseMember.id}`}
-                  className="text-lg font-medium text-brand-ink hover:text-brand-deep"
-                >
-                  {spouseMember.full_name}
-                </Link>
-              ) : (
-                <span className="text-lg font-medium text-slate-900">{spouseMember.full_name}</span>
-              )}
-              <div className="mt-1">
-                <span className="px-2 py-1 rounded-full text-xs font-medium bg-pink-100 text-pink-800">Soț/Soție</span>
-              </div>
-            </div>
-            {canManage && (
-              <button
-                onClick={() => onRemoveMember(spouseMember.id, spouseMember.full_name)}
-                className="text-red-600 hover:text-red-800 text-sm"
-              >
-                Elimină
-              </button>
-            )}
-          </div>
-          <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
-            <div>
-              <span className="text-slate-600">Vârstă:</span>{' '}
-              <span className="font-medium">{calculateAge(spouseMember.birth_date) ?? '-'} ani</span>
-            </div>
-            <div>
-              <span className="text-slate-600">Email:</span>{' '}
-              <span className="font-medium">{spouseMember.email || 'N/A'}</span>
-            </div>
-            <div>
-              <span className="text-slate-600">Telefon:</span>{' '}
-              <span className="font-medium">{spouseMember.phone_number || 'N/A'}</span>
-            </div>
-          </div>
-        </div>
+        <FamilyPersonCard
+          person={spouseMember}
+          role="spouse"
+          canView={canViewMembers}
+          onRemove={canManage ? () => onRemoveMember(spouseMember.id, spouseMember.full_name) : undefined}
+        />
       ) : editing ? (
         <form
           onSubmit={(e) => { e.preventDefault(); save(draft); }}

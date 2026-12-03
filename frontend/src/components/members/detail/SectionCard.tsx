@@ -30,6 +30,7 @@ export default function SectionCard({ title, onEdit, children }: SectionCardProp
 
 /** One label / value pair inside a card */
 export function Field({ label, value, wide }: { label: string; value: ReactNode; wide?: boolean }) {
+  if (value === null || value === undefined || value === '') return null;
   return (
     <div className={wide ? 'col-span-2' : ''}>
       <p className="text-sm text-slate-600">{label}</p>

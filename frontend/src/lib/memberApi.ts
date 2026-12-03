@@ -1,6 +1,29 @@
 import { api } from './api';
 import { Member, ApiResponse } from '@/types';
 import { API_BASE } from './apiBase';
+import type { MemberStatusValue, statusPayload } from './memberStatusChange';
+
+export interface MemberStatusImpact {
+  accounts: { email: string; effect: 'blocked' | 'kept' | 'reactivated' | 'none' }[];
+  family: {
+    id: number;
+    full_name: string;
+    relationship_type: 'head' | 'spouse' | 'child';
+    is_registered_member: boolean;
+    suggested: boolean;
+  }[];
+}
+
+export interface MemberStatusHistoryEntry {
+  id: number;
+  status: MemberStatusValue;
+  effective_date: string;
+  reason: string | null;
+  transfer_to_church: string | null;
+  notes: string | null;
+  created_at: string;
+  changed_by_name: string | null;
+}
 
 export const memberApi = {
   getAll: async (params?: {
@@ -74,16 +97,17 @@ export const memberApi = {
     return api.get(`/profile/me/children/${memberId}`);
   },
 
-  updateMemberStatus: async (
-    id: number,
-    data: {
-      status: 'active' | 'transfer' | 'excluded' | 'deceased' | 'manual';
-      reason: string;
-      transferToChurch?: string;
-      notes?: string;
-    }
-  ): Promise<ApiResponse<Member>> => {
+  updateMemberStatus: async (id: number, data: ReturnType<typeof statusPayload>): Promise<ApiResponse<Member>> => {
     return api.post(`/members/${id}/status`, data);
+  },
+
+  /** What a change to `status` would do to the member's accounts and family, shown before confirming */
+  getStatusImpact: async (id: number, status: MemberStatusValue): Promise<ApiResponse<MemberStatusImpact>> => {
+    return api.get(`/members/${id}/status-impact?status=${status}`);
+  },
+
+  getStatusHistory: async (id: number): Promise<ApiResponse<MemberStatusHistoryEntry[]>> => {
+    return api.get(`/members/${id}/status-history`);
   },
 
   /** Opens the printable member sheet PDF in a new tab; downloads it when the tab is blocked. */

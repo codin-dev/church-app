@@ -4,6 +4,8 @@ import type { Member } from '@/types';
 import type { MemberSection } from '@/lib/memberForm';
 import SectionCard, { Field } from './SectionCard';
 import { MARITAL_OPTIONS, METHOD_OPTIONS, optionLabel } from '../form/labels';
+import { calendarDay, formatDay } from '@/lib/memberStatusChange';
+import { calculateAge } from '@/lib/dateUtils';
 
 interface MemberDataCardsProps {
   member: Member;
@@ -11,12 +13,18 @@ interface MemberDataCardsProps {
   onEdit?: (section: MemberSection) => void;
 }
 
-function formatDate(date: string | null | undefined): string {
-  if (!date) return 'N/A';
-  return new Date(date).toLocaleDateString('ro-RO');
+const formatDate = (date: string | null | undefined) => formatDay(date ? String(date) : null);
+
+/** Empty values are left out instead of showing "N/A" */
+const orNA = (value: string | number | null | undefined) => (value === null || value === undefined || value === '' ? null : value);
+
+function birthWithAge(date: string | null | undefined): string {
+  const day = formatDate(date);
+  const age = calculateAge(calendarDay(date ? String(date) : null) || null);
+  return day && age !== null ? `${day} (${age} ani)` : day;
 }
 
-const orNA = (value: string | number | null | undefined) => (value === null || value === undefined || value === '' ? 'N/A' : value);
+const Empty = () => <p className="text-slate-500">Necompletat.</p>;
 
 /** The member's data, one card per section; each card can open its own edit modal */
 export default function MemberDataCards({ member, onEdit }: MemberDataCardsProps) {
@@ -28,7 +36,7 @@ export default function MemberDataCards({ member, onEdit }: MemberDataCardsProps
         <div className="grid grid-cols-2 gap-4">
           <Field label="Prenume" value={member.first_name} />
           <Field label="Nume" value={member.last_name} />
-          <Field label="Data Nașterii" value={formatDate(member.birth_date)} />
+          <Field label="Data Nașterii" value={birthWithAge(member.birth_date)} />
           <Field label="Gen" value={member.gender === 'M' ? 'Masculin' : 'Feminin'} />
           <Field label="Stare Civilă" value={optionLabel(MARITAL_OPTIONS, member.marital_status) || member.marital_status} />
         </div>
@@ -39,6 +47,7 @@ export default function MemberDataCards({ member, onEdit }: MemberDataCardsProps
           <Field label="Email" value={orNA(member.email)} />
           <Field label="Telefon" value={orNA(member.phone_number)} />
         </div>
+        {!member.email && !member.phone_number && <Empty />}
       </SectionCard>
 
       <SectionCard title="Adresă" onEdit={edit('address')}>
@@ -51,6 +60,7 @@ export default function MemberDataCards({ member, onEdit }: MemberDataCardsProps
           <Field label="Etaj" value={orNA(member.address_floor)} />
           <Field label="Apartament" value={orNA(member.address_appartment_no)} />
         </div>
+        {!member.address_city && !member.address_street && <Empty />}
       </SectionCard>
 
       <SectionCard title="Informații Biserică" onEdit={edit('church')}>

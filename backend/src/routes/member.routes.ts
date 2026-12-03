@@ -116,11 +116,31 @@ router.post(
   authorize('manage_members'),
   validate([
     body('status').isIn(['active', 'transfer', 'excluded', 'deceased', 'manual']).withMessage('Status invalid'),
-    body('reason').trim().notEmpty().withMessage('Motivul este obligatoriu'),
-    body('transferToChurch').optional().isString().withMessage('Biserica de transfer trebuie să fie text'),
-    body('notes').optional().isString().withMessage('Notele trebuie să fie text'),
+    body('reason').optional({ values: 'null' }).isString().isLength({ max: 500 }).withMessage('Motivul trebuie să fie text (cel mult 500 de caractere)'),
+    body('transferToChurch').optional({ values: 'null' }).isString().isLength({ max: 255 }).withMessage('Biserica de transfer trebuie să fie text'),
+    body('notes').optional({ values: 'null' }).isString().withMessage('Notele trebuie să fie text'),
+    body('effectiveDate').optional({ values: 'null' }).isISO8601({ strict: true }).withMessage('Data este invalidă'),
+    body('familyMemberIds').optional().isArray({ max: 50 }).withMessage('Lista membrilor familiei este invalidă'),
+    body('familyMemberIds.*').isInt({ min: 1 }).withMessage('Lista membrilor familiei este invalidă'),
   ]),
   memberController.updateMemberStatus
+);
+
+router.get(
+  '/:id/status-impact',
+  authenticate,
+  authorize('manage_members'),
+  validate([
+    query('status').isIn(['active', 'transfer', 'excluded', 'deceased', 'manual']).withMessage('Status invalid'),
+  ]),
+  memberController.getStatusImpact
+);
+
+router.get(
+  '/:id/status-history',
+  authenticate,
+  authorize('view_members'),
+  memberController.getStatusHistory
 );
 
 export default router;
