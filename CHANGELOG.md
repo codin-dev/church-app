@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-03
+
 - In Settings, the card „Despre aplicație” has a button „Verifică dacă există o versiune nouă”: administrators and secretaries can check for a new version right away instead of waiting for the twice-a-day check. A new version opens the notice at once.
 
 ## [1.5.1] - 2026-12-03
