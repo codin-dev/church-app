@@ -1,7 +1,7 @@
 // Run with: node --test src/lib/memberStatusChange.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { choicesFor, detailsError, emptyForm, formatDay, statusPayload } from './memberStatusChange.ts';
+import { calendarDay, choicesFor, detailsError, emptyForm, formatDay, statusPayload } from './memberStatusChange.ts';
 
 const today = '2026-12-03';
 
@@ -39,4 +39,11 @@ test('sends the family choice only with a transfer', () => {
 test('formats a day and a timestamp the Romanian way', () => {
   assert.equal(formatDay('2026-12-03'), '03.12.2026');
   assert.equal(formatDay(null), '');
+});
+
+test('reads the calendar day of a timestamp in the local zone, not by cutting the UTC text', () => {
+  assert.equal(calendarDay('2026-11-20'), '2026-11-20');
+  const localMidnight = new Date(2026, 10, 20).toISOString();
+  assert.equal(calendarDay(localMidnight), '2026-11-20');
+  assert.equal(calendarDay(null), '');
 });

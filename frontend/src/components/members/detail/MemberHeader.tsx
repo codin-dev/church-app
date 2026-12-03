@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, FileBadge, Mail, Pencil, Printer, Send, UserCog } from 'lucide-react';
 import type { Member } from '@/types';
 import ActionsMenu from '@/components/ui/ActionsMenu';
@@ -25,12 +26,15 @@ const buttonClass =
 export default function MemberHeader({ member, printing, onPrint, can, onRequestUpdate, onChangeStatus }: MemberHeaderProps) {
   const inactive = member.member_status && member.member_status !== 'active';
   const noContact = !member.phone_number?.trim() && !member.email?.trim();
+  const router = useRouter();
+  // Back to where the person came from (a family, a search); the member list when the record was opened directly
+  const goBack = () => (window.history.length > 1 ? router.back() : router.push('/dashboard/members'));
 
   return (
     <div className="mb-6">
-      <Link href="/dashboard/members" className="mb-3 inline-flex min-h-10 items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Membri
-      </Link>
+      <button type="button" onClick={goBack} className="mb-3 inline-flex min-h-10 items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Înapoi
+      </button>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
           <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-semibold ${
@@ -65,7 +69,11 @@ export default function MemberHeader({ member, printing, onPrint, can, onRequest
             label="Mai multe acțiuni"
             triggerClassName="flex h-12 w-12 items-center justify-center rounded-xl border border-line-strong bg-surface text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             items={[
-              { label: 'Cere actualizarea datelor', icon: Send, onClick: onRequestUpdate, hidden: !can.edit, disabled: noContact },
+              {
+                // A disabled item shows no tooltip on a phone, so the reason is in the words
+                label: noContact ? 'Cere actualizarea datelor (fișa nu are telefon sau email)' : 'Cere actualizarea datelor',
+                icon: Send, onClick: onRequestUpdate, hidden: !can.edit, disabled: noContact,
+              },
               { label: 'Scrisoare nouă', icon: Mail, href: `/dashboard/letters/new?memberId=${member.id}`, hidden: !can.letters },
               { label: 'Solicită adeverință', icon: FileBadge, href: `/dashboard/certificates/request?memberId=${member.id}`, hidden: !can.certificates },
               { label: inactive ? 'Statusul membrului…' : 'Schimbă statusul…', icon: UserCog, onClick: onChangeStatus, danger: true, hidden: !can.manage },

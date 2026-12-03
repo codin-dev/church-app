@@ -77,12 +77,16 @@ export class MemberStatusService {
     };
 
     const result = await withAuditActor({ userId, source }, async client => {
-      const apply = async (id: number) => {
-        if (status !== 'active') blockedAccounts.push(...await blockAccountsOfMember(client, this.accessAudit, id, userId, status));
+      // Accounts are blocked only when someone leaves: correcting the details of a member who already left
+      // must not block again an account an administrator chose to keep active
+      const apply = async (id: number, wasActive: boolean) => {
+        if (status !== 'active' && wasActive) {
+          blockedAccounts.push(...await blockAccountsOfMember(client, this.accessAudit, id, userId, status));
+        }
         return this.memberRepository.updateMemberStatus(id, status, details, userId, client);
       };
 
-      const updated = await apply(memberId);
+      const updated = await apply(memberId, member.member_status === 'active');
       if (status === 'active' && member.member_status !== 'active') {
         reactivatedAccounts = await reactivateAccountsOfMember(client, this.accessAudit, memberId, userId, status);
       }
@@ -94,7 +98,7 @@ export class MemberStatusService {
           const allowed = new Set((await this.familyOf(client, memberId)).map(m => m.id));
           for (const id of new Set(change.familyMemberIds)) {
             if (!allowed.has(id)) throw new ValidationError('Persoana aleasă nu este un membru activ al familiei');
-            await apply(id);
+            await apply(id, true);
           }
         } else {
           await this.cascadeTransferToDependents(client, memberId, details.transferToChurch, userId);

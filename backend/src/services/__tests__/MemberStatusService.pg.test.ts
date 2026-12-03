@@ -102,4 +102,14 @@ describe.skipIf(!binDir)('member status changes', () => {
     await service().updateMemberStatus(f.head, { status: 'transfer', transferToChurch: 'Biserica Speranța' }, f.clerk);
     expect((await row(f.child)).member_status).toBe('transfer');
   });
+
+  it('correcting the details of a member who left does not block again an account kept active', async () => {
+    const f = await fixture();
+    await service().updateMemberStatus(f.head, { status: 'transfer', transferToChurch: 'Biserica Speranța' }, f.clerk);
+    await db.query('UPDATE users SET is_active = true WHERE id = $1', [f.headAccount]);
+    await service().updateMemberStatus(f.head, { status: 'transfer', transferToChurch: 'Biserica Harul' }, f.clerk);
+    const active = (await db.query('SELECT is_active FROM users WHERE id = $1', [f.headAccount])).rows[0].is_active;
+    expect(active).toBe(true);
+    expect((await service().getHistory(f.head)).map(h => h.transfer_to_church)).toEqual(['Biserica Harul', 'Biserica Speranța']);
+  });
 });

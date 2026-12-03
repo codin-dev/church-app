@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { memberApi, type MemberStatusImpact } from '@/lib/memberApi';
 import { todayInBucharest } from '@/lib/projectFormat';
 import {
-  choiceFor, detailsError, emptyForm, statusPayload, STATUS_LABELS, type MemberStatusValue, type StatusForm,
+  calendarDay, choiceFor, detailsError, emptyForm, statusPayload, STATUS_LABELS, type MemberStatusValue, type StatusForm,
 } from '@/lib/memberStatusChange';
 import type { Member } from '@/types';
 import StatusChoiceStep from './status/StatusChoiceStep';
@@ -27,7 +27,7 @@ function formFromMember(member: Member, status: MemberStatusValue, today: string
   if (status !== member.member_status || status === 'active') return form;
   return {
     ...form,
-    effectiveDate: member.left_date ? String(member.left_date).slice(0, 10) : today,
+    effectiveDate: calendarDay(member.left_date ? String(member.left_date) : null) || today,
     reason: member.reason_for_leaving ?? '',
     transferToChurch: member.transfer_to_church ?? '',
     notes: member.left_notes ?? '',
@@ -42,7 +42,8 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
   const [form, setForm] = useState<StatusForm>(() =>
     initialStatus ? formFromMember(member, initialStatus, today) : emptyForm(today));
   const [error, setError] = useState('');
-  const [impact, setImpact] = useState<MemberStatusImpact | null>(null);
+  // The preview, for the status it was loaded for: going back and forth keeps the family choice
+  const [impact, setImpact] = useState<{ status: MemberStatusValue; data: MemberStatusImpact } | null>(null);
   const [loadingImpact, setLoadingImpact] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -60,8 +61,10 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
     try {
       const response = await memberApi.getStatusImpact(member.id, status);
       const data = response.data ?? { accounts: [], family: [] };
-      setImpact(data);
-      setForm(f => ({ ...f, familyMemberIds: data.family.filter(m => m.suggested).map(m => m.id) }));
+      setImpact({ status, data });
+      // Correcting a transfer must not tick again the family members who were left out on purpose
+      const correcting = status === current && current !== 'active';
+      setForm(f => ({ ...f, familyMemberIds: correcting ? [] : data.family.filter(m => m.suggested).map(m => m.id) }));
     } catch {
       setError('Nu am putut verifica contul și familia. Încercați din nou.');
     } finally {
@@ -79,7 +82,7 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
       const problem = detailsError(form, today);
       if (problem) { setError(problem); return; }
       setStep(3);
-      loadImpact(form.status!);
+      if (impact?.status !== form.status) loadImpact(form.status!);
       return;
     }
     setSaving(true);
@@ -97,7 +100,11 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
   };
 
   const back = () => { setError(''); if (step > 1) setStep(step - 1); else onClose(); };
-  const choose = (status: MemberStatusValue) => { setForm(formFromMember(member, status, today)); setError(''); };
+  const choose = (status: MemberStatusValue) => {
+    if (status !== form.status) setImpact(null);
+    setForm(formFromMember(member, status, today));
+    setError('');
+  };
   const toggleFamily = (id: number) => setForm(f => ({
     ...f, familyMemberIds: f.familyMemberIds.includes(id) ? f.familyMemberIds.filter(x => x !== id) : [...f.familyMemberIds, id],
   }));
@@ -130,7 +137,7 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
           {step === 1 && <StatusChoiceStep current={current} selected={form.status} onSelect={choose} />}
           {step === 2 && <StatusDetailsStep form={form} today={today} onChange={patch} />}
           {step === 3 && (
-            <StatusSummaryStep memberName={member.full_name} form={form} impact={impact} loading={loadingImpact} onToggleFamily={toggleFamily} />
+            <StatusSummaryStep memberName={member.full_name} form={form} impact={impact?.data ?? null} loading={loadingImpact} onToggleFamily={toggleFamily} />
           )}
           {error && <p role="alert" className="mt-4 text-sm font-medium text-red-700">{error}</p>}
         </div>
@@ -140,7 +147,7 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
             className="min-h-12 rounded-xl border border-line-strong bg-surface px-5 text-slate-800 hover:bg-slate-50 disabled:opacity-50">
             {step === 1 ? 'Anulează' : 'Înapoi'}
           </button>
-          <button type="button" onClick={next} disabled={saving || (step === 3 && loadingImpact)}
+          <button type="button" onClick={next} disabled={saving || (step === 3 && (loadingImpact || !impact))}
             className={`min-h-12 rounded-xl px-6 font-semibold text-white disabled:opacity-50 ${danger ? 'bg-red-700 hover:bg-red-800' : 'bg-brand hover:bg-brand-deep'}`}>
             {step < 3 ? 'Continuă' : saving ? 'Se salvează…' : confirmLabel}
           </button>

@@ -100,3 +100,15 @@ export function formatDay(value: string | null | undefined): string {
   if (isNaN(d.getTime())) return '';
   return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
 }
+
+/**
+ * The calendar day of a date the API sent, as YYYY-MM-DD. A bare day is kept; a timestamp is read in the
+ * browser's zone, as formatDay does, so the day does not depend on the zone the server runs in.
+ */
+export function calendarDay(value: string | null | undefined): string {
+  if (!value) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
