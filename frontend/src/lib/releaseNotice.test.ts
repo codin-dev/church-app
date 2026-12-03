@@ -1,7 +1,7 @@
 // Run with: node --test src/lib/releaseNotice.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatReleaseDate, noteBlocks, releaseHeading, noticeToShow, versionsBehind, type ReleaseNotice } from './releaseNotice.ts';
+import { formatReleaseDate, noteBlocks, releaseHeading, noticeToShow, updateCheckMessage, versionsBehind, type ReleaseNotice } from './releaseNotice.ts';
 
 test('noteBlocks groups consecutive dash lines into one list', () => {
   assert.deepEqual(noteBlocks('a\n- b\n- c\nd'), [
@@ -45,4 +45,30 @@ test('noticeToShow prefers whats_new, then update_available, else null', () => {
   assert.deepEqual(noticeToShow({ ...base, updateAvailable: update, whatsNew }), { kind: 'whats_new', version: '1.5.0' });
   assert.deepEqual(noticeToShow({ ...base, updateAvailable: update }), { kind: 'update_available', version: '1.6.0' });
   assert.equal(noticeToShow(base), null);
+});
+
+const checkNotice = (latest: string | null): ReleaseNotice => ({
+  current: '1.5.1',
+  updateAvailable: latest ? { latest, missing: [{ version: latest, publishedAt: '2026-12-04T10:00:00Z', notes: '- a' }], olderVersionsOmitted: false } : null,
+  whatsNew: null,
+});
+
+test('updateCheckMessage names the new version', () => {
+  assert.deepEqual(updateCheckMessage({ configured: true, checked: true, notice: checkNotice('1.6.0') }),
+    { text: 'Versiune nouă disponibilă: 1.6.0', tone: 'new' });
+});
+
+test('updateCheckMessage says the install is the newest', () => {
+  assert.deepEqual(updateCheckMessage({ configured: true, checked: true, notice: checkNotice(null) }),
+    { text: 'Aveți cea mai nouă versiune.', tone: 'ok' });
+});
+
+test('updateCheckMessage says the check failed, never that the install is the newest', () => {
+  assert.deepEqual(updateCheckMessage({ configured: true, checked: false, notice: checkNotice(null) }),
+    { text: 'Nu am putut verifica acum. Încercați mai târziu.', tone: 'error' });
+});
+
+test('updateCheckMessage says the check is turned off on this server', () => {
+  assert.equal(updateCheckMessage({ configured: false, checked: false, notice: checkNotice(null) }).text,
+    'Verificarea versiunilor noi este oprită pe acest server.');
 });

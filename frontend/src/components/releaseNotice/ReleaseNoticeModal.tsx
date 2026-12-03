@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getReleaseNotice, markReleaseNoticeSeen } from '@/lib/api/system';
-import { formatReleaseDate, noticeToShow, versionsBehind, type ReleaseNotice } from '@/lib/releaseNotice';
+import { formatReleaseDate, noticeToShow, SHOW_RELEASE_NOTICE_EVENT, versionsBehind, type ReleaseNotice } from '@/lib/releaseNotice';
 import ReleaseNotesList, { type NotesEntry } from './ReleaseNotesList';
 
 const DIALOG_ID = 'release-notice-dialog';
@@ -29,6 +29,7 @@ function useOtherModalOpen(ownId: string): boolean {
 /**
  * Tells administrators and secretaries about a new app version or what the installed update brought.
  * Fetched once per mount; a failed request shows nothing. Escape closes without marking the notice seen.
+ * The settings check button can also open it with a fresh result (SHOW_RELEASE_NOTICE_EVENT).
  */
 export default function ReleaseNoticeModal() {
   const { hasRole } = useAuth();
@@ -43,6 +44,18 @@ export default function ReleaseNoticeModal() {
     requested.current = true;
     getReleaseNotice().then(setNotice).catch(() => setNotice(null));
   }, [allowed]);
+
+  // The check button in settings hands over what it found, so the notice opens at once, even if it was closed before
+  useEffect(() => {
+    const show = (e: Event) => {
+      const found = (e as CustomEvent<ReleaseNotice>).detail;
+      if (!found?.updateAvailable) return;
+      setNotice(found);
+      setOpen(true);
+    };
+    window.addEventListener(SHOW_RELEASE_NOTICE_EVENT, show);
+    return () => window.removeEventListener(SHOW_RELEASE_NOTICE_EVENT, show);
+  }, []);
 
   const otherModalOpen = useOtherModalOpen(DIALOG_ID);
   const shown = notice ? noticeToShow(notice) : null;

@@ -127,6 +127,17 @@ test('CLI creates the feed when the gist has no such file yet', () => {
   assert.equal(JSON.parse(r.patch.files[FILE].content).releases.length, 1);
 });
 
+test('CLI changes nothing when the version is already in the feed (the other release workflow added it)', () => {
+  const feed = { schemaVersion: 1, releases: [entry('1.6.0'), entry('1.5.0')] };
+  const fx = fixture({ gist: gistWith(JSON.stringify(feed)) });
+  const r = run(fx);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /conține deja versiunea 1\.5\.0/);
+  assert.equal(r.patch, null);
+  const log = readFileSync(join(fx.dir, 'gh.log'), 'utf8');
+  assert.doesNotMatch(log, /release view|--method PATCH/);
+});
+
 test('CLI refuses without UPDATE_FEED_GIST_ID and names it', () => {
   const fx = fixture();
   const r = run(fx, { env: { UPDATE_FEED_GIST_ID: '' } });
@@ -179,7 +190,7 @@ test('CLI refuses notes of 20000 characters or more', () => {
 });
 
 test('CLI refuses a feed of 100 KB or more', () => {
-  const big = Array.from({ length: 30 }, (_, i) => ({ ...entry(`1.${i}.0`), notes: 'a'.repeat(19000) }))
+  const big = Array.from({ length: 30 }, (_, i) => ({ ...entry(`0.${i}.0`), notes: 'a'.repeat(19000) }))
     .reverse();
   const fx = fixture({ gist: gistWith(JSON.stringify({ schemaVersion: 1, releases: big })) });
   const r = run(fx, { version: '1.5.0' });

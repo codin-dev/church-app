@@ -56,3 +56,22 @@ export function noticeToShow(n: ReleaseNotice): { kind: NoticeKind; version: str
   if (n.updateAvailable) return { kind: 'update_available', version: n.updateAvailable.latest };
   return null;
 }
+
+/** What the server answers when someone asks from settings whether a new version exists. */
+export interface UpdateCheck {
+  configured: boolean;
+  checked: boolean;
+  notice: ReleaseNotice;
+}
+
+/** Fired on window with the notice as `detail`, so the release notice modal opens with it on the spot. */
+export const SHOW_RELEASE_NOTICE_EVENT = 'release-notice:show';
+
+/** The line shown under the "check for a new version" button; tone picks its colour. */
+export function updateCheckMessage(r: UpdateCheck): { text: string; tone: 'ok' | 'new' | 'error' } {
+  if (!r.configured) return { text: 'Verificarea versiunilor noi este oprită pe acest server.', tone: 'error' };
+  if (!r.checked) return { text: 'Nu am putut verifica acum. Încercați mai târziu.', tone: 'error' };
+  const available = r.notice.updateAvailable;
+  if (available) return { text: `Versiune nouă disponibilă: ${available.latest}`, tone: 'new' };
+  return { text: 'Aveți cea mai nouă versiune.', tone: 'ok' };
+}

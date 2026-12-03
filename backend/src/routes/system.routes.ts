@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { authenticate, requireAdmin, requireAdminOrSecretary } from '../middleware/auth';
+import { authenticate, requireAdminOrSecretary } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
 import { appVersion } from '../config/version';
 import { AuthenticatedRequest } from '../types';
@@ -22,7 +22,7 @@ const noticeService = () => new ReleaseNoticeService({
   repo,
 });
 
-router.get('/version', authenticate, requireAdmin, (_req: Request, res: Response) => {
+router.get('/version', authenticate, requireAdminOrSecretary, (_req: Request, res: Response) => {
   const version = appVersion();
   res.json({ success: true, data: { version, latest: latestVersion(updateFeed.releases(), version) } });
 });
@@ -42,6 +42,15 @@ router.post('/release-notice/seen', authenticate, requireAdminOrSecretary, async
     const saved = await noticeService().markSeen(req.user!.id, kind as ReleaseNoticeKind, version as string);
     if (!saved) throw new ValidationError(NOT_CURRENT);
     res.status(204).end();
+  }
+));
+
+// "Verifică dacă există o versiune nouă" in settings: reads the feed now (at most once a minute, see checkNow)
+router.post('/update-check', authenticate, requireAdminOrSecretary, asyncHandler(
+  async (_req: AuthenticatedRequest, res: Response) => {
+    const configured = updateFeed.configured();
+    const checked = configured && await updateFeed.checkNow();
+    res.json({ success: true, data: { configured, checked, notice: noticeService().updateCheck() } });
   }
 ));
 
