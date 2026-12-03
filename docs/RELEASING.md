@@ -85,7 +85,7 @@ If the frontend image was published but the backend one was not, the script's me
 
 ## Update feed
 
-The app tells administrators and secretaries about new versions by reading one small public file, `church-app-latest.json`: a list of the latest 30 releases (version, publish date, the notes from `CHANGELOG.md`), newest first. The last step of the **Release 3: ARM (arm64)** workflow adds each new version to it with `scripts/release/update-feed.mjs`. The images are already published by then, so the feed never announces a version that cannot be installed.
+The app tells administrators and secretaries about new versions by reading one small public file, `church-app-latest.json`: a list of the latest 30 releases (version, publish date, the notes from `CHANGELOG.md`), newest first. The last steps of **Release 2: Intel/AMD (amd64)** and of **Release 3: ARM (arm64)** both run `scripts/release/update-feed.mjs`, so the version reaches the feed even when Release 3 is not run. Whichever runs first adds the version; the other finds it already in the file and changes nothing. The amd64 images and the GitHub Release are already published by then. Until Release 3 runs, an Arm server installs or updates that version with `--from-source`.
 
 Set up once:
 
@@ -101,7 +101,7 @@ If the step fails: the images and the GitHub Release are already published, so n
 UPDATE_FEED_GIST_ID=<gist-id> node scripts/release/update-feed.mjs X.Y.Z
 ```
 
-Running it again for the same version replaces that entry. Another app uses its own Gist with its own file, `<app>-latest.json`.
+Running it again for a version already in the file changes nothing. To correct an entry, edit the Gist by hand. Another app uses its own Gist with its own file, `<app>-latest.json`.
 
 ## Rules for whoever prepares a release
 

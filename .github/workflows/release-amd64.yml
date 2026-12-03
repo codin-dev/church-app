@@ -6,6 +6,7 @@
 #   git push of the tag
 #   scripts/release/github-release.sh   GitHub Release with the CHANGELOG notes and the deploy archive
 #   scripts/release/prune-images.sh   keeps the newest 10 image versions in GHCR
+#   scripts/release/update-feed.mjs   adds the version to the update feed (a public Gist; see "Update feed" in docs/RELEASING.md)
 # Before the first run, the two GHCR packages must grant this repository access
 # (package page → Package settings → Manage Actions access → add the repository with the Admin role: Write is enough to push, Admin is needed to remove old versions).
 name: "Release 2: Intel/AMD (amd64)"
@@ -82,3 +83,28 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: scripts/release/prune-images.sh "$OWNER" 10
+
+      # The update feed: Release 3 runs the same script, and whichever runs second finds the version there and
+      # changes nothing. A failure here leaves the release published; see "Update feed" in docs/RELEASING.md.
+      - name: Write the private list
+        env:
+          FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+        run: |
+          if [ -z "$FORBIDDEN_TERMS" ]; then
+            echo "::error::The FORBIDDEN_TERMS secret is missing; the update feed cannot be scanned."
+            exit 1
+          fi
+          printf '%s\n' "$FORBIDDEN_TERMS" > "$RUNNER_TEMP/forbidden-terms.txt"
+
+      - name: Add the version to the update feed
+        env:
+          GH_TOKEN: ${{ secrets.UPDATE_FEED_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          UPDATE_FEED_GIST_ID: ${{ vars.UPDATE_FEED_GIST_ID }}
+          VERSION: ${{ inputs.version }}
+          FORBIDDEN_TERMS_FILE: ${{ runner.temp }}/forbidden-terms.txt
+        run: node scripts/release/update-feed.mjs "$VERSION"
+
+      - name: Remove the private list
+        if: always()
+        run: rm -f "$RUNNER_TEMP/forbidden-terms.txt"
