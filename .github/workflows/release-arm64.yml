@@ -64,6 +64,7 @@ jobs:
       - name: Add the version to the update feed
         env:
           GH_TOKEN: ${{ secrets.UPDATE_FEED_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
           UPDATE_FEED_GIST_ID: ${{ vars.UPDATE_FEED_GIST_ID }}
           VERSION: ${{ inputs.version }}
           FORBIDDEN_TERMS_FILE: ${{ runner.temp }}/forbidden-terms.txt

@@ -39,8 +39,8 @@ export function addRelease(feed, entry) {
   return { schemaVersion: 1, releases: releases.slice(0, MAX_RELEASES) };
 }
 
-const gh = (args, input) => {
-  const r = spawnSync('gh', args, { encoding: 'utf8', input });
+const gh = (args, input, env = process.env) => {
+  const r = spawnSync('gh', args, { encoding: 'utf8', input, env });
   if (r.error || r.status !== 0) throw new Error(`gh ${args.slice(0, 3).join(' ')} a eșuat: ${(r.stderr || r.error?.message || '').trim()}`);
   return r.stdout;
 };
@@ -72,6 +72,7 @@ function readFeed(gistId) {
   try {
     const feed = JSON.parse(file.content);
     if (feed?.schemaVersion !== 1 || !Array.isArray(feed.releases)) throw new Error('forma');
+    if (!feed.releases.every((r) => typeof r?.version === 'string' && /^\d+\.\d+\.\d+$/.test(r.version))) throw new Error('forma');
     return feed;
   } catch {
     throw new Error(`Fișierul ${FEED_FILE} din Gist nu este un fișier de noutăți valid. Nu îl suprascriu; reparați-l de mână.`);
@@ -102,7 +103,9 @@ function main(argv) {
     if (!process.env.GH_TOKEN) throw new Error('Lipsește GH_TOKEN: în workflow vine din secretul UPDATE_FEED_TOKEN (token cu permisiunea gist).');
 
     const notes = notesFor(version);
-    const publishedAt = gh(['release', 'view', `v${version}`, '--json', 'publishedAt', '--jq', '.publishedAt']).trim();
+    // The gist token has no access to the private repository: the release is read with the workflow's own token
+    const releaseEnv = process.env.GITHUB_TOKEN ? { ...process.env, GH_TOKEN: process.env.GITHUB_TOKEN } : process.env;
+    const publishedAt = gh(['release', 'view', `v${version}`, '--json', 'publishedAt', '--jq', '.publishedAt'], undefined, releaseEnv).trim();
     if (!publishedAt) throw new Error(`Release-ul v${version} nu are dată de publicare.`);
     const feed = addRelease(readFeed(gistId), { version, publishedAt, notes });
     const content = `${JSON.stringify(feed, null, 2)}\n`;

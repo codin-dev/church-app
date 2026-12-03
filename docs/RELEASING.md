@@ -90,12 +90,12 @@ The app tells administrators and secretaries about new versions by reading one s
 Set up once:
 
 1. Create a **public Gist** with a single file named `church-app-latest.json` and the content `{ "schemaVersion": 1, "releases": [] }`.
-2. Create a classic personal access token with **only the `gist` scope** and an expiry date (renew it before it expires). Save it as the repository secret `UPDATE_FEED_TOKEN`.
+2. Create a classic personal access token with **only the `gist` scope** and an expiry date (renew it before it expires). Save it as the repository secret `UPDATE_FEED_TOKEN`. It is used only for the two Gist calls: the release date is read with the workflow's own token (`github.token`, `contents: read`), because a `gist`-only token cannot reach the private repository.
 3. Save two repository variables: `UPDATE_FEED_GIST_ID` (the Gist's id) and `UPDATE_FEED_URL` (the raw address, without a revision: `https://gist.githubusercontent.com/<account>/<gist-id>/raw/church-app-latest.json`). The first is used by this step; the second is baked into the backend image by the release.
 
 The script refuses (and publishes nothing) when the version is older than the newest in the file, when the `CHANGELOG.md` section of the tag is empty, when the notes of a version reach 20 000 characters, when the file would reach 100 KB, when the Gist file is not valid JSON, or when the forbidden-terms scan finds a match.
 
-If the step fails: the images and the GitHub Release are already published, so nothing else needs repeating. Fix the cause and run it from your own computer, with `gh` logged in with the `gist` scope:
+If the step fails: the images and the GitHub Release are already published, so nothing else needs repeating. Fix the cause and run it from your own computer, with `gh` logged in with the `gist` scope and access to the repository (leave `GITHUB_TOKEN` unset):
 
 ```bash
 UPDATE_FEED_GIST_ID=<gist-id> node scripts/release/update-feed.mjs X.Y.Z

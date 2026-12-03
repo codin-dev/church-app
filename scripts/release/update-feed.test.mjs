@@ -45,7 +45,7 @@ test('addRelease compares versions as numbers', () => {
 // Fake gh: records calls; `api gists/<id>` prints $FAKE_GIST, PATCH copies stdin to $FAKE_OUT,
 // `release view` prints the publish date.
 const FAKE_GH = `#!/usr/bin/env bash
-printf '%s\\n' "$*" >> "$FAKE_LOG"
+printf '%s|GH_TOKEN=%s\\n' "$*" "$GH_TOKEN" >> "$FAKE_LOG"
 case "$1 $2" in
   "release view") echo "2026-12-01T10:00:00Z" ;;
   "api --method") cat > "$FAKE_OUT" ;;
@@ -183,5 +183,24 @@ test('CLI stops when the scan finds a forbidden term', () => {
   const fx = fixture({ changelog: '# Changelog\n\n## [1.5.0] - 2026-12-01\n\n- Mentions forbiddenword here.\n' });
   const r = run(fx);
   assert.equal(r.status, 1);
+  assert.equal(r.patch, null);
+});
+
+test('CLI reads the release with GITHUB_TOKEN and the gist with GH_TOKEN', () => {
+  const fx = fixture();
+  const r = run(fx, { env: { GH_TOKEN: 'gist-token', GITHUB_TOKEN: 'workflow-token' } });
+  assert.equal(r.status, 0, r.stderr);
+  const lines = readFileSync(join(fx.dir, 'gh.log'), 'utf8').trim().split('\n');
+  assert.equal(lines.length, 3);
+  assert.match(lines.find((l) => l.startsWith('release view')), /GH_TOKEN=workflow-token$/);
+  for (const l of lines.filter((l) => l.startsWith('api'))) assert.match(l, /GH_TOKEN=gist-token$/);
+});
+
+test('CLI refuses a gist entry whose version is not X.Y.Z', () => {
+  const bad = { schemaVersion: 1, releases: [{ version: 5, publishedAt: 'x', notes: 'y' }] };
+  const fx = fixture({ gist: gistWith(JSON.stringify(bad)) });
+  const r = run(fx);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /Eroare/);
   assert.equal(r.patch, null);
 });
