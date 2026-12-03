@@ -79,9 +79,11 @@ export class ReleaseNoticeService {
 
   private async whatsNew(seenVersion: string | null): Promise<ReleaseNotice['whatsNew']> {
     const { current } = this.deps;
-    if (seenVersion === current) return null;
+    // Nothing is new when the user already saw this version or a newer one, or after a rollback
+    if (seenVersion !== null && isReleaseVersion(seenVersion) && compareVersions(seenVersion, current) >= 0) return null;
 
-    const { from: upgradedFrom } = await this.deps.repo.lastUpgrade(current);
+    const { from: upgradedFrom, rolledBack } = await this.deps.repo.lastUpgrade(current);
+    if (rolledBack) return null;
     const below = (v: string | null): v is string =>
       v !== null && isReleaseVersion(v) && compareVersions(v, current) < 0;
     const bounds = [seenVersion, upgradedFrom].filter(below);

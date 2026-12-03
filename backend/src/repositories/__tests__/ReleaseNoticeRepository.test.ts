@@ -34,7 +34,7 @@ describe.skipIf(!binDir)('release notice repository', () => {
     await repo.recordRunningVersion('1.5.0');
     expect(await historyCount()).toBe(1);
     expect((await db.query(`SELECT previous_version FROM app_version_history`)).rows[0].previous_version).toBeNull();
-    expect((await repo.lastUpgrade('1.5.0')).from).toBeNull();
+    expect(await repo.lastUpgrade('1.5.0')).toEqual({ from: null, rolledBack: false });
   });
 
   it('the same version again keeps one row', async () => {
@@ -49,14 +49,22 @@ describe.skipIf(!binDir)('release notice repository', () => {
     await repo.recordRunningVersion('1.2.0');
     await repo.recordRunningVersion('1.5.0');
     expect(await historyCount()).toBe(2);
-    expect((await repo.lastUpgrade('1.5.0')).from).toBe('1.2.0');
+    expect(await repo.lastUpgrade('1.5.0')).toEqual({ from: '1.2.0', rolledBack: false });
   });
 
-  it('a rollback is not reported as an upgrade', async () => {
+  it('a rollback is not reported as an upgrade, but as a rollback', async () => {
     await fixture();
     await repo.recordRunningVersion('1.5.0');
     await repo.recordRunningVersion('1.4.1');
-    expect((await repo.lastUpgrade('1.4.1')).from).toBeNull();
+    expect(await repo.lastUpgrade('1.4.1')).toEqual({ from: null, rolledBack: true });
+  });
+
+  it('an upgrade after a rollback is an upgrade again', async () => {
+    await fixture();
+    await repo.recordRunningVersion('1.5.0');
+    await repo.recordRunningVersion('1.4.1');
+    await repo.recordRunningVersion('1.5.0');
+    expect(await repo.lastUpgrade('1.5.0')).toEqual({ from: '1.4.1', rolledBack: false });
   });
 
   it('a version that is not a release is not written', async () => {

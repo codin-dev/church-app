@@ -20,16 +20,21 @@ export class ReleaseNoticeRepository {
     );
   }
 
-  /** The version the install came from, only when it was an upgrade (a lower release version). */
-  async lastUpgrade(current: string): Promise<{ from: string | null }> {
+  /**
+   * How the install reached `current`, from the newest history row for it: `from` is the version it came from when
+   * that was an upgrade (a lower release version); `rolledBack` is true when it came from a higher release version.
+   */
+  async lastUpgrade(current: string): Promise<{ from: string | null; rolledBack: boolean }> {
     const { rows } = await pool.query(
       `SELECT previous_version FROM app_version_history WHERE version = $1 ORDER BY id DESC LIMIT 1`,
       [current]
     );
     const previous: string | null = rows[0]?.previous_version ?? null;
-    const isUpgrade = previous !== null && isReleaseVersion(previous) && isReleaseVersion(current)
-      && compareVersions(previous, current) < 0;
-    return { from: isUpgrade ? previous : null };
+    if (previous === null || !isReleaseVersion(previous) || !isReleaseVersion(current)) {
+      return { from: null, rolledBack: false };
+    }
+    const order = compareVersions(previous, current);
+    return { from: order < 0 ? previous : null, rolledBack: order > 0 };
   }
 
   async seen(userId: number): Promise<{ updateAvailable: string | null; whatsNew: string | null }> {

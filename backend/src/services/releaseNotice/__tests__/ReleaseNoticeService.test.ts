@@ -13,11 +13,12 @@ function build(opts: {
   feed?: string[];
   changelog?: string[];
   from?: string | null;
+  rolledBack?: boolean;
   seen?: Partial<Seen>;
 }) {
   const feed = { list: (opts.feed ?? []).map(release) };
   const repo = {
-    lastUpgrade: vi.fn(async () => ({ from: opts.from ?? null })),
+    lastUpgrade: vi.fn(async () => ({ from: opts.from ?? null, rolledBack: opts.rolledBack ?? false })),
     seen: vi.fn(async (): Promise<Seen> => ({ updateAvailable: null, whatsNew: null, ...opts.seen })),
     markSeen: vi.fn(async () => {}),
   };
@@ -100,6 +101,21 @@ describe('ReleaseNoticeService.forUser: what is new', () => {
 
   it('is null once the current version was seen', async () => {
     const { service } = build({ current: '1.5.0', changelog, from: '1.2.0', seen: { whatsNew: '1.5.0' } });
+    expect((await service.forUser(1)).whatsNew).toBeNull();
+  });
+
+  it('is null after a rollback when the user saw the newer version', async () => {
+    const { service } = build({ current: '1.4.1', changelog, rolledBack: true, seen: { whatsNew: '1.5.0' } });
+    expect((await service.forUser(1)).whatsNew).toBeNull();
+  });
+
+  it('is null after a rollback when the user saw nothing', async () => {
+    const { service } = build({ current: '1.4.1', changelog, rolledBack: true });
+    expect((await service.forUser(1)).whatsNew).toBeNull();
+  });
+
+  it('is null when the user already saw a newer version', async () => {
+    const { service } = build({ current: '1.4.1', changelog, seen: { whatsNew: '1.5.0' } });
     expect((await service.forUser(1)).whatsNew).toBeNull();
   });
 

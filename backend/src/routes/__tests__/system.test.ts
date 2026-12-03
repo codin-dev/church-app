@@ -19,7 +19,7 @@ vi.mock('../../services/releaseNotice/bundledChangelog', () => ({
   bundledChangelog: () => [{ version: '1.4.2', notes: '- nou' }],
 }));
 const repo = vi.hoisted(() => ({
-  lastUpgrade: vi.fn(async () => ({ from: null })),
+  lastUpgrade: vi.fn(async () => ({ from: null, rolledBack: false })),
   seen: vi.fn(async () => ({ updateAvailable: null, whatsNew: null })),
   markSeen: vi.fn(async () => {}),
 }));
