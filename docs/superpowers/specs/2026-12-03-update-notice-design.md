@@ -41,13 +41,13 @@ installs the version that contains this feature, every later release is announce
 | Webhooks from GitHub to each install | Needs every install reachable from the internet and a list of client domains kept by the vendor (a leak risk) | Rejected |
 | Releases API with an `UPDATE_CHECK_TOKEN` per church | Every church must add a key to its environment; the key can read the source code | Rejected: churches would not set it up |
 | Reuse the registry key already on the server | The key would have to be mounted into the backend container; it can read the source; hard in Coolify | Rejected |
-| **Public Gist with `latest.json`, updated by the release workflow** | A Gist is technically a small git repository and the notes become public (they are already the installer-facing CHANGELOG text and pass the forbidden-terms scan) | **Chosen** |
+| **Public Gist with `church-app-latest.json`, updated by the release workflow** | A Gist is technically a small git repository and the notes become public (they are already the installer-facing CHANGELOG text and pass the forbidden-terms scan) | **Chosen** |
 
 ## Design
 
-### 1. The feed: `latest.json` in a public Gist
+### 1. The feed: `church-app-latest.json` in a public Gist
 
-One public Gist, owned by the vendor account, holds a single file `latest.json`:
+One public Gist, owned by the vendor account, holds a single file `church-app-latest.json`: (the file name carries the app name: another app gets its own Gist with its own `<app>-latest.json`, so histories and addresses stay apart)
 
 ```json
 {
@@ -61,13 +61,13 @@ One public Gist, owned by the vendor account, holds a single file `latest.json`:
 `notes` is the `## [X.Y.Z]` section of `CHANGELOG.md`, cut the same way `scripts/release/github-release.sh`
 cuts it today (share the extraction rather than copying the awk).
 
-Apps read it from `https://gist.githubusercontent.com/<owner>/<gist-id>/raw/latest.json`: no key and no
+Apps read it from `https://gist.githubusercontent.com/<owner>/<gist-id>/raw/church-app-latest.json`: no key and no
 API rate limit. GitHub may cache the raw file for a few minutes, which is fine.
 
 ### 2. Publishing the feed (release workflow)
 
 - New script `scripts/release/publish-update-feed.sh <X.Y.Z>`: checks the tag exists, extracts the CHANGELOG
-  section from the tag, writes `latest.json`, runs `scan-terms.mjs` on it and refuses to publish on a match,
+  section from the tag, writes `church-app-latest.json`, runs `scan-terms.mjs` on it and refuses to publish on a match,
   then updates the Gist with `gh api --method PATCH gists/<id>`. Env: `UPDATE_FEED_GIST_ID`, `GH_TOKEN`.
   Messages to the person releasing are in Romanian, like the other release scripts.
 - **Release 3: ARM (arm64)** gets a last step that runs it, because only then do both the amd64 and the arm64
