@@ -10,7 +10,7 @@ function toRelease(raw: unknown): FeedRelease | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const { version, publishedAt, notes } = raw as Record<string, unknown>;
   if (typeof version !== 'string' || !isReleaseVersion(version)) return null;
-  if (typeof publishedAt !== 'string') return null;
+  if (typeof publishedAt !== 'string' || Number.isNaN(Date.parse(publishedAt))) return null;
   if (typeof notes !== 'string' || notes.length > MAX_NOTES_CHARS) return null;
   return { version, publishedAt, notes };
 }

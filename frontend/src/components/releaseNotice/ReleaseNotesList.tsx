@@ -1,4 +1,4 @@
-import { noteBlocks } from '@/lib/releaseNotice';
+import { noteBlocks, releaseHeading } from '@/lib/releaseNotice';
 
 export interface NotesEntry {
   version: string;
@@ -23,7 +23,7 @@ function Notes({ notes }: { notes: string }) {
   );
 }
 
-const heading = (e: NotesEntry) => (e.date ? `${e.version} · ${e.date}` : e.version);
+const heading = (e: NotesEntry) => releaseHeading(e.version, e.date);
 
 /** Release notes, newest first: the first entry is open, older ones are collapsed. Text only, no markup. */
 export default function ReleaseNotesList({ entries, olderOmitted = false }: { entries: NotesEntry[]; olderOmitted?: boolean }) {

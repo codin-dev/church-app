@@ -39,8 +39,15 @@ export function versionsBehind(n: number): string {
 
 const dateFormat = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' });
 
+/** Empty when `iso` is not a valid date, so a bad feed entry can never break the page. */
 export function formatReleaseDate(iso: string): string {
-  return dateFormat.format(new Date(iso));
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date);
+}
+
+/** "1.5.0 · 2 decembrie 2026", or just the version when there is no date. */
+export function releaseHeading(version: string, date?: string): string {
+  return date ? `${version} · ${date}` : version;
 }
 
 /** The one notice to show on this page load: "what is new" first, else the update notice. */

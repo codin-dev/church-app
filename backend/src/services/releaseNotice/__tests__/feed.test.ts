@@ -36,6 +36,11 @@ describe('parseFeed', () => {
     expect(result?.map((r) => r.version)).toEqual(['1.1.0']);
   });
 
+  it('drops entries whose publishedAt is not a date', () => {
+    const result = parseFeed(feed([{ ...entry('1.0.0'), publishedAt: 'not a date' }, entry('1.1.0')]));
+    expect(result?.map((r) => r.version)).toEqual(['1.1.0']);
+  });
+
   it('ignores unknown fields', () => {
     const result = parseFeed(feed([{ ...entry('1.2.0'), requiresFrom: '1.0.0' }]));
     expect(result).toEqual([entry('1.2.0')]);
