@@ -16,7 +16,7 @@ For the developer who already has a Linux server (at Hetzner or elsewhere, a vir
 | Privileges | `sudo` (the installation needs an administrator) |
 | Architecture | x86 (Intel/AMD, amd64) for the published images; on Arm64 downloading them fails with the misleading message "Nu pot descărca imaginea backend. Verificați conexiunea și cheia." ("I cannot download the backend image. Check the connection and the key."), and `--from-source` is used |
 | Cron | the `cron` package, for scheduled backups (`sudo apt install -y cron` if it is missing; on a minimal Debian it is often missing) |
-| Internet | outbound access to the image registry, to the code repository, to Docker Hub (the `postgres` and `caddy` images), to `get.docker.com` (if Docker is missing) and to `api.ipify.org` (the public address); with `--from-source` also to the package repositories used by the build |
+| Internet | outbound access to the image registry, to the code repository, to Docker Hub (the `postgres` and `caddy` images), to `get.docker.com` (if Docker is missing) to `api.ipify.org` (the public address) and, optionally, to `gist.githubusercontent.com` (the new-version notice; with `UPDATE_FEED_URL` set to an empty value in `.env` the check is off); with `--from-source` also to the package repositories used by the build |
 
 The script installs `curl`, `openssl` and, if it is missing, Docker (with the official script from `get.docker.com`) by itself. If Docker already exists, it must have the `docker compose` plugin and answer to `docker info`; otherwise the script says what is missing. The `flock` command (the `util-linux` package) comes with Ubuntu and Debian.
 

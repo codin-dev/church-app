@@ -8,6 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Administrators and secretaries see when a new version is available and, after an update, what changed in every version since the previous one. The server checks a public file on GitHub twice a day; set `UPDATE_FEED_URL` to an empty value to turn this off.
 - A family can be deleted from the families list even when it still has people in it (for example one parent with one child, which could not be removed before). The people are kept in the app, only without a family.
 
 ## [1.5.0] - 2026-12-02
