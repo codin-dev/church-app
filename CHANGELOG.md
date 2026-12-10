@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Security: the library the backend uses to read Excel files (unzipper, through exceljs) is updated to a fixed version (GHSA-2756-j7rr-9464, a file could be written outside its folder when unpacking an archive), and minimatch to 11.0.10 or later (GHSA-3924-r96c-gp9w). Nothing to do besides updating.
+
 ## [1.5.3] - 2026-12-03
 
 - A member's record is reorganised: the status, membership and account sit in a „Situație” card with their action next to each, the rarer actions are in one „⋮” menu, and the record has tabs (Profil, Familie, Documente, Adeverințe, Istoric). Changing a member's status is now a three-step dialog: choose what happened, give the date it happened (it can be in the past, and the yearly report counts it in that year), then see what it does to the account and, on a transfer, choose who of the family moves too. Every status change is kept in a history on the record. On a family's page, a member who left stays in the family but is shown greyed and struck through, with the status and date.
