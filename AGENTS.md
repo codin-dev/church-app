@@ -35,9 +35,9 @@ These rules bind every coding agent (Claude Code, Codex, others) and every human
 ## Branches and releases
 
 - `main` holds released code; `dev` is the integration branch. Both are permanent: never delete them,
-  never force-push them, never commit or push to them directly. (The repo is private on GitHub Free, so
-  GitHub cannot enforce this: it is on every contributor and agent.) The one exception is the
-  **Release 1: prepare (dev)** workflow, which commits only the `CHANGELOG.md` version heading to `dev`.
+  never force-push them, never commit or push to them directly. GitHub rulesets enforce this: both accept
+  changes only through PRs whose required checks pass, `dev` only squash merges and `main` only merge commits.
+  The repository administrator may bypass the rules only when merging a PR, never for a direct push.
 - All work happens on a feature branch cut from `dev` (`feat/…`, `fix/…`, `chore/…`, `docs/…`), with a PR into
   `dev`, merged with **squash**. The feature branch is deleted after the merge.
 - A release goes from `dev` to `main` with a PR merged with a **merge commit** (never squash: a squash makes
@@ -48,11 +48,14 @@ These rules bind every coding agent (Claude Code, Codex, others) and every human
   workflow fails without it. A PR with nothing for them gets the `no-changelog` label. Never write a versioned
   section by hand.
 - A release, in GitHub Actions (see `docs/RELEASING.md`): **Release 1: prepare (dev)** on `dev` turns Unreleased
-  into the version and opens the `dev` → `main` PR; merge it with a merge commit; then **Release 2: Intel/AMD (amd64)**
+  into the version on a `release/X.Y.Z` branch and opens its PR into `dev`; merge it (squash, with the
+  administrator's bypass, since checks do not start on a PR opened by a workflow); the merge opens the `dev` → `main`
+  PR; merge that with a merge commit; then **Release 2: Intel/AMD (amd64)**
   on `main`, then **Release 3: ARM (arm64)**. Releases are published only from `main`. As a fallback, locally with
   `scripts/release/release.sh` and then `scripts/release/github-release.sh`.
-- Actions minutes are limited (private repo on GitHub Free: 2000 min/month). Do not add triggers that run the
-  same checks twice for one change, and do not schedule anything more often than weekly.
+- The repository is public. Do not add triggers that run the same checks twice for one change, and do not schedule
+  anything more often than weekly. A PR from a fork does not get the `FORBIDDEN_TERMS` secret, so its forbidden-terms
+  scan fails: run the scan locally on that branch before merging it with the administrator's bypass.
 - CI must be green before a merge. A failing check is a real problem to fix, not to re-run.
 - Before opening a PR, review the branch's changes for security (in Claude Code: `/security-review`): authorization on
   every new or changed route, SQL built from strings, shell commands, file paths, uploads, secrets, and data that

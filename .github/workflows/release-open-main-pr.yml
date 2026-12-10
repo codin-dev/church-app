@@ -1,0 +1,40 @@
+# Second half of Release 1: when the PR `release/X.Y.Z` → dev made by Release 1: prepare (dev) is merged, open the
+# PR `Release X.Y.Z` from dev to main (merge it with a merge commit) and delete the release branch.
+# Runs only for merged PRs from a `release/` branch of this repository, so it costs seconds per release.
+name: "Release 1b: open the PR to main (automatic)"
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  open:
+    name: Open the PR from dev to main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'release/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Open the PR and delete the release branch
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          VERSION="${BRANCH#release/}"
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Branch $BRANCH does not name a version X.Y.Z."
+            exit 1
+          fi
+          body="Release $VERSION. Merge with a merge commit (not squash), then run Actions → Release 2: Intel/AMD (amd64) on main with $VERSION, then Release 3: ARM (arm64)."
+          if ! gh pr create --repo "$REPO" --base main --head dev --title "Release $VERSION" --body "$body"; then
+            echo "::warning::The PR could not be opened (it may exist already, or Actions may not be allowed to open PRs). Open it by hand: https://github.com/$REPO/compare/main...dev"
+          fi
+          gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" || echo "::warning::Could not delete $BRANCH; delete it by hand."
