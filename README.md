@@ -48,3 +48,5 @@ noncommercial purposes, and nobody may sell it or make money from it. Churches a
 organizations may use it for their own activities, and may pay someone to install, update or maintain
 their own installation. Selling the app, or offering it as a hosted service to several organizations,
 is not allowed. The full terms, with this additional permission, are in [LICENSE](LICENSE).
+
+Contributions are welcome under the terms in [CONTRIBUTING.md](CONTRIBUTING.md).
