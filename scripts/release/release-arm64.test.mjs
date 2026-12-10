@@ -167,6 +167,12 @@ test('when only one image already has arm64, only the other is built and merged'
 test('the workflows are named for their architecture and numbered in run order', () => {
   const prepare = readFileSync(join(repoRoot, '.github', 'workflows', 'release-prepare.yml'), 'utf8');
   assert.match(prepare, /^name: "Release 1: prepare \(dev\)"$/m);
+  // dev accepts changes only through PRs: Release 1 pushes a release branch, never dev itself
+  assert.doesNotMatch(prepare, /git push origin HEAD:dev/);
+  assert.match(prepare, /--base dev --head "release\/\$VERSION"/);
+  const openMain = readFileSync(join(repoRoot, '.github', 'workflows', 'release-open-main-pr.yml'), 'utf8');
+  assert.match(openMain, /^name: "Release 1b: open the PR to main \(automatic\)"$/m);
+  assert.match(openMain, /--base main --head dev/);
   const arm = readFileSync(join(repoRoot, '.github', 'workflows', 'release-arm64.yml'), 'utf8');
   const amd = readFileSync(join(repoRoot, '.github', 'workflows', 'release-amd64.yml'), 'utf8');
   assert.match(arm, /^name: "Release 3: ARM \(arm64\)"$/m);

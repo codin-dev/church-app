@@ -1,7 +1,10 @@
 # Step one of a release, with one button (Actions → Release 1: prepare (dev) → Run workflow, branch dev, then type X.Y.Z).
-# It turns `## [Unreleased]` in CHANGELOG.md into `## [X.Y.Z] - today`, commits that to dev and opens the
-# PR from dev to main (merge it with a merge commit). Then run Release 2: Intel/AMD (amd64) on main, then Release 3: ARM (arm64).
-# A PR opened with the workflow's own token does not start the PR checks; release.sh runs every test again anyway.
+# It turns `## [Unreleased]` in CHANGELOG.md into `## [X.Y.Z] - today` on a new branch `release/X.Y.Z` and opens a PR
+# from it into dev (dev accepts changes only through PRs). Merge that PR (squash); the merge makes
+# release-open-main-pr.yml open the PR from dev to main (merge it with a merge commit). Then run Release 2: Intel/AMD
+# (amd64) on main, then Release 3: ARM (arm64).
+# A PR opened with the workflow's own token does not start the PR checks, so its required checks never report:
+# merge it with the administrator's bypass. It only changes CHANGELOG.md, and release.sh runs every test again anyway.
 # Opening the PR needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests";
 # without it the step only warns and prints the address where the PR can be opened by hand.
 name: "Release 1: prepare (dev)"
@@ -40,22 +43,23 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: node scripts/release/changelog.mjs stamp "$VERSION" "$(date -u +%F)"
 
-      - name: Commit to dev
+      - name: Commit to a release branch
         env:
           VERSION: ${{ inputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "release/$VERSION"
           git commit -am "docs: changelog for $VERSION"
-          git push origin HEAD:dev
+          git push origin "release/$VERSION"
 
-      - name: Open the PR from dev to main
+      - name: Open the PR from the release branch to dev
         env:
           VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          body="Release $VERSION. Merge with a merge commit (not squash), then run Actions → Release 2: Intel/AMD (amd64) on main with $VERSION, then Release 3: ARM (arm64)."
-          if ! gh pr create --repo "$REPO" --base main --head dev --title "Release $VERSION" --body "$body"; then
-            echo "::warning::The PR could not be opened (it may exist already, or Actions may not be allowed to open PRs). Open it by hand: https://github.com/$REPO/compare/main...dev"
+          body="Changelog heading for $VERSION. Merge it with squash (with the administrator's bypass: the checks do not start on a PR opened by a workflow). The merge opens the PR Release $VERSION from dev to main."
+          if ! gh pr create --repo "$REPO" --base dev --head "release/$VERSION" --title "docs: changelog for $VERSION" --body "$body"; then
+            echo "::warning::The PR could not be opened (Actions may not be allowed to open PRs). Open it by hand: https://github.com/$REPO/compare/dev...release/$VERSION"
           fi
