@@ -40,3 +40,11 @@ To start the app on your own computer, with fictitious data, read [docs/LOCAL_DE
 ## For whoever publishes releases
 
 The publishing steps are in [docs/RELEASING.md](docs/RELEASING.md). The changes of each version are in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+The app is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): anyone may use it for
+noncommercial purposes, and nobody may sell it or make money from it. Churches and other religious
+organizations may use it for their own activities, and may pay someone to install, update or maintain
+their own installation. Selling the app, or offering it as a hosted service to several organizations,
+is not allowed. The full terms, with this additional permission, are in [LICENSE](LICENSE).
