@@ -49,4 +49,19 @@ organizations may use it for their own activities, and may pay someone to instal
 their own installation. Selling the app, or offering it as a hosted service to several organizations,
 is not allowed. The full terms, with this additional permission, are in [LICENSE](LICENSE).
 
+## No warranty; security is the installer's responsibility
+
+The app is offered as is, without any warranty, including about its security, and its author is not liable
+for any damage that comes from using it (see "No Liability" in [LICENSE](LICENSE)).
+
+How safe an installation is depends largely on how it is run. Each church that installs the app, and
+whoever installs or maintains it for them, is responsible for its own server, in particular for:
+
+- installing updates when a new version is published;
+- the server itself: operating system updates, firewall, HTTPS, and protection against attacks such as
+  DDoS where needed;
+- strong passwords and who gets an account and which permissions;
+- regular backups, kept somewhere other than the server, and checking that they can be restored;
+- the members' personal data: the church is the data controller under the GDPR, not the app's author.
+
 Contributions are welcome under the terms in [CONTRIBUTING.md](CONTRIBUTING.md).
