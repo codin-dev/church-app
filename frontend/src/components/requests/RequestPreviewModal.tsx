@@ -1,5 +1,6 @@
 'use client';
 
+import ContactMenu from '@/components/ui/ContactMenu';
 import { Download } from 'lucide-react';
 import { CertificateRequestWithCertificate } from '@/types';
 import { getCertificateTypeName } from './RequestsList';
@@ -25,11 +26,16 @@ interface RequestPreviewModalProps {
   onDownloadRequest: () => void;
 }
 
+/** A tappable e-mail or phone (write / call / copy), or "N/A" when there is none */
+function contactOrNA(kind: 'email' | 'phone', value: string | null | undefined) {
+  return value?.trim() ? <ContactMenu kind={kind} value={value} /> : 'N/A';
+}
+
 function InfoItem({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0">
       <span className="text-slate-600">{label}</span>
-      <p className="font-medium">{value}</p>
+      <div className="break-words font-medium">{value}</div>
     </div>
   );
 }
@@ -109,15 +115,15 @@ export default function RequestPreviewModal({
             <InfoItem label="Nume:" value={request.member_full_name} />
             <InfoItem
               label="Email:"
-              value={isPublic && request.applicant_contact_method === 'email'
+              value={contactOrNA('email', isPublic && request.applicant_contact_method === 'email'
                 ? request.applicant_contact
-                : request.member_email || 'N/A'}
+                : request.member_email)}
             />
             <InfoItem
               label="Telefon:"
-              value={isPublic && request.applicant_contact_method === 'phone'
+              value={contactOrNA('phone', isPublic && request.applicant_contact_method === 'phone'
                 ? request.applicant_contact
-                : request.member_phone_number || 'N/A'}
+                : request.member_phone_number)}
             />
             {!isPublic && (
               <>

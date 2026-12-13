@@ -3,6 +3,7 @@
 import type { Member } from '@/types';
 import type { MemberSection } from '@/lib/memberForm';
 import SectionCard, { Field } from './SectionCard';
+import ContactField from './ContactField';
 import { MARITAL_OPTIONS, METHOD_OPTIONS, optionLabel } from '../form/labels';
 import { calendarDay, formatDay } from '@/lib/memberStatusChange';
 import { calculateAge } from '@/lib/dateUtils';
@@ -43,9 +44,10 @@ export default function MemberDataCards({ member, onEdit }: MemberDataCardsProps
       </SectionCard>
 
       <SectionCard title="Contact" onEdit={edit('contact')}>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Email" value={orNA(member.email)} />
-          <Field label="Telefon" value={orNA(member.phone_number)} />
+        {/* One column on phones: an e-mail address rarely fits in half a card */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <ContactField kind="email" value={member.email} />
+          <ContactField kind="phone" value={member.phone_number} />
         </div>
         {!member.email && !member.phone_number && <Empty />}
       </SectionCard>
@@ -92,7 +94,7 @@ export function MemberNotesCard({ member, onEdit }: MemberDataCardsProps) {
   return (
     <SectionCard title="Note" onEdit={onEdit ? () => onEdit('notes') : undefined}>
       {member.notes
-        ? <p className="text-slate-700 whitespace-pre-wrap">{member.notes}</p>
+        ? <p className="text-slate-700 whitespace-pre-wrap break-words">{member.notes}</p>
         : <p className="text-slate-500">Nicio notă.</p>}
     </SectionCard>
   );

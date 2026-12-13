@@ -6,7 +6,8 @@ import { Eye, Mail, Pencil, Phone, UserMinus } from 'lucide-react';
 import { ChurchServant } from '@/lib/api/churchServants';
 import ActionsMenu from '@/components/ui/ActionsMenu';
 import { listThClass } from '@/components/ui/SortableHeader';
-import { formatPhone, phoneHref } from '@/components/members/memberDisplay';
+import { phoneHref } from '@/components/members/memberDisplay';
+import ContactMenu from '@/components/ui/ContactMenu';
 
 interface ServantsListProps {
   servants: ChurchServant[];
@@ -51,9 +52,7 @@ function MissingRoleNote({ servant, canGrant }: { servant: ChurchServant; canGra
 function PhoneLink({ phone, className = '' }: { phone?: string | null; className?: string }) {
   if (!phone) return <span className="text-sm text-slate-400">Fără telefon</span>;
   return (
-    <a href={phoneHref(phone)} onClick={(e) => e.stopPropagation()} className={`whitespace-nowrap text-brand-ink hover:underline ${className}`}>
-      {formatPhone(phone)}
-    </a>
+    <ContactMenu kind="phone" value={phone} className={`whitespace-nowrap text-brand-ink ${className}`} />
   );
 }
 
@@ -129,14 +128,9 @@ export default function ServantsList({ servants, canManage, canManageLeaders, ca
               <td className="px-4 py-3 text-sm">
                 <PhoneLink phone={servant.phone_number} />
                 {servant.email && (
-                  <a
-                    href={`mailto:${servant.email}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="hidden truncate text-xs text-slate-500 hover:underline lg:block"
-                    title={servant.email}
-                  >
-                    {servant.email}
-                  </a>
+                  <div className="hidden lg:block">
+                    <ContactMenu kind="email" value={servant.email} truncate className="text-xs text-slate-500" />
+                  </div>
                 )}
               </td>
               <td className="px-2 py-1.5">

@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Phone } from 'lucide-react';
 import { Member } from '@/types';
 import { NewRecordBadge } from '@/components/ui/NewRecordBadge';
 import MemberActionsMenu from './MemberActionsMenu';
 import TagChips from './tags/TagChips';
-import { MemberStatusBadge, dependentLabel, formatPhone, phoneHref } from './memberDisplay';
+import ContactMenu from '@/components/ui/ContactMenu';
+import { MemberStatusBadge, dependentLabel } from './memberDisplay';
 
 interface MembersMobileListProps {
   members: Member[];
@@ -44,14 +44,9 @@ export default function MembersMobileList({ members, isNew, canDelete, onDelete,
             </div>
 
             {member.phone_number ? (
-              <a
-                href={phoneHref(member.phone_number)}
-                onClick={(e) => e.stopPropagation()}
-                className="mt-0.5 inline-flex items-center gap-1.5 text-[15px] text-brand-ink"
-              >
-                <Phone className="h-4 w-4" aria-hidden="true" />
-                {formatPhone(member.phone_number)}
-              </a>
+              <div className="mt-0.5">
+                <ContactMenu kind="phone" value={member.phone_number} icon className="text-[15px] text-brand-ink" />
+              </div>
             ) : (
               <p className="mt-0.5 text-sm text-slate-500">Fără telefon</p>
             )}
