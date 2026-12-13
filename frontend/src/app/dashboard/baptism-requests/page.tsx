@@ -1,5 +1,6 @@
 'use client';
 
+import ContactMenu from '@/components/ui/ContactMenu';
 import { useState, useEffect } from 'react';
 import { formatRegistryNumber } from '@/lib/registryNumber';
 import { baptismRequestApi } from '@/lib/baptismRequestApi';
@@ -194,16 +195,18 @@ export default function BaptismRequestsPage() {
                       </button>
                     </div>
 
-                    <div className="mt-2 grid grid-cols-2 gap-4 text-sm text-slate-600">
+                    <div className="mt-2 grid grid-cols-1 gap-4 text-sm text-slate-600 sm:grid-cols-2">
                       <div>
                         <span className="font-medium">Data nașterii:</span> {formatDate(request.birth_date)}
                       </div>
-                      <div>
-                        <span className="font-medium">Telefon:</span> {request.phone}
+                      <div className="min-w-0">
+                        <span className="font-medium">Telefon:</span>
+                        <ContactMenu kind="phone" value={request.phone} />
                       </div>
                       {request.email && (
-                        <div>
-                          <span className="font-medium">Email:</span> {request.email}
+                        <div className="min-w-0">
+                          <span className="font-medium">Email:</span>
+                          <ContactMenu kind="email" value={request.email} />
                         </div>
                       )}
                       <div>

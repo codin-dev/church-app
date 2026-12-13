@@ -25,6 +25,8 @@ interface ActionsMenuProps {
   trigger?: ReactNode;
   /** Which edge of the trigger the menu lines up with; defaults to the right */
   align?: 'left' | 'right';
+  /** Extra classes for the wrapper, e.g. "inline-block" when the trigger sits inside a line of text */
+  className?: string;
 }
 
 const itemClass =
@@ -35,7 +37,7 @@ const itemClass =
  * keeps one tap target instead of three coloured icon buttons.
  * Clicks inside never bubble up to a clickable row.
  */
-export default function ActionsMenu({ items, label, triggerClassName, trigger, align = 'right' }: ActionsMenuProps) {
+export default function ActionsMenu({ items, label, triggerClassName, trigger, align = 'right', className = '' }: ActionsMenuProps) {
   const [open, setOpen] = useState(false);
   const [openUp, setOpenUp] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -75,7 +77,7 @@ export default function ActionsMenu({ items, label, triggerClassName, trigger, a
   };
 
   return (
-    <div ref={rootRef} className="relative" onClick={(e) => e.stopPropagation()}>
+    <div ref={rootRef} className={`relative ${className}`} onClick={(e) => e.stopPropagation()}>
       <button
         ref={buttonRef}
         type="button"

@@ -8,7 +8,8 @@ import { NewRecordBadge } from '@/components/ui/NewRecordBadge';
 import SortableHeader, { listThClass } from '@/components/ui/SortableHeader';
 import MemberActionsMenu from './MemberActionsMenu';
 import TagChips from './tags/TagChips';
-import { MemberStatusBadge, dependentLabel, formatPhone, getInitials, phoneHref } from './memberDisplay';
+import ContactMenu from '@/components/ui/ContactMenu';
+import { MemberStatusBadge, dependentLabel, getInitials } from './memberDisplay';
 
 export type MemberSortField = 'full_name' | 'phone_number' | 'is_registered_member';
 export type SortDirection = 'asc' | 'desc';
@@ -81,18 +82,14 @@ export default function MembersTable({
               </td>
               <td className="px-4 py-3 text-sm">
                 {member.phone_number ? (
-                  <a
-                    href={phoneHref(member.phone_number)}
-                    onClick={(e) => e.stopPropagation()}
-                    className="whitespace-nowrap text-brand-ink hover:underline"
-                  >
-                    {formatPhone(member.phone_number)}
-                  </a>
+                  <ContactMenu kind="phone" value={member.phone_number} className="whitespace-nowrap text-brand-ink" />
                 ) : (
                   <span className="text-slate-400">—</span>
                 )}
                 {member.email && (
-                  <p className="hidden truncate text-xs text-slate-500 lg:block" title={member.email}>{member.email}</p>
+                  <div className="hidden lg:block">
+                    <ContactMenu kind="email" value={member.email} truncate className="text-xs text-slate-500" />
+                  </div>
                 )}
               </td>
               <td className="px-4 py-3">

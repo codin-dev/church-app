@@ -1,5 +1,6 @@
 'use client';
 
+import ContactMenu from '@/components/ui/ContactMenu';
 import Link from 'next/link';
 import { calculateAge } from '@/lib/dateUtils';
 import { LeftTag, personCardClass, personNameClass } from './memberLeft';
@@ -60,13 +61,13 @@ export default function FamilyPersonCard({ person, role, canView, onRemove }: Pr
           <span className="text-slate-600">Vârstă:</span>{' '}
           <span className="font-medium">{calculateAge(person.birth_date) ?? '-'} ani</span>
         </div>
-        <div>
+        <div className="min-w-0">
           <span className="text-slate-600">Email:</span>{' '}
-          <span className="font-medium break-all">{person.email || 'N/A'}</span>
+          {person.email ? <ContactMenu kind="email" value={person.email} className="font-medium text-brand-ink" /> : <span className="font-medium">N/A</span>}
         </div>
-        <div>
+        <div className="min-w-0">
           <span className="text-slate-600">Telefon:</span>{' '}
-          <span className="font-medium">{person.phone_number || 'N/A'}</span>
+          {person.phone_number ? <ContactMenu kind="phone" value={person.phone_number} className="font-medium text-brand-ink" /> : <span className="font-medium">N/A</span>}
         </div>
       </div>
     </div>

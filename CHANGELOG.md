@@ -9,7 +9,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 ## [Unreleased]
 
 - Security: the library the backend uses to read Excel files (unzipper, through exceljs) is updated to a fixed version (GHSA-2756-j7rr-9464, a file could be written outside its folder when unpacking an archive), and minimatch to 11.0.10 or later (GHSA-3924-r96c-gp9w). Nothing to do besides updating.
-- Member record on phones: long e-mail addresses, names and other values now wrap inside their card, and tapping an e-mail or phone number opens a short menu to write, call, text or copy it.
+- Member record on phones: long e-mail addresses, names and other values now wrap inside their card. Tapping an e-mail or phone number opens a short menu to write, call, text or copy it, on the member record and wherever else contact details are listed (member list, servants, families, committees, registrations, baptism and certificate requests, diagnostics).
 - The app now has a license: PolyForm Noncommercial 1.0.0, with an added permission for churches and for whoever they pay to install or maintain their own server (see `LICENSE`). Selling the app or offering it as a hosted service is not allowed.
 
 ## [1.5.3] - 2026-12-03

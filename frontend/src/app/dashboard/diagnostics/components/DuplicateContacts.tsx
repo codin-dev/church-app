@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import ContactMenu from '@/components/ui/ContactMenu';
 import Link from 'next/link';
 import { diagnosticsApi, DuplicateContactGroup } from '@/lib/api/diagnostics';
 import { CircleCheck, RefreshCw, TriangleAlert } from 'lucide-react';
@@ -121,17 +122,17 @@ export default function DuplicateContacts({ type }: Props) {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                     {member.email && (
                       <div>
                         <span className="text-slate-600">Email:</span>
-                        <p className="font-medium break-all">{member.email}</p>
+                        <ContactMenu kind="email" value={member.email} className="font-medium text-brand-ink" />
                       </div>
                     )}
                     {member.phone_number && (
                       <div>
                         <span className="text-slate-600">Telefon:</span>
-                        <p className="font-medium">{member.phone_number}</p>
+                        <ContactMenu kind="phone" value={member.phone_number} className="font-medium text-brand-ink" />
                       </div>
                     )}
                     {member.family_name && (

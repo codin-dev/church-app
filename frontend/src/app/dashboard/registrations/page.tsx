@@ -1,5 +1,6 @@
 'use client';
 
+import ContactMenu from '@/components/ui/ContactMenu';
 import { useState, useEffect } from 'react';
 import { formatRegistryNumber } from '@/lib/registryNumber';
 import { registrationApi } from '@/lib/registrationApi';
@@ -151,7 +152,7 @@ export default function RegistrationsPage() {
                     <h3 className="text-lg font-semibold text-slate-900">
                       {registration.first_name} {registration.last_name}
                     </h3>
-                    <div className="mt-2 grid grid-cols-2 gap-4 text-sm text-slate-600">
+                    <div className="mt-2 grid grid-cols-1 gap-4 text-sm text-slate-600 sm:grid-cols-2">
                       <div>
                         <span className="font-medium">Data nașterii:</span> {formatDate(registration.birth_date)}
                       </div>
@@ -159,13 +160,15 @@ export default function RegistrationsPage() {
                         <span className="font-medium">Gen:</span> {registration.gender === 'M' ? 'Masculin' : 'Feminin'}
                       </div>
                       {registration.email && (
-                        <div>
-                          <span className="font-medium">Email:</span> {registration.email}
+                        <div className="min-w-0">
+                          <span className="font-medium">Email:</span>
+                          <ContactMenu kind="email" value={registration.email} />
                         </div>
                       )}
                       {registration.phone_number && (
-                        <div>
-                          <span className="font-medium">Telefon:</span> {registration.phone_number}
+                        <div className="min-w-0">
+                          <span className="font-medium">Telefon:</span>
+                          <ContactMenu kind="phone" value={registration.phone_number} />
                         </div>
                       )}
                       <div>
