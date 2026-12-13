@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import ContactMenu from '@/components/ui/ContactMenu';
 import Link from 'next/link';
 import { diagnosticsApi, DuplicateMemberGroup } from '@/lib/api/diagnostics';
 import { useAuth } from '@/contexts/AuthContext';
@@ -151,14 +152,14 @@ export default function DuplicateMembers() {
                   {member.email && (
                     <div>
                       <span className="text-slate-600">Email:</span>
-                      <p className="font-medium break-all">{member.email}</p>
+                      <ContactMenu kind="email" value={member.email} className="font-medium text-brand-ink" />
                     </div>
                   )}
 
                   {member.phone_number && (
                     <div>
                       <span className="text-slate-600">Telefon:</span>
-                      <p className="font-medium">{member.phone_number}</p>
+                      <ContactMenu kind="phone" value={member.phone_number} className="font-medium text-brand-ink" />
                     </div>
                   )}
 

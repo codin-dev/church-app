@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { committeeApi, CommitteeWithMembers, CommitteeHistory } from '@/lib/committeeApi';
 import { useAuth } from '@/contexts/AuthContext';
+import ContactMenu from '@/components/ui/ContactMenu';
 import styles from './details.module.css';
 import { Trash2 } from 'lucide-react';
 
@@ -252,8 +253,8 @@ export default function CommitteeDetailsPage() {
                       <div className={styles.memberRole}>{member.role_label}</div>
                       {(member.member_email || member.member_phone) && (
                         <div className={styles.memberContact}>
-                          {member.member_email && <span>{member.member_email}</span>}
-                          {member.member_phone && <span>{member.member_phone}</span>}
+                          <ContactMenu kind="email" value={member.member_email} className="text-slate-600" />
+                          <ContactMenu kind="phone" value={member.member_phone} className="text-slate-600" />
                         </div>
                       )}
                     </div>

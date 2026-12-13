@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import ContactMenu from '@/components/ui/ContactMenu';
 import Link from 'next/link';
 import { api } from '@/lib/api';
-import { Mail, Smartphone } from 'lucide-react';
 
 interface AdultDependent {
   id: number;
@@ -252,10 +252,10 @@ export default function AdultDependents() {
                 </td>
                 <td className="px-4 py-3 text-sm text-slate-600">
                   {member.phone_number && (
-                    <div className="text-xs"><Smartphone className="inline h-4 w-4 -mt-0.5 mr-1.5" aria-hidden="true" />{member.phone_number}</div>
+                    <div className="text-xs"><ContactMenu kind="phone" value={member.phone_number} icon className="text-slate-600" /></div>
                   )}
                   {member.email && (
-                    <div className="text-xs"><Mail className="inline h-4 w-4 -mt-0.5 mr-1.5" aria-hidden="true" />{member.email}</div>
+                    <div className="text-xs"><ContactMenu kind="email" value={member.email} icon className="text-slate-600" /></div>
                   )}
                   {!member.phone_number && !member.email && (
                     <span className="text-slate-400">Fără contact</span>

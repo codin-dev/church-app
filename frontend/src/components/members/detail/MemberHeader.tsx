@@ -42,7 +42,7 @@ export default function MemberHeader({ member, printing, onPrint, can, onRequest
             {getInitials(member)}
           </div>
           <div className="min-w-0">
-            <h1 className={`font-display text-3xl font-semibold tracking-tight ${inactive ? 'text-slate-500 line-through decoration-2' : 'text-ink'}`}>
+            <h1 className={`break-words font-display text-3xl font-semibold tracking-tight ${inactive ? 'text-slate-500 line-through decoration-2' : 'text-ink'}`}>
               {member.full_name}
             </h1>
             <div className="mt-1.5 flex flex-wrap gap-2">

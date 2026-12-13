@@ -4,36 +4,7 @@ import { useRef, useState } from 'react';
 import { Check, Copy, X } from 'lucide-react';
 import type { RegistryEntryDto } from '@/lib/api/registry';
 import { formatRegistryNumber } from '@/lib/registryNumber';
-
-/** Older phones and plain-http pages have no Clipboard API: copy through a hidden textarea instead. */
-function copyWithTextarea(text: string): boolean {
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.setAttribute('readonly', '');
-  area.style.position = 'fixed';
-  area.style.opacity = '0';
-  document.body.appendChild(area);
-  area.select();
-  try {
-    return document.execCommand('copy');
-  } catch {
-    return false;
-  } finally {
-    document.body.removeChild(area);
-  }
-}
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fall through to the textarea copy.
-  }
-  return copyWithTextarea(text);
-}
+import { copyText } from '@/lib/clipboard';
 
 /** The number just taken, large, ready to copy into the document or a WhatsApp message. */
 export default function TakenNumberCard({ entry, onClose }: { entry: RegistryEntryDto; onClose: () => void }) {

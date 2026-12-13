@@ -26,8 +26,8 @@ export default function LeftMemberBanner({ member, onFix, onReactivate }: Props)
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
         <div>
           <p className="font-semibold text-slate-900">Nu mai este membru activ</p>
-          <p className="text-slate-700">{parts.join(' ')}</p>
-          {member.left_notes && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{member.left_notes}</p>}
+          <p className="break-words text-slate-700">{parts.join(' ')}</p>
+          {member.left_notes && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-600">{member.left_notes}</p>}
         </div>
       </div>
       {(onFix || onReactivate) && (
