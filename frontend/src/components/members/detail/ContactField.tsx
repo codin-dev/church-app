@@ -5,6 +5,7 @@ import { Check, Copy, Mail, MessageSquare, Phone } from 'lucide-react';
 import ActionsMenu, { type ActionsMenuItem } from '@/components/ui/ActionsMenu';
 import { copyText } from '@/lib/clipboard';
 import { emailBreakParts, mailtoHref, smsHref, telHref } from '@/lib/contactLinks';
+import { formatPhone } from '../memberDisplay';
 
 interface ContactFieldProps {
   kind: 'email' | 'phone';
@@ -71,7 +72,7 @@ export default function ContactField({ kind, value }: ContactFieldProps) {
           <>
             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 break-words underline decoration-dotted underline-offset-4">
-              {isEmail ? <BreakableEmail email={text} /> : text}
+              {isEmail ? <BreakableEmail email={text} /> : formatPhone(text)}
             </span>
           </>
         }
