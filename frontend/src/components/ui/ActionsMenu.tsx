@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { EllipsisVertical, type LucideIcon } from 'lucide-react';
 
@@ -21,6 +21,10 @@ interface ActionsMenuProps {
   label: string;
   /** Classes for the trigger button; defaults to a 48px ghost square */
   triggerClassName?: string;
+  /** What the trigger shows instead of the "⋮" icon, e.g. a phone number to tap */
+  trigger?: ReactNode;
+  /** Which edge of the trigger the menu lines up with; defaults to the right */
+  align?: 'left' | 'right';
 }
 
 const itemClass =
@@ -31,7 +35,7 @@ const itemClass =
  * keeps one tap target instead of three coloured icon buttons.
  * Clicks inside never bubble up to a clickable row.
  */
-export default function ActionsMenu({ items, label, triggerClassName }: ActionsMenuProps) {
+export default function ActionsMenu({ items, label, triggerClassName, trigger, align = 'right' }: ActionsMenuProps) {
   const [open, setOpen] = useState(false);
   const [openUp, setOpenUp] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -81,13 +85,13 @@ export default function ActionsMenu({ items, label, triggerClassName }: ActionsM
         aria-label={label}
         className={triggerClassName || 'flex h-12 w-12 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/40'}
       >
-        <EllipsisVertical className="h-5 w-5" aria-hidden="true" />
+        {trigger ?? <EllipsisVertical className="h-5 w-5" aria-hidden="true" />}
       </button>
 
       {open && (
         <div
           role="menu"
-          className={`absolute right-0 z-30 w-56 overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-sheet ${
+          className={`absolute ${align === 'left' ? 'left-0' : 'right-0'} z-30 w-56 overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-sheet ${
             openUp ? 'bottom-full mb-1' : 'top-full mt-1'
           }`}
         >

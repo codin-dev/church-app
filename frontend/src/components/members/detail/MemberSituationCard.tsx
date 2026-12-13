@@ -17,7 +17,7 @@ function Row({ label, children, action, onAction }: { label: string; children: R
     <div className="flex items-center justify-between gap-3 border-b border-line py-3 last:border-0">
       <div className="min-w-0">
         <p className="text-sm text-slate-600">{label}</p>
-        <div className="mt-0.5 font-medium text-slate-900">{children}</div>
+        <div className="mt-0.5 break-words font-medium text-slate-900">{children}</div>
       </div>
       {action && onAction && (
         <button type="button" onClick={onAction}
