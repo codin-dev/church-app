@@ -1,0 +1,11 @@
+# Gitleaks findings that are not secrets. The weekly scheduled scan reads the whole history,
+# so placeholders committed in the initial import are listed here by fingerprint.
+# Placeholder tokens in curl examples (YOUR_TOKEN)
+4ad031a3020e51e556f92855ee86a57a9e304db7:API_DOCUMENTATION.md:curl-auth-header:681
+4ad031a3020e51e556f92855ee86a57a9e304db7:API_DOCUMENTATION.md:curl-auth-header:687
+4ad031a3020e51e556f92855ee86a57a9e304db7:API_DOCUMENTATION.md:curl-auth-header:701
+# Placeholder value in the example env file
+4ad031a3020e51e556f92855ee86a57a9e304db7:backend/.env.example:generic-api-key:13
+# Made-up value written by a test
+4ad031a3020e51e556f92855ee86a57a9e304db7:backend/src/setup/__tests__/BackupRunService.test.ts:generic-api-key:89
+4ad031a3020e51e556f92855ee86a57a9e304db7:backend/src/setup/__tests__/BackupRunService.test.ts:generic-api-key:234
