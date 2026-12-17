@@ -55,7 +55,8 @@ test('a member can claim an account using the email verification wizard', async 
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Activează contul' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Bine ai venit!' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mulțumim!' })).toBeVisible();
+  await expect(page.getByText(/după ce secretarul bisericii o aprobă/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Autentificare' })).toHaveAttribute('href', '/login');
   expect(verificationRequest).toEqual({
     channel: 'email',

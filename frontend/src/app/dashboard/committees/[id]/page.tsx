@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { committeeApi, CommitteeWithMembers, CommitteeHistory } from '@/lib/committeeApi';
@@ -72,21 +73,21 @@ export default function CommitteeDetailsPage() {
   };
 
   const handleRemoveMember = async (memberId: number, memberName: string) => {
-    if (!confirm(`Sigur doriți să ștergeți membrul ${memberName} din comitet?`)) {
+    if (!await confirmAction('Scoți membrul din comitet?', `${memberName} va rămâne în evidența bisericii.`, 'Scoate din comitet', true)) {
       return;
     }
 
     try {
       const result = await committeeApi.removeMember(committeeId, memberId);
       if (result.success) {
-        alert('Membrul a fost șters cu succes');
+        notify.success('Membrul a fost șters cu succes');
         loadCommitteeDetails();
         loadCommitteeHistory();
       } else {
-        alert(result.error || 'Eroare la ștergerea membrului');
+        notify.error(result.error || 'Eroare la ștergerea membrului');
       }
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la ștergerea membrului');
+      notify.error(err.response?.data?.error || 'Eroare la ștergerea membrului');
     }
   };
 

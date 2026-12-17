@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { singingGroupsApi, SingingGroupSchedule } from '@/lib/api/singingGroups';
@@ -29,12 +30,12 @@ export default function SingingGroupSchedulesPage() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Sigur doriți să ștergeți această programare?')) return;
+    if (!await confirmAction('Ștergi programarea?', 'După ștergere, nu o mai poți recupera.', 'Șterge programarea', true)) return;
     try {
       await singingGroupsApi.deleteSchedule(id);
       loadSchedules();
     } catch (error) {
-      console.error('Failed to delete schedule:', error);
+      notify.error('Programarea nu a putut fi ștearsă.');
     }
   };
 

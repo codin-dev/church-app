@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -83,8 +84,8 @@ export default function LetterPage() {
       setConfirmIssue(false);
     }
   });
-  const removeDraft = () => {
-    if (!confirm('Ștergi ciorna? Nu a primit număr, deci nu rămâne nimic în registru.')) return;
+  const removeDraft = async () => {
+    if (!await confirmAction('Ștergi ciorna?', 'Ciorna nu are număr de înregistrare. Registrul rămâne neschimbat.', 'Șterge ciorna', true)) return;
     run(async () => {
       const response = await letterApi.remove(letter.id);
       if (!response.success) throw new Error(response.message || 'Ciorna nu a putut fi ștearsă.');

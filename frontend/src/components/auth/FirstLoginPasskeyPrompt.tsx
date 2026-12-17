@@ -1,5 +1,7 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useWebAuthn } from '@/hooks/useWebAuthn';
 import { Ban, CircleCheck, KeyRound, Lock, Smartphone } from 'lucide-react';
@@ -94,7 +96,7 @@ export default function FirstLoginPasskeyPrompt({ userEmail, onClose, onSkip }: 
       onClose();
     } catch (error: any) {
       console.error('Passkey enrollment failed:', error);
-      alert(error.message || 'Eroare la configurarea passkey-ului. Încercați din Settings.');
+      notify.error(error.message || 'Nu am putut configura cheia de acces. Încearcă din nou din profil.');
     } finally {
       setIsEnrolling(false);
     }
@@ -110,7 +112,7 @@ export default function FirstLoginPasskeyPrompt({ userEmail, onClose, onSkip }: 
   }
 
   return (
-    <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
+    <Dialog onDismiss={handleMaybeLater} busy={isEnrolling}>
       <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 animate-fadeIn">
         {/* Header */}
         <div className="text-center mb-6">
@@ -147,7 +149,15 @@ export default function FirstLoginPasskeyPrompt({ userEmail, onClose, onSkip }: 
         </div>
 
         {/* Actions */}
-        <div className="space-y-3">
+        <div data-actions className="space-y-3">
+          <button
+            data-dismiss
+            disabled={isEnrolling}
+            className="w-full bg-surface border border-line-strong text-slate-800 py-3 px-6 rounded-xl font-semibold hover:bg-slate-50 disabled:bg-slate-50 transition"
+          >
+            Mai târziu
+          </button>
+
           <button
             onClick={handleSetupNow}
             disabled={isEnrolling}
@@ -165,21 +175,13 @@ export default function FirstLoginPasskeyPrompt({ userEmail, onClose, onSkip }: 
               'Configurează Acum'
             )}
           </button>
-
-          <button
-            onClick={handleMaybeLater}
-            disabled={isEnrolling}
-            className="w-full bg-surface border border-line-strong text-slate-800 py-3 px-6 rounded-xl font-semibold hover:bg-slate-50 disabled:bg-slate-50 transition"
-          >
-            Mai Târziu
-          </button>
         </div>
 
         {/* Info */}
         <p className="text-xs text-slate-500 text-center mt-4">
-          Poți configura acest lucru oricând din Settings → Profil
+          Poți adăuga oricând o cheie de acces din profil.
         </p>
       </div>
-    </div>
+    </Dialog>
   );
 }

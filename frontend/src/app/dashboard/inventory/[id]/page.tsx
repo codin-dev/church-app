@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -51,7 +52,7 @@ export default function InventoryItemDetailPage() {
         notes: data.notes || undefined,
       });
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la încărcarea articolului');
+      notify.error(err.response?.data?.error || 'Eroare la încărcarea articolului');
       router.push('/dashboard/inventory');
     } finally {
       setLoading(false);
@@ -75,19 +76,19 @@ export default function InventoryItemDetailPage() {
       await loadHistory(); // Reload history after update
       setIsEditing(false);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la actualizarea articolului');
+      notify.error(err.response?.data?.error || 'Eroare la actualizarea articolului');
     }
   };
 
   const handleDelete = async () => {
     if (!item) return;
-    if (!confirm(`Sigur doriți să ștergeți "${item.name}" din inventar?`)) return;
+    if (!await confirmAction(`Ștergi „${item.name}” din inventar?`, '', 'Șterge din inventar', true)) return;
 
     try {
       await inventoryApi.delete(id);
       router.push('/dashboard/inventory');
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la ștergerea articolului');
+      notify.error(err.response?.data?.error || 'Eroare la ștergerea articolului');
     }
   };
 

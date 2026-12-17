@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { accessApi, type RoleDetailDto, type ZoneGroup, type ZonesDto } from '@/lib/api/access';
@@ -177,17 +178,20 @@ export default function RoleEditor({ roleId, zones, onSaved, onOpen, onClose }: 
               <RoleSaveConfirm userCount={role.userCount} change={change} busy={busy} onConfirm={() => void save()} onCancel={() => setConfirming(null)} />
             )}
             {confirming === 'delete' && (
-              <div role="alertdialog" aria-label="Confirmă ștergerea" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
-                <p>{peopleCount(role.userCount)} {role.userCount === 1 ? 'va' : 'vor'} pierde acest rol.</p>
-                <div className="mt-3 flex gap-3">
-                  <button type="button" disabled={busy} onClick={() => void remove()} className="min-h-12 rounded-xl bg-red-700 px-4 font-semibold text-white disabled:opacity-50">
-                    Da, șterge
-                  </button>
-                  <button type="button" onClick={() => setConfirming(null)} className="min-h-12 rounded-xl border border-line-strong bg-white px-4 font-semibold text-slate-800">
-                    Renunță
-                  </button>
+              <Dialog onDismiss={() => setConfirming(null)} busy={busy}>
+                <div className="max-w-md p-6">
+                  <h2 className="mb-3">Confirmă ștergerea</h2>
+                  <p>{peopleCount(role.userCount)} {role.userCount === 1 ? 'va' : 'vor'} pierde acest rol.</p>
+                  <div data-actions className="mt-5 flex flex-wrap gap-3">
+                    <button type="button" data-dismiss data-initial-focus className="min-h-12 rounded-xl border border-line-strong bg-white px-4 font-semibold text-slate-800">
+                      Renunță
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => void remove()} className="min-h-12 rounded-xl bg-red-700 px-4 font-semibold text-white disabled:opacity-50">
+                      Da, șterge
+                    </button>
+                  </div>
                 </div>
-              </div>
+              </Dialog>
             )}
 
             {groups.map(({ group, items }) => (

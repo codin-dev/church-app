@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { accountClaimReviewApi } from '@/lib/accountClaimReviewApi';
@@ -20,7 +21,7 @@ export default function AccountClaimsPage() {
   }, []);
 
   const decide = async (claim: PendingClaim, action: 'approve' | 'reject') => {
-    if (action === 'reject' && !window.confirm('Respingi cererea? Contul în așteptare va fi șters.')) return;
+    if (action === 'reject' && !await confirmAction('Respingi cererea?', 'Contul care așteaptă aprobarea va fi șters.', 'Respinge', true)) return;
     setBusyId(claim.userId);
     setError('');
     setNotice('');

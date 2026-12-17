@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { singingGroupsApi, SingingGroup, SingingGroupMember } from '@/lib/api/singingGroups';
 import GroupCard from './components/GroupCard';
@@ -51,17 +52,17 @@ export default function TrupePage() {
       setGroupModal({ open: false, group: null });
       loadGroups();
     } catch (error) {
-      console.error('Failed to save group:', error);
+      notify.error('Trupa nu a putut fi salvată.');
     }
   };
 
   const handleDeleteGroup = async (id: number) => {
-    if (!confirm('Sigur doriți să ștergeți această trupă?')) return;
+    if (!await confirmAction('Ștergi trupa?', 'Membrii trupei rămân în evidența bisericii.', 'Șterge trupa', true)) return;
     try {
       await singingGroupsApi.deleteGroup(id);
       loadGroups();
     } catch (error) {
-      console.error('Failed to delete group:', error);
+      notify.error('Trupa nu a putut fi ștearsă.');
     }
   };
 
@@ -80,17 +81,17 @@ export default function TrupePage() {
       setMemberModal({ open: false, groupId: null, member: null });
       loadGroups();
     } catch (error) {
-      console.error('Failed to save member:', error);
+      notify.error('Membrul nu a putut fi salvat.');
     }
   };
 
   const handleRemoveMember = async (groupId: number, memberId: number) => {
-    if (!confirm('Sigur doriți să ștergeți acest membru din trupă?')) return;
+    if (!await confirmAction('Scoți membrul din trupă?', 'Fișa de membru se păstrează.', 'Scoate din trupă', true)) return;
     try {
       await singingGroupsApi.removeMember(groupId, memberId);
       loadGroups();
     } catch (error) {
-      console.error('Failed to remove member:', error);
+      notify.error('Membrul nu a putut fi eliminat din trupă.');
     }
   };
 

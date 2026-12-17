@@ -1,3 +1,4 @@
+import { Dialog } from '@/components/feedback/Dialog';
 import type { ZoneDef } from '@/lib/api/access';
 import { LEVEL_LABELS, peopleCount, zoneOwnedPermissions, zoneStateFor } from '@/lib/access';
 
@@ -49,18 +50,21 @@ export default function RoleSaveConfirm({ userCount, change, busy, onConfirm, on
   const who = peopleCount(userCount);
   const will = userCount === 1 ? 'va' : 'vor';
   return (
-    <div role="alertdialog" aria-label="Confirmă salvarea" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
-      {change.gained.length > 0 && <p>{who} {will} primi: {change.gained.join('; ')}</p>}
-      {change.lost.length > 0 && <p className="mt-1">{who} {will} pierde: {change.lost.join('; ')}</p>}
-      {change.gained.length === 0 && change.lost.length === 0 && <p>Schimbarea privește {who}.</p>}
-      <div className="mt-3 flex gap-3">
-        <button type="button" disabled={busy} onClick={onConfirm} className="min-h-12 rounded-xl bg-brand px-4 font-semibold text-white disabled:opacity-50">
-          Da, salvează
-        </button>
-        <button type="button" onClick={onCancel} className="min-h-12 rounded-xl border border-line-strong bg-white px-4 font-semibold text-slate-800">
-          Renunță
-        </button>
+    <Dialog onDismiss={onCancel} busy={busy}>
+      <div className="max-w-md p-6">
+        <h2 className="mb-3">Confirmă salvarea</h2>
+        {change.gained.length > 0 && <p>{who} {will} primi: {change.gained.join('; ')}</p>}
+        {change.lost.length > 0 && <p className="mt-1">{who} {will} pierde: {change.lost.join('; ')}</p>}
+        {change.gained.length === 0 && change.lost.length === 0 && <p>Schimbarea privește {who}.</p>}
+        <div data-actions className="mt-5 flex flex-wrap gap-3">
+          <button type="button" data-dismiss data-initial-focus className="min-h-12 rounded-xl border border-line-strong bg-white px-4 font-semibold text-slate-800">
+            Renunță
+          </button>
+          <button type="button" disabled={busy} onClick={onConfirm} className="min-h-12 rounded-xl bg-brand px-4 font-semibold text-white disabled:opacity-50">
+            Da, salvează
+          </button>
+        </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

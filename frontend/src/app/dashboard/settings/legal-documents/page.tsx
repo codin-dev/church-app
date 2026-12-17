@@ -1,5 +1,7 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { legalApi, LegalDocument } from '@/lib/legalApi';
 import ReactMarkdown from 'react-markdown';
@@ -44,15 +46,15 @@ export default function LegalDocumentsPage() {
     try {
       const response = await legalApi.createDocument(activeTab, formData);
       if (response.success) {
-        alert('Document creat cu succes!');
+        notify.success('Document creat cu succes!');
         setShowCreateModal(false);
         setFormData({ version: '', content: '', effectiveDate: '' });
         loadDocuments();
       } else {
-        alert(response.message || 'Eroare la crearea documentului');
+        notify.error(response.message || 'Eroare la crearea documentului');
       }
     } catch (error) {
-      alert('Eroare la crearea documentului');
+      notify.error('Eroare la crearea documentului');
     }
   };
 
@@ -67,34 +69,34 @@ export default function LegalDocumentsPage() {
         effectiveDate: formData.effectiveDate || undefined,
       });
       if (response.success) {
-        alert('Document actualizat cu succes!');
+        notify.success('Document actualizat cu succes!');
         setShowEditModal(false);
         setSelectedDocument(null);
         setFormData({ version: '', content: '', effectiveDate: '' });
         loadDocuments();
       } else {
-        alert(response.message || 'Eroare la actualizarea documentului');
+        notify.error(response.message || 'Eroare la actualizarea documentului');
       }
     } catch (error) {
-      alert('Eroare la actualizarea documentului');
+      notify.error('Eroare la actualizarea documentului');
     }
   };
 
   const handleDeleteDocument = async (id: number) => {
-    if (!confirm('Sigur doriți să ștergeți acest document? Această acțiune nu poate fi anulată.')) {
+    if (!await confirmAction('Ștergi această versiune a documentului?', 'După ștergere, nu o mai poți recupera.', 'Șterge versiunea', true)) {
       return;
     }
 
     try {
       const response = await legalApi.deleteDocument(id);
       if (response.success) {
-        alert('Document șters cu succes!');
+        notify.success('Document șters cu succes!');
         loadDocuments();
       } else {
-        alert(response.message || 'Eroare la ștergerea documentului');
+        notify.error(response.message || 'Eroare la ștergerea documentului');
       }
     } catch (error: any) {
-      alert(error.message || 'Eroare la ștergerea documentului. Poate fi șters doar dacă nu este încă în vigoare.');
+      notify.error(error.message || 'Eroare la ștergerea documentului. Poate fi șters doar dacă nu este încă în vigoare.');
     }
   };
 
@@ -252,7 +254,10 @@ export default function LegalDocumentsPage() {
 
       {/* Create Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50">
+        <Dialog onDismiss={() => {
+          setShowCreateModal(false);
+          setFormData({ version: '', content: '', effectiveDate: '' });
+        }} protectChanges expanded>
           <div className="bg-white rounded-2xl shadow-xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <h2 className="text-2xl font-bold mb-4">
               Creare Versiune Nouă - {getDocumentTypeLabel(activeTab)}
@@ -302,13 +307,10 @@ export default function LegalDocumentsPage() {
                 </p>
               </div>
 
-              <div className="flex justify-end gap-4 pt-4">
+              <div data-actions className="flex justify-end gap-4 pt-4">
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowCreateModal(false);
-                    setFormData({ version: '', content: '', effectiveDate: '' });
-                  }}
+                  data-dismiss
                   className="px-4 py-2 bg-surface border border-line-strong text-slate-800 rounded-xl hover:bg-slate-50 min-h-12"
                 >
                   Anulare
@@ -322,12 +324,16 @@ export default function LegalDocumentsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Edit Modal */}
       {showEditModal && selectedDocument && (
-        <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50">
+        <Dialog onDismiss={() => {
+          setShowEditModal(false);
+          setSelectedDocument(null);
+          setFormData({ version: '', content: '', effectiveDate: '' });
+        }} protectChanges expanded>
           <div className="bg-white rounded-2xl shadow-xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <h2 className="text-2xl font-bold mb-4">
               Editare Document - Versiune {selectedDocument.version}
@@ -370,14 +376,10 @@ export default function LegalDocumentsPage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-4 pt-4">
+              <div data-actions className="flex justify-end gap-4 pt-4">
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowEditModal(false);
-                    setSelectedDocument(null);
-                    setFormData({ version: '', content: '', effectiveDate: '' });
-                  }}
+                  data-dismiss
                   className="px-4 py-2 bg-surface border border-line-strong text-slate-800 rounded-xl hover:bg-slate-50 min-h-12"
                 >
                   Anulare
@@ -391,22 +393,22 @@ export default function LegalDocumentsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Preview Modal */}
       {showPreviewModal && selectedDocument && (
-        <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50">
+        <Dialog onDismiss={() => {
+          setShowPreviewModal(false);
+          setSelectedDocument(null);
+        }} expanded>
           <div className="bg-white rounded-2xl shadow-xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-2xl font-bold">
                 Previzualizare - {getDocumentTypeLabel(selectedDocument.document_type)} v{selectedDocument.version}
               </h2>
               <button
-                onClick={() => {
-                  setShowPreviewModal(false);
-                  setSelectedDocument(null);
-                }}
+                aria-label="Închide" data-dismiss
                 className="text-slate-500 hover:text-slate-700"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -420,7 +422,7 @@ export default function LegalDocumentsPage() {
               </div>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

@@ -8,6 +8,10 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-17
+
+- Unified dialogs and notifications across the app, with mobile sheets, full-screen forms and a choice of light, dark or system appearance.
+
 ## [1.6.0] - 2026-12-13
 
 - Security: the library the backend uses to read Excel files (unzipper, through exceljs) is updated to a fixed version (GHSA-2756-j7rr-9464, a file could be written outside its folder when unpacking an archive), and minimatch to 11.0.10 or later (GHSA-3924-r96c-gp9w). Nothing to do besides updating.

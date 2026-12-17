@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { secretariatReportApi, SecretariatReport, SecretariatReportData } from '@/lib/secretariatReportApi';
@@ -45,7 +46,7 @@ export default function SecretariatReportDetailPage() {
       URL.revokeObjectURL(link.href);
     } catch (error) {
       console.error('Failed to download:', error);
-      alert('Eroare la descărcarea fișierului');
+      notify.error('Eroare la descărcarea fișierului');
     }
   };
 

@@ -1,5 +1,8 @@
 'use client';
 
+import { FieldError } from '@/components/feedback/FieldError';
+import { Dialog } from '@/components/feedback/Dialog';
+import { notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import { MapPin } from 'lucide-react';
 
@@ -11,6 +14,7 @@ interface Props {
 }
 
 export default function AddDependentModal({ isOpen, onClose, familyId, onSuccess }: Props) {
+  const [validation, setValidation] = useState('');
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     first_name: '',
@@ -25,7 +29,7 @@ export default function AddDependentModal({ isOpen, onClose, familyId, onSuccess
     e.preventDefault();
 
     if (!formData.gender) {
-      alert('Vă rugăm să selectați genul');
+      setValidation('Vă rugăm să selectați genul');
       return;
     }
 
@@ -39,19 +43,20 @@ export default function AddDependentModal({ isOpen, onClose, familyId, onSuccess
         gender: formData.gender as 'M' | 'F',
       });
 
-      alert('Aparținător adăugat cu succes!');
+      notify.success('Aparținător adăugat cu succes!');
       setFormData({ first_name: '', last_name: '', birth_date: '', gender: '' });
       onSuccess();
       onClose();
     } catch (error) {
       console.error('Failed to add dependent:', error);
-      alert('Eroare la adăugarea aparținătorului');
+      notify.error('Eroare la adăugarea aparținătorului');
     } finally {
       setLoading(false);
     }
   };
 
   const handleClose = () => {
+    setValidation('');
     setFormData({ first_name: '', last_name: '', birth_date: '', gender: '' });
     onClose();
   };
@@ -60,12 +65,12 @@ export default function AddDependentModal({ isOpen, onClose, familyId, onSuccess
   const today = new Date().toISOString().split('T')[0];
 
   return (
-    <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50">
+    <Dialog onDismiss={handleClose} protectChanges busy={loading}>
       <div className="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4">
         <div className="flex items-center justify-between p-6 border-b border-slate-200">
-          <h2 className="text-xl font-bold text-slate-900">Adaugă Aparținător Nou</h2>
+          <h2 className="text-xl font-bold text-slate-900">Adaugă un aparținător</h2>
           <button
-            onClick={handleClose}
+            data-dismiss aria-label="Închide"
             className="text-slate-400 hover:text-slate-600"
             disabled={loading}
           >
@@ -127,7 +132,7 @@ export default function AddDependentModal({ isOpen, onClose, familyId, onSuccess
               <label className="block text-sm font-semibold text-slate-800 mb-2">
                 Gen <span className="text-red-500">*</span>
               </label>
-              <div className="flex gap-4">
+              <div className="flex gap-4" onChange={() => setValidation('')}>
                 <label className="flex items-center">
                   <input
                     type="radio"
@@ -151,6 +156,7 @@ export default function AddDependentModal({ isOpen, onClose, familyId, onSuccess
                   Feminin
                 </label>
               </div>
+              <FieldError message={validation} />
             </div>
 
             {/* Info Box */}
@@ -163,10 +169,10 @@ export default function AddDependentModal({ isOpen, onClose, familyId, onSuccess
           </div>
 
           {/* Buttons */}
-          <div className="flex gap-3 mt-6">
+          <div data-actions className="flex gap-3 mt-6">
             <button
               type="button"
-              onClick={handleClose}
+              data-dismiss
               disabled={loading}
               className="flex-1 px-4 py-2 border border-slate-300 rounded-xl text-slate-700 hover:bg-slate-50 disabled:opacity-50 min-h-12"
             >
@@ -182,6 +188,6 @@ export default function AddDependentModal({ isOpen, onClose, familyId, onSuccess
           </div>
         </form>
       </div>
-    </div>
+    </Dialog>
   );
 }

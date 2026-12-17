@@ -1,0 +1,162 @@
+html:has(dialog.app-dialog[open]) { overflow: hidden; }
+.app-dialog {
+  position: fixed;
+  inset: var(--viewport-top, 0) 0 auto;
+  margin: 0;
+  border: none;
+  padding: 1.5rem;
+  width: 100%;
+  height: var(--available-height, 100dvh);
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  color: var(--ink);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.app-dialog[open] { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.app-dialog::backdrop {
+  background: light-dark(rgb(15 23 42 / .44), rgb(2 6 23 / .7));
+  backdrop-filter: blur(3px);
+}
+.app-dialog > :first-child {
+  width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 18px 56px rgb(2 6 23 / .22), 0 0 0 1px var(--color-slate-200);
+  animation: dialog-enter .18s ease-out;
+}
+.app-dialog :is(h2, h3:first-child) {
+  font: 600 1.5rem/1.2 var(--font-source-serif), Georgia, serif;
+  letter-spacing: -.02em;
+}
+.app-dialog :focus-visible, .feedback-message :focus-visible {
+  outline: 2px solid var(--brand-ink);
+  outline-offset: 2px;
+}
+.app-dialog button { min-height: 44px; border-radius: .75rem; white-space: normal; }
+.app-dialog button[aria-label="Închide"] { min-width: 44px; }
+.app-dialog button:not(:disabled), .feedback-message button { cursor: pointer; }
+.decision { max-width: 28rem; }
+.decision-icon, .dismiss {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: .85rem;
+  color: var(--soft);
+}
+.dismiss:hover { background: var(--color-slate-100); }
+.decision-icon { color: var(--brand-ink); background: var(--color-slate-100); }
+[data-danger=true] .decision-icon { background: var(--color-red-50); color: light-dark(#b91c1c, #fca5a5); }
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .625rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--color-slate-200);
+}
+.dialog-actions button { padding: .5rem 1rem; font-weight: 600; border: 1px solid var(--color-slate-300); }
+.dialog-actions .decision-action { background: var(--church-primary); color: white; border: none; }
+.decision[data-danger=true] .decision-action { background: #b91c1c; }
+.dialog-actions button:hover { filter: brightness(.92); }
+.feedback-stack {
+  position: fixed;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  right: 1.5rem;
+  width: min(25rem, calc(100% - 3rem));
+  max-height: 45dvh;
+  overflow: auto;
+  display: grid;
+  gap: .625rem;
+  z-index: 500;
+  filter: drop-shadow(0 6px 12px rgb(15 23 42 / .16));
+}
+.feedback-stack:empty { display: none; }
+.feedback-message {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  background: var(--surface);
+  border: 1px solid var(--color-slate-200);
+  border-radius: 1rem;
+  padding: .5rem .5rem .5rem 1rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  animation: dialog-enter .18s ease-out;
+}
+.feedback-message > :is(svg,button) { flex-shrink: 0; }
+.feedback-message button { margin-left: auto; }
+.feedback-message[role="alert"] { border-color: var(--color-red-300); }
+.app-dialog .feedback-stack {
+  position: static;
+  flex: none;
+  margin-top: .5rem;
+  width: min(100%, 28rem);
+  max-height: 30%;
+}
+.app-dialog .feedback-message { font-size: .9375rem; }
+@keyframes dialog-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 639px) {
+  .app-dialog[open] { padding: 0; justify-content: end; }
+  .app-dialog > :first-child {
+    max-width: none;
+    max-height: 94%;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .app-dialog[data-expanded=true] > :first-child {
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+    padding-top: max(1rem, env(safe-area-inset-top));
+  }
+  .app-dialog .feedback-stack:not(:empty) {
+    padding: 0 .5rem max(.5rem, env(safe-area-inset-bottom));
+  }
+  .app-dialog button { min-height: 48px; }
+  .app-dialog :is(input,textarea,select) { font-size: 16px; }
+  .dialog-actions { flex-direction: column-reverse; padding: 1rem 1.25rem 0; }
+  .feedback-stack { width: auto; left: .75rem; right: .75rem; bottom: calc(1rem + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-dialog > :first-child, .feedback-message { animation: none; }
+}
+
+/* Domain-specific forms share the same action order as the short decision dialog. */
+.app-dialog [data-actions] {
+  display: flex;
+  justify-content: flex-end;
+  flex-direction: row;
+  gap: .625rem;
+}
+.app-dialog [data-actions] > button {
+  flex: 0 1 auto;
+  width: auto;
+  margin: 0;
+  padding: .625rem 1rem;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.app-dialog [data-actions] > [data-dismiss] {
+  border: 1px solid var(--color-slate-300);
+  color: var(--ink);
+  background: var(--surface);
+}
+.app-dialog [data-actions] > [data-dismiss]:hover { background: var(--color-slate-100); }
+@media (max-width: 639px) {
+  .app-dialog [data-actions] { flex-direction: column-reverse; }
+  .app-dialog [data-actions] > button { width: 100%; }
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { schedulesApi, Schedule } from '@/lib/api/schedules';
@@ -31,7 +32,7 @@ export default function SchedulesPage() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Sigur doriți să ștergeți această programare?')) return;
+    if (!await confirmAction('Ștergi programarea?', 'După ștergere, nu o mai poți recupera.', 'Șterge programarea', true)) return;
     try {
       const response = await schedulesApi.delete(id);
       if (response.success) {

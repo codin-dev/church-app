@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import StatTile from '@/components/ui/StatTile';
 import { eventApi, Event, EventType, EventStatistics } from '@/lib/eventApi';
@@ -92,7 +93,7 @@ export default function EventsPage() {
   };
 
   const handleDelete = async (event: Event) => {
-    if (!confirm('Sigur doriți să ștergeți acest eveniment?')) {
+    if (!await confirmAction('Ștergi evenimentul?', 'Evenimentul va dispărea din calendar.', 'Șterge evenimentul', true)) {
       return;
     }
 
@@ -104,7 +105,7 @@ export default function EventsPage() {
       }
     } catch (error) {
       console.error('Failed to delete event:', error);
-      alert('Eroare la ștergerea evenimentului');
+      notify.error('Eroare la ștergerea evenimentului');
     }
   };
 

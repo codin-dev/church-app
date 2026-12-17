@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useCallback, useEffect, useState } from 'react';
 import { RotateCcw, Save } from 'lucide-react';
 import ListPageHeader, { primaryButtonClass } from '@/components/ui/ListPageHeader';
@@ -92,8 +93,8 @@ export default function UpdateRequestModelsPage() {
   };
   const save = () => draft && run(
     () => updateRequestApi.saveTemplate(active, isEmail(active) ? draft : { body: draft.body }), 'Textul a fost salvat.');
-  const reset = () => {
-    if (confirm('Reveniți la textul inițial al aplicației pentru acest mesaj?')) {
+  const reset = async () => {
+    if (await confirmAction('Restabilește textul inițial', 'Revii la textul inițial al mesajului?', 'Restabilește', true)) {
       run(() => updateRequestApi.resetTemplate(active), 'S-a revenit la textul inițial.');
     }
   };

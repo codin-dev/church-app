@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import Link from 'next/link';
@@ -50,10 +51,10 @@ export default function WebAuthnSettingsPage() {
     try {
       const response = await api.put('/settings', formData);
       if (response.success) {
-        alert('Setările WebAuthn au fost salvate cu succes!');
+        notify.success('Setările WebAuthn au fost salvate cu succes!');
       }
     } catch (error) {
-      alert('Eroare la salvarea setărilor WebAuthn');
+      notify.error('Eroare la salvarea setărilor WebAuthn');
     } finally {
       setSaving(false);
     }

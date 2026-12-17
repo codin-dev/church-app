@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -61,10 +62,10 @@ export default function AISettingsPage() {
           setApiKeySaved(true);
           setFormData((prev) => ({ ...prev, ai_api_key: '' }));
         }
-        alert('Setările AI au fost salvate cu succes!');
+        notify.success('Setările AI au fost salvate cu succes!');
       }
     } catch (error) {
-      alert('Eroare la salvarea setărilor AI');
+      notify.error('Eroare la salvarea setărilor AI');
     } finally {
       setSaving(false);
     }

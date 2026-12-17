@@ -1,5 +1,7 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
+import { notify } from '@/components/feedback/feedback';
 import { ClipboardList, TriangleAlert } from 'lucide-react';
 
 export interface AccountCredentials {
@@ -13,21 +15,25 @@ interface AccountCredentialsModalProps {
   onClose: () => void;
 }
 
-function copyToClipboard(text: string, label: string) {
-  navigator.clipboard.writeText(text);
-  alert(`${label} copiat în clipboard!`);
+async function copyToClipboard(text: string, label: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    notify.success(`${label} copiat în clipboard!`);
+  } catch {
+    notify.error('Nu s-a putut copia. Selectează și copiază manual.');
+  }
 }
 
 /** Shows the e-mail and temporary password of an account just created for a member */
 export default function AccountCredentialsModal({ credentials, onClose }: AccountCredentialsModalProps) {
   return (
-    <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
+    <Dialog onDismiss={onClose}>
       <div className="bg-white rounded-lg max-w-md w-full">
         <div className="p-6">
           <div className="flex justify-between items-start mb-4">
-            <h2 className="text-xl font-bold text-green-900">✓ Cont Creat cu Succes!</h2>
+            <h2 className="text-xl font-bold text-green-900">Contul a fost creat</h2>
             <button
-              onClick={onClose}
+              data-dismiss aria-label="Închide"
               className="text-slate-400 hover:text-slate-600"
             >
               ✕
@@ -81,24 +87,24 @@ export default function AccountCredentialsModal({ credentials, onClose }: Accoun
             </div>
           )}
 
-          <div className="mt-6 flex gap-2">
+          <div data-actions className="mt-6 flex gap-2">
+            <button
+              data-dismiss
+              className="flex-1 bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"
+            >
+              Închide
+            </button>
             <button
               onClick={() => {
                 copyToClipboard(`Email: ${credentials.email}\nParolă: ${credentials.password}`, 'Credențiale');
               }}
               className="flex-1 bg-brand text-white px-4 py-2 rounded-xl hover:bg-brand-deep min-h-12"
             >
-              Copiază Ambele
-            </button>
-            <button
-              onClick={onClose}
-              className="flex-1 bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"
-            >
-              Închide
+              Copiază datele
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

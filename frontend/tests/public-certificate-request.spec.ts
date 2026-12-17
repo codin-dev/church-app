@@ -67,6 +67,7 @@ test('a parent can request a school certificate without creating an account', as
     childName: 'Maria Florescu',
   });
   await page.getByLabel('Numele școlii').fill('Școala Gimnazială nr. 5');
+  await page.getByText('Fată', { exact: true }).click();
   await page.getByLabel('Clasa copilului').fill('a V-a B');
   await page.getByRole('button', { name: 'Verifică cererea' }).click();
 
@@ -80,7 +81,7 @@ test('a parent can request a school certificate without creating an account', as
   expect(submittedRequest).toMatchObject({
     certificateType: 'sunday_school_initial',
     applicantName: 'Ana Florescu',
-    children: [{ childName: 'Maria Florescu', schoolName: 'Școala Gimnazială nr. 5', className: 'a V-a B' }],
+    children: [{ childName: 'Maria Florescu', childGender: 'F', schoolName: 'Școala Gimnazială nr. 5', className: 'a V-a B' }],
     privacyNoticeAccepted: true,
   });
   expect((submittedRequest!.children as Array<Record<string, unknown>>)[0]).not.toHaveProperty('grades');
@@ -127,6 +128,7 @@ test('the with-grades option lets the applicant add multiple dated grades', asyn
   await page.getByLabel('Numele părintelui sau tutorelui (opțional)').fill('Ana Florescu');
   await page.getByLabel('Numele copilului').fill('Maria Florescu');
   await page.getByLabel('Numele școlii').fill('Școala Gimnazială nr. 5');
+  await page.getByText('Fată', { exact: true }).click();
   await page.getByLabel('Clasa copilului').fill('a V-a B');
   await page.getByLabel('Data notei').fill('2026-09-15');
   await page.getByLabel('Nota', { exact: true }).fill('10');
@@ -143,7 +145,7 @@ test('the with-grades option lets the applicant add multiple dated grades', asyn
   expect(submittedRequest).toMatchObject({
     certificateType: 'sunday_school',
     children: [{
-      childName: 'Maria Florescu',
+      childName: 'Maria Florescu', childGender: 'F',
       grades: [
         { date: '2026-09-15', grade: '10' },
         { date: '2026-10-01', grade: 'FB' },
@@ -204,6 +206,9 @@ test('a parent asks for three children at once, with the family\'s children adde
   await page.getByRole('button', { name: '+ Adaugă încă un copil' }).click();
   await names.nth(2).fill('Ioana Florescu');
   await page.getByLabel('Numele școlii').nth(2).fill('Școala nr. 12');
+  await page.getByText('Fată', { exact: true }).nth(0).click();
+  await page.getByText('Băiat', { exact: true }).nth(1).click();
+  await page.getByText('Fată', { exact: true }).nth(2).click();
   await page.getByLabel('Clasa copilului').nth(2).fill('a II-a C');
 
   await page.getByRole('button', { name: 'Verifică cererea' }).click();
@@ -216,7 +221,7 @@ test('a parent asks for three children at once, with the family\'s children adde
   expect(submittedRequest).toMatchObject({
     applicantName: 'Ana Florescu',
     children: [
-      { childName: 'Maria Florescu', schoolName: 'Școala nr. 5', className: 'a V-a B' },
+      { childName: 'Maria Florescu', childGender: 'F', schoolName: 'Școala nr. 5', className: 'a V-a B' },
       { childName: 'Andrei Florescu', schoolName: 'Liceul Teoretic', className: 'a IX-a A' },
       { childName: 'Ioana Florescu', schoolName: 'Școala nr. 12', className: 'a II-a C' },
     ],
@@ -243,6 +248,7 @@ test('the same child twice is caught before the review step', async ({ page }) =
   for (const index of [0, 1]) {
     await page.getByLabel('Numele copilului').nth(index).fill(index ? 'maria florescu' : 'Maria Florescu');
     await page.getByLabel('Numele școlii').nth(index).fill('Școala nr. 5');
+    await page.getByText('Fată', { exact: true }).nth(index).click();
     await page.getByLabel('Clasa copilului').nth(index).fill('a V-a');
   }
   await page.getByRole('button', { name: 'Verifică cererea' }).click();

@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
@@ -42,7 +43,7 @@ export default function ChurchServantsPage() {
       }
     } catch (error) {
       console.error('Failed to load church servants:', error);
-      alert('Eroare la încărcarea slujitorilor');
+      notify.error('Eroare la încărcarea slujitorilor');
     } finally {
       setLoading(false);
     }
@@ -51,28 +52,28 @@ export default function ChurchServantsPage() {
   const savePosition = async (memberId: number, position: string, successMessage: string) => {
     try {
       const withheld = await churchServantsApi.updateMemberPosition(memberId, position);
-      alert(withheld ? `${successMessage}\n\n${withheld}` : successMessage);
+      notify.success(withheld ? `${successMessage}\n\n${withheld}` : successMessage);
       setAdding(false);
       setEditing(null);
       await loadData();
     } catch (error) {
       console.error('Failed to save position:', error);
-      alert(error instanceof Error ? error.message : 'Eroare la salvarea poziției');
+      notify.error(error instanceof Error ? error.message : 'Eroare la salvarea poziției');
     }
   };
 
   const handleRemoveServant = async (servant: ChurchServant) => {
-    if (!confirm(`Sigur doriți să eliminați pe ${servant.full_name} din lista de slujitori?`)) {
+    if (!await confirmAction('Scoți persoana din lista de slujitori?', `${servant.full_name} va rămâne în evidența bisericii.`, 'Scoate din listă', true)) {
       return;
     }
 
     try {
       await churchServantsApi.updateMemberPosition(servant.id, null);
-      alert('Membrul a fost eliminat din lista de slujitori');
+      notify.success('Membrul a fost eliminat din lista de slujitori');
       await loadData();
     } catch (error) {
       console.error('Failed to remove servant:', error);
-      alert(error instanceof Error ? error.message : 'Eroare la eliminarea slujitorului');
+      notify.error(error instanceof Error ? error.message : 'Eroare la eliminarea slujitorului');
     }
   };
 

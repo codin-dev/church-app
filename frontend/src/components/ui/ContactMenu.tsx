@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Check, Copy, Mail, MessageSquare, Phone } from 'lucide-react';
+import { notify } from '@/components/feedback/feedback';
+import { Copy, Mail, MessageSquare, Phone } from 'lucide-react';
 import ActionsMenu, { type ActionsMenuItem } from '@/components/ui/ActionsMenu';
 import { copyText } from '@/lib/clipboard';
 import { emailBreakParts, mailtoHref, smsHref, telHref } from '@/lib/contactLinks';
@@ -34,19 +34,12 @@ function BreakableEmail({ email }: { email: string }) {
  * and copy it. A short "Copiat" note confirms the copy. Taps never reach a clickable row behind it.
  */
 export default function ContactMenu({ kind, value, className = 'text-brand-ink', icon = false, truncate = false }: ContactMenuProps) {
-  const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(null), 2500);
-    return () => clearTimeout(timer);
-  }, [copied]);
 
   const text = value?.trim();
   if (!text) return null;
 
   const isEmail = kind === 'email';
-  const copy = async () => setCopied((await copyText(text)) ? 'ok' : 'failed');
+  const copy = async () => (await copyText(text)) ? notify.success('Copiat') : notify.error('Nu s-a putut copia');
   const items: ActionsMenuItem[] = isEmail
     ? [
         { label: 'Trimite email', icon: Mail, href: mailtoHref(text) },
@@ -75,12 +68,7 @@ export default function ContactMenu({ kind, value, className = 'text-brand-ink',
           </>
         }
       />
-      <span role="status" className="sr-only">{copied === 'ok' ? 'Copiat' : copied === 'failed' ? 'Nu s-a putut copia' : ''}</span>
-      {copied && (
-        <div aria-hidden="true" className="pointer-events-none fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-xs items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-base text-white shadow-navy sm:bottom-8">
-          {copied === 'ok' ? <><Check className="h-5 w-5" /> Copiat</> : 'Nu s-a putut copia'}
-        </div>
-      )}
+
     </>
   );
 }

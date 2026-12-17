@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { certificateApi } from '@/lib/certificateApi';
@@ -64,7 +65,7 @@ export default function CertificateRequestsPage() {
       await certificateApi.downloadCertificate(certificateId, filename);
     } catch (error: any) {
       console.error('Download failed:', error);
-      alert(error.message || 'Eroare la descărcarea adeverinței');
+      notify.error(error.message || 'Eroare la descărcarea adeverinței');
     }
   };
 
@@ -74,7 +75,7 @@ export default function CertificateRequestsPage() {
       await certificateApi.downloadRequest(requestId, filename);
     } catch (error: any) {
       console.error('Download failed:', error);
-      alert(error.message || 'Eroare la descărcarea cererii');
+      notify.error(error.message || 'Eroare la descărcarea cererii');
     }
   };
 

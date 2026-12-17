@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import ListPageHeader, { primaryButtonClass } from '@/components/ui/ListPageHeader';
@@ -52,7 +53,7 @@ export default function ServantTypesPage() {
   };
 
   const remove = async (type: ServantType) => {
-    if (!confirm(`Sigur doriți să ștergeți tipul «${type.name}»?`)) return;
+    if (!await confirmAction(`Ștergi tipul de slujire „${type.name}”?`, '', 'Șterge tipul', true)) return;
     setError(''); setErrorOn(null); setNotice('');
     try {
       const response = await servantTypesApi.remove(type.id);

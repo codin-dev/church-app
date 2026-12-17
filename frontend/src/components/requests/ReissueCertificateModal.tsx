@@ -16,7 +16,7 @@ interface ReissueCertificateModalProps {
 export default function ReissueCertificateModal({ request, error, loading, onCancel, onConfirm }: ReissueCertificateModalProps) {
   const oldNumber = request.certificate?.certificate_number;
   return (
-    <RequestDialog id="reissue-certificate" title="Emite din nou cu număr nou" size="md">
+    <RequestDialog onCancel={onCancel} busy={loading} id="reissue-certificate" title="Emite din nou cu număr nou" size="md">
       <p className="mb-2 text-base text-slate-800">
         Adeverința va primi un număr nou. Numărul vechi rămâne anulat în registru.
       </p>
@@ -28,8 +28,8 @@ export default function ReissueCertificateModal({ request, error, loading, onCan
           {error}
         </p>
       )}
-      <div className="flex flex-col-reverse gap-3 sm:flex-row">
-        <button type="button" onClick={onCancel} disabled={loading} className={dialogSecondaryButtonClass}>
+      <div data-actions className="flex flex-col-reverse gap-3 sm:flex-row">
+        <button type="button" data-dismiss disabled={loading} className={dialogSecondaryButtonClass}>
           Renunță
         </button>
         <button type="button" onClick={onConfirm} disabled={loading} className={dialogPrimaryButtonClass}>

@@ -1,0 +1,94 @@
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#fff, #1e293b);
+  --ink: light-dark(#0f172a, #f8fafc);
+  --soft: light-dark(#475569, #cbd5e1);
+  --muted-ink: light-dark(#64748b, #adbcd1);
+  --brand-ink: light-dark(color-mix(in oklab, var(--church-primary) 88%, black),
+    color-mix(in oklab, var(--church-primary) 26%, white));
+  --color-slate-50: light-dark(#f8fafc, #0f172a);
+  --color-slate-100: light-dark(#f1f5f9, #27364c);
+  --color-slate-200: light-dark(#e2e8f0, #384960);
+  --color-slate-300: light-dark(#cbd5e1, #526581);
+}
+:root[data-appearance="dark"] { color-scheme: dark; }
+:root[data-appearance="light"] { color-scheme: light; }
+@media print {
+  :root[data-appearance], :root { color-scheme: light; }
+}
+
+/* Keep high-intensity fills and white lettering on primary actions independent of surface colors. */
+@layer utilities {
+  .bg-white { background-color: var(--surface); }
+  .text-slate-950, .text-slate-900, .text-slate-800 { color: var(--ink); }
+  .text-slate-700, .text-slate-600 { color: var(--soft); }
+  .text-slate-500 { color: var(--muted-ink); }
+  .text-brand-deep { color: light-dark(color-mix(in oklab, var(--church-primary) 80%, black), var(--brand-ink)); }
+  .text-brand { color: light-dark(var(--church-primary), var(--brand-ink)); }
+}
+
+/* Quiet status backgrounds must stay distinct from solid buttons, charts and badges. */
+:root {
+  --color-stone-50: light-dark(#fafaf9, #121a27);
+  --color-stone-100: light-dark(#f5f5f4, #27364c);
+  --color-stone-200: light-dark(#e7e5e4, #384960);
+  --color-red-50: light-dark(#fef2f2, #40242e);
+  --color-red-100: light-dark(#fee2e2, #522933);
+  --color-red-200: light-dark(#fecaca, #813d47);
+  --color-green-50: light-dark(#f0fdf4, #14332d);
+  --color-green-100: light-dark(#dcfce7, #184335);
+  --color-green-200: light-dark(#bbf7d0, #286646);
+  --color-emerald-50: light-dark(#ecfdf5, #133330);
+  --color-emerald-100: light-dark(#d1fae5, #14453d);
+  --color-emerald-200: light-dark(#a7f3d0, #256055);
+  --color-amber-50: light-dark(#fffbeb, #392d1e);
+  --color-amber-100: light-dark(#fef3c7, #49361b);
+  --color-amber-200: light-dark(#fde68a, #73512a);
+  --color-yellow-50: light-dark(#fefce8, #38311d);
+  --color-yellow-100: light-dark(#fef9c3, #494020);
+  --color-yellow-200: light-dark(#fef08a, #64562d);
+  --color-blue-50: light-dark(#eff6ff, #192e4a);
+  --color-blue-100: light-dark(#dbeafe, #1d395a);
+  --color-violet-50: light-dark(#f5f3ff, #30294b);
+  --color-indigo-50: light-dark(#eef2ff, #282945);
+  --color-orange-50: light-dark(#fff7ed, #402a21);
+}
+
+@layer utilities {
+  .text-brand-100, .text-brand-200, .text-brand-300 { color: color-mix(in oklab, var(--church-primary) 16%, white); }
+  .text-stone-900, .text-stone-800 { color: var(--ink); }
+  .text-stone-700, .text-stone-600, .text-stone-500 { color: var(--soft); }
+  .text-slate-300 { color: light-dark(#cbd5e1, #94a3b8); }
+  .text-red-500, .text-red-600, .text-red-700, .text-red-800, .text-red-900, .text-red-950 {
+    color: light-dark(#b91c1c, #fca5a5);
+  }
+  .text-green-600, .text-green-700, .text-green-800, .text-green-900,
+  .text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-emerald-950 {
+    color: light-dark(#166534, #86efac);
+  }
+  .text-yellow-600, .text-yellow-700, .text-yellow-800, .text-yellow-900, .text-yellow-950,
+  .text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950,
+  .text-orange-700, .text-orange-800, .text-orange-900 {
+    color: light-dark(#92400e, #fcd98a);
+  }
+  .text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900, .text-indigo-600, .text-indigo-700,
+  .text-indigo-800, .text-indigo-900, .text-violet-700, .text-violet-800, .text-violet-900 {
+    color: light-dark(#3730a3, #c4caff);
+  }
+}
+.hover\:text-slate-900:hover, .hover\:text-slate-800:hover, .hover\:text-slate-700:hover { color: var(--ink); }
+.hover\:bg-white:hover { background-color: var(--surface); }
+.hover\:text-brand-deep:hover { color: light-dark(var(--church-primary), var(--ink)); }
+@layer utilities {
+  .bg-pink-50, .bg-pink-100, .bg-rose-50 { background-color: light-dark(#fdf2f8, #3e2535); }
+  .text-pink-700, .text-pink-800, .text-pink-900, .text-rose-700, .text-rose-800 { color: light-dark(#9d174d, #f9a8d4); }
+  .bg-purple-50, .bg-purple-100, .bg-violet-100 { background-color: light-dark(#f3e8ff, #36284a); }
+  .text-purple-600, .text-purple-700, .text-purple-800, .text-purple-900 { color: light-dark(#6b21a8, #d8b4fe); }
+  .bg-sky-50, .bg-sky-100, .bg-cyan-50, .bg-cyan-100, .bg-teal-50 { background-color: light-dark(#ecfeff, #163846); }
+  .text-cyan-700, .text-cyan-800, .text-cyan-900, .text-teal-700, .text-teal-800, .text-sky-700, .text-sky-800 {
+    color: light-dark(#155e75, #67e8f9);
+  }
+  .bg-orange-100 { background-color: light-dark(#ffedd5, #402a21); }
+  .bg-lime-100 { background-color: light-dark(#ecfccb, #2e401c); }
+  .text-lime-800 { color: light-dark(#3f6212, #bef264); }
+}

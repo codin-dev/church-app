@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Eye, FileSignature, FileText, PencilLine, RotateCcw, Save } from 'lucide-react';
 import ListPageHeader, { primaryButtonClass } from '@/components/ui/ListPageHeader';
@@ -157,10 +158,10 @@ export default function CertificateTemplatesPage() {
   const bodyKey = variant === 'M' ? 'bodyMale' : 'bodyFemale';
   const otherBodyKey = variant === 'M' ? 'bodyFemale' : 'bodyMale';
 
-  const copyFromOther = () => {
+  const copyFromOther = async () => {
     if (!draft) return;
     const other = labels[variant === 'M' ? 'F' : 'M'].toLowerCase();
-    if (!confirm(`Înlocuiești textul pentru ${labels[variant].toLowerCase()} cu cel pentru ${other}? Apoi adaptează formele (ex. membru/membră).`)) return;
+    if (!await confirmAction('Înlocuirea textului', `Înlocuiești textul pentru ${labels[variant].toLowerCase()} cu cel pentru ${other}? Apoi adaptează formele (ex. membru/membră).`, 'Înlocuiește', true)) return;
     update({ [bodyKey]: draft[otherBodyKey] });
   };
 
@@ -199,17 +200,17 @@ export default function CertificateTemplatesPage() {
     if (!draft.signPastor && !draft.signSecretary) return setError('Alege cel puțin o semnătură.');
     run(() => certificateApi.saveTemplate(activeType, draft), 'Modelul a fost salvat. Adeverințele emise de acum îl vor folosi.');
   };
-  const reset = () => {
+  const reset = async () => {
     if (isRequest) {
-      if (!confirm('Revii la textul inițial al aplicației pentru această cerere (ambele variante)?')) return;
+      if (!await confirmAction('Revii la modelul inițial al cererii?', 'Se înlocuiesc ambele variante ale textului.', 'Restabilește', true)) return;
       run(() => asTemplates(certificateApi.resetRequestTemplate(activeType)), 'Cererea a revenit la textul inițial.');
       return;
     }
-    if (!confirm('Revii la textul inițial al aplicației pentru această adeverință (titlu, ambele variante și semnături)?')) return;
+    if (!await confirmAction('Revii la modelul inițial al adeverinței?', 'Se înlocuiesc titlul, ambele variante ale textului și semnăturile.', 'Restabilește', true)) return;
     run(() => certificateApi.resetTemplate(activeType), 'Modelul a revenit la textul inițial.');
   };
-  const discard = () => {
-    if (saved && confirm('Renunți la modificările nesalvate pentru acest document?')) {
+  const discard = async () => {
+    if (saved && await confirmAction('Renunți la modificări?', 'Documentul va reveni la ultima versiune salvată.', 'Renunță la modificări', true)) {
       setDrafts(previous => ({ ...previous, [draftKey(doc, activeType)]: inputOf(saved) }));
     }
   };

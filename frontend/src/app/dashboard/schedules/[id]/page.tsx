@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { schedulesApi, Schedule, ScheduleRoleType } from '@/lib/api/schedules';
@@ -24,7 +25,6 @@ export default function ScheduleDetailPage() {
   const [exportingImage, setExportingImage] = useState(false);
   const [activeTab, setActiveTab] = useState<'schedule' | 'stats'>('schedule');
   const [unavailableKeys, setUnavailableKeys] = useState<Set<string>>(new Set());
-  const [confirmDialog, setConfirmDialog] = useState<{ isOpen: boolean, message: string, title: string, onConfirm: () => void }>({ isOpen: false, message: '', title: '', onConfirm: () => { } });
 
   useEffect(() => {
     loadData();
@@ -151,76 +151,55 @@ export default function ScheduleDetailPage() {
         }
       } catch (err) {
         console.error('Failed to update slot:', err);
-        alert('Eroare la salvarea modificării.');
+        notify.error('Eroare la salvarea modificării.');
       }
     },
     [scheduleId, poolMembers]
   );
 
   const handleReshuffle = async () => {
-    setConfirmDialog({
-      isOpen: true,
-      title: 'Atenție',
-      message: 'Regenerezi programarea? Toate modificările manuale vor fi pierdute.',
-      onConfirm: async () => {
-        setConfirmDialog({ ...confirmDialog, isOpen: false });
-        setActionLoading(true);
-        try {
-          const res = await schedulesApi.generate(scheduleId);
-          if (res.success) {
-            await loadData(false);
-          } else {
-            alert('Eroare la regenerarea programării.');
-          }
-        } catch {
-          alert('Eroare la regenerarea programării.');
-        } finally {
-          setActionLoading(false);
-        }
+    if (!await confirmAction('Regenerezi programarea?', 'Toate modificările manuale se vor pierde.', 'Regenerează', true)) return;
+    setActionLoading(true);
+    try {
+      const res = await schedulesApi.generate(scheduleId);
+      if (res.success) {
+        await loadData(false);
+      } else {
+        notify.error('Eroare la regenerarea programării.');
       }
-    });
+    } catch {
+      notify.error('Eroare la regenerarea programării.');
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const handleApprove = async () => {
-    setConfirmDialog({
-      isOpen: true,
-      title: 'Aprobă Programarea',
-      message: 'Sigur doriți să aprobați această programare?',
-      onConfirm: async () => {
-        setConfirmDialog({ ...confirmDialog, isOpen: false });
-        setActionLoading(true);
-        try {
-          const res = await schedulesApi.updateStatus(scheduleId, 'published');
-          if (res.success) {
-            setSchedule((prev) => (prev ? { ...prev, status: 'published' } : prev));
-          }
-        } catch {
-          alert('Eroare la aprobarea programării.');
-        } finally {
-          setActionLoading(false);
-        }
+    if (!await confirmAction('Aprobi programarea?', 'Programarea va fi publicată.', 'Aprobă')) return;
+    setActionLoading(true);
+    try {
+      const res = await schedulesApi.updateStatus(scheduleId, 'published');
+      if (res.success) {
+        setSchedule((prev) => (prev ? { ...prev, status: 'published' } : prev));
       }
-    });
+    } catch {
+      notify.error('Eroare la aprobarea programării.');
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const handleDelete = async () => {
-    setConfirmDialog({
-      isOpen: true,
-      title: 'Șterge Programarea',
-      message: 'Sigur doriți să ștergeți această programare?',
-      onConfirm: async () => {
-        setConfirmDialog({ ...confirmDialog, isOpen: false });
-        setActionLoading(true);
-        try {
-          const res = await schedulesApi.delete(scheduleId);
-          if (res.success) router.push('/dashboard/schedules');
-        } catch {
-          alert('Eroare la ștergerea programării.');
-        } finally {
-          setActionLoading(false);
-        }
-      }
-    });
+    if (!await confirmAction('Ștergi programarea?', 'După ștergere, nu o mai poți recupera.', 'Șterge programarea', true)) return;
+    setActionLoading(true);
+    try {
+      const res = await schedulesApi.delete(scheduleId);
+      if (res.success) router.push('/dashboard/schedules');
+    } catch {
+      notify.error('Eroare la ștergerea programării.');
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const handleExportPdf = async () => {
@@ -239,7 +218,7 @@ export default function ScheduleDetailPage() {
       a.click();
       window.URL.revokeObjectURL(url);
     } catch {
-      alert('Eroare la exportul programării.');
+      notify.error('Eroare la exportul programării.');
     } finally {
       setExportingPdf(false);
     }
@@ -261,7 +240,7 @@ export default function ScheduleDetailPage() {
       a.click();
       window.URL.revokeObjectURL(url);
     } catch {
-      alert('Eroare la exportul imaginii.');
+      notify.error('Eroare la exportul imaginii.');
     } finally {
       setExportingImage(false);
     }
@@ -405,29 +384,6 @@ export default function ScheduleDetailPage() {
       {/* AI Chat FAB */}
       <AIChatFAB module="schedules" contextId={String(scheduleId)} onDataUpdate={() => loadData(false)} />
 
-      {/* Confirmation Modal */}
-      {confirmDialog.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full mx-4">
-            <h3 className="text-lg font-bold text-slate-900 mb-2">{confirmDialog.title}</h3>
-            <p className="text-slate-600 mb-6">{confirmDialog.message}</p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setConfirmDialog({ ...confirmDialog, isOpen: false })}
-                className="px-4 py-2 text-slate-800 bg-surface border border-line-strong rounded-xl hover:bg-slate-50 min-h-12"
-              >
-                Anulează
-              </button>
-              <button
-                onClick={confirmDialog.onConfirm}
-                className="px-4 py-2 text-white bg-brand rounded-xl hover:bg-brand-deep min-h-12"
-              >
-                Confirmă
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

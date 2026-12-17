@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { MemberTag, TagRef } from '@/types';
@@ -70,8 +71,9 @@ export default function TagPicker({ memberId, memberName, initial, onSaved, onCl
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="tag-picker-title" className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col">
+    <Dialog onDismiss={onClose}
+      modified={selected.size !== initial.length || initial.some(tag => !selected.has(tag.id))} labelledBy="tag-picker-title" busy={busy}>
+      <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col">
         <div className="p-6 pb-3">
           <h2 id="tag-picker-title" className="text-xl font-semibold text-slate-900">Etichete</h2>
           <p className="text-sm text-slate-600 mt-1">{memberName}</p>
@@ -113,8 +115,8 @@ export default function TagPicker({ memberId, memberName, initial, onSaved, onCl
 
         {error && <p role="alert" className="mx-6 mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-        <div className="flex justify-end gap-3 p-6 pt-4">
-          <button type="button" onClick={onClose} className="min-h-12 rounded-xl px-4 py-2 font-medium text-slate-700 hover:bg-slate-100">
+        <div data-actions className="flex justify-end gap-3 p-6 pt-4">
+          <button type="button" data-dismiss className="min-h-12 rounded-xl px-4 py-2 font-medium text-slate-700 hover:bg-slate-100">
             Renunță
           </button>
           <button type="button" onClick={save} disabled={busy} className="min-h-12 rounded-xl bg-brand px-6 py-2 font-semibold text-white hover:bg-brand-deep disabled:opacity-50">
@@ -122,6 +124,6 @@ export default function TagPicker({ memberId, memberName, initial, onSaved, onCl
           </button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

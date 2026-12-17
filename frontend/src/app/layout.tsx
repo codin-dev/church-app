@@ -12,6 +12,7 @@ import "./fonts.css";
 import { getChurchIdentity, churchIconSrc, FALLBACK_CHURCH_SHORT_NAME, FALLBACK_CHURCH_TITLE } from "@/lib/churchIdentity";
 import { themeCss } from "@/lib/theme";
 import "./globals.css";
+import { FeedbackHost } from "@/components/feedback/FeedbackHost";
 
 // The church colors come from the API at request time, so no page may be baked at build time.
 export const dynamic = "force-dynamic";
@@ -46,8 +47,12 @@ export default async function RootLayout({
 }>) {
   const church = await getChurchIdentity();
   return (
-    <html lang="ro">
+    <html lang="ro" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: `try {
+          const mode = localStorage.getItem('appearance');
+          if (mode === 'light' || mode === 'dark') document.documentElement.dataset.appearance = mode;
+        } catch {}` }} />
         {/* themeCss only ever returns validated #rrggbb values */}
         <style dangerouslySetInnerHTML={{ __html: themeCss(church) }} />
       </head>
@@ -55,6 +60,7 @@ export default async function RootLayout({
         <ServiceWorkerRegistrar />
         <LoadingProvider>
           <GlobalLoadingBar />
+          <FeedbackHost />
           <AuthProvider>{children}</AuthProvider>
         </LoadingProvider>
       </body>

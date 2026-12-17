@@ -1,9 +1,9 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useEffect, useRef, useState } from 'react';
 import { LifeBuoy } from 'lucide-react';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/ListPageHeader';
-import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { downloadRecoveryKit, RECOVERY_KIT_ANCHOR } from '@/lib/api/recoveryKit';
 
 /** Full width and allowed to wrap: the card sits in a narrow column */
@@ -20,7 +20,6 @@ export function RecoveryKitPasswordDialog({ onDownloaded, onClose }: RecoveryKit
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  useEscapeKey(onClose, !busy);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,12 +39,9 @@ export function RecoveryKitPasswordDialog({ onDownloaded, onClose }: RecoveryKit
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 sm:items-center sm:p-4">
+    <Dialog onDismiss={onClose} labelledBy="recovery-kit-title" busy={busy}>
       <form
         onSubmit={submit}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="recovery-kit-title"
         className="w-full max-w-lg rounded-t-2xl bg-white p-6 sm:rounded-2xl"
       >
         <h2 id="recovery-kit-title" className="mb-2 font-display text-2xl font-semibold text-ink">Confirmați cu parola</h2>
@@ -62,14 +58,14 @@ export function RecoveryKitPasswordDialog({ onDownloaded, onClose }: RecoveryKit
           className="w-full min-h-12 rounded-xl border border-slate-300 px-4 py-3 text-lg focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20"
         />
         {error && <p role="alert" className="mt-2 text-base text-red-700">{error}</p>}
-        <div className="mt-5 flex flex-wrap gap-3">
+        <div data-actions className="mt-5 flex flex-wrap gap-3">
+          <button type="button" data-dismiss disabled={busy} className={secondaryButtonClass}>Renunță</button>
           <button type="submit" disabled={busy} className={primaryButtonClass}>
             {busy ? 'Se descarcă...' : 'Descarcă'}
           </button>
-          <button type="button" onClick={onClose} disabled={busy} className={secondaryButtonClass}>Renunță</button>
         </div>
       </form>
-    </div>
+    </Dialog>
   );
 }
 

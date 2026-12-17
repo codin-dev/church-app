@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldError } from '@/components/feedback/FieldError';
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import ContactMenu from '@/components/ui/ContactMenu';
 import { useState, useEffect } from 'react';
 import { formatRegistryNumber } from '@/lib/registryNumber';
@@ -12,6 +14,7 @@ import YearPicker from '@/components/ui/YearPicker';
 const submittedAt = (registration: RegistrationRequest) => registration.submitted_at;
 
 export default function RegistrationsPage() {
+  const [validation, setValidation] = useState('');
   const [registrations, setRegistrations] = useState<RegistrationRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('pending');
@@ -41,31 +44,31 @@ export default function RegistrationsPage() {
   };
 
   const handleApprove = async (id: number) => {
-    if (!confirm('Sigur doriți să aprobați această înregistrare?')) return;
+    if (!await confirmAction('Aprobi înregistrarea?', '', 'Aprobă înregistrarea')) return;
 
     try {
       await registrationApi.approve(id);
       loadRegistrations();
-      alert('Înregistrare aprobată cu succes!');
+      notify.success('Înregistrare aprobată cu succes!');
     } catch (error) {
-      alert('Eroare la aprobare');
+      notify.error('Eroare la aprobare');
     }
   };
 
   const handleReject = async (id: number) => {
     if (!rejectReason.trim()) {
-      alert('Introduceți un motiv pentru respingere');
+      setValidation('Introduceți un motiv pentru respingere');
       return;
     }
 
     try {
       await registrationApi.reject(id, rejectReason);
       setSelectedId(null);
-      setRejectReason('');
+      setValidation(''); setRejectReason('');
       loadRegistrations();
-      alert('Înregistrare respinsă');
+      notify.success('Înregistrare respinsă');
     } catch (error) {
-      alert('Eroare la respingere');
+      notify.error('Eroare la respingere');
     }
   };
 
@@ -74,7 +77,7 @@ export default function RegistrationsPage() {
     try {
       await registrationApi.downloadPdf(id);
     } catch (error) {
-      alert('Nu am putut descărca cererea. Încercați din nou.');
+      notify.error('Nu am putut descărca cererea. Încercați din nou.');
     } finally {
       setDownloadingId(null);
     }
@@ -240,12 +243,13 @@ export default function RegistrationsPage() {
                       Motiv respingere
                     </label>
                     <textarea id="registrations-rejectReason"
-                      value={rejectReason}
-                      onChange={(e) => setRejectReason(e.target.value)}
+                      value={rejectReason} aria-invalid={!!validation} aria-describedby="reason-error"
+                      onChange={(e) => { setValidation(''); setRejectReason(e.target.value); }}
                       className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:border-focus focus:ring-focus/20 focus:outline-none"
                       rows={3}
                       placeholder="Introduceți motivul respingerii..."
                     />
+                    <FieldError id="reason-error" message={validation} />
                     <div className="mt-2 flex gap-2">
                       <button
                         onClick={() => handleReject(registration.id)}
@@ -256,7 +260,7 @@ export default function RegistrationsPage() {
                       <button
                         onClick={() => {
                           setSelectedId(null);
-                          setRejectReason('');
+                          setValidation(''); setRejectReason('');
                         }}
                         className="bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"
                       >

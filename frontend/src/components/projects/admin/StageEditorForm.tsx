@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import type { StageInput, StageStatus } from '@/lib/api/projects';
 import { todayInBucharest } from '@/lib/projectFormat';
@@ -76,7 +77,7 @@ export default function StageEditorForm({ initial, existing, onSave, onCancel, o
   };
 
   const remove = async () => {
-    if (!onDelete || !window.confirm('Ștergi etapa? Acest lucru nu poate fi anulat.')) return;
+    if (!onDelete || !await confirmAction(`Ștergi etapa „${initial.title}”?`, 'După ștergere, nu o mai poți recupera.', 'Șterge etapa', true)) return;
     setBusy(true);
     setError('');
     try {

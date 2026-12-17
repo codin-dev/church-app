@@ -126,10 +126,10 @@ test('zidul de cărămizi are implicit 1.000 lei pe cărămidă, iar suma accept
 
 test('ștergerea unei etape cu contribuții arată mesajul 409 al serverului', async ({ page }) => {
   await setup(page, MANAGE);
-  page.on('dialog', d => d.accept());
   await page.goto('/dashboard/projects/1/etape/4');
   await expect(page.getByLabel('Numele etapei')).toHaveValue('Grupurile sanitare');
   await page.getByRole('button', { name: 'Șterge etapa' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Șterge etapa' }).click();
   await expect(page.getByText('Etapa are contribuții. Mută-le sau arhivează proiectul.')).toBeVisible();
 });
 
@@ -215,7 +215,6 @@ test('etapă finalizată: apare avertismentul; fără metodă și sumă nu se tr
 
 test('lista: filtrul „Colectă” trimite kind=aggregate; ștergerea din editare trimite DELETE', async ({ page }) => {
   const calls = await setup(page, MANAGE);
-  page.on('dialog', d => d.accept());
   await page.goto('/dashboard/projects/1/contributii');
   await expect(page.getByText('Colecta de duminică').first()).toBeVisible();
   await page.getByLabel('Tipul').selectOption('aggregate');
@@ -225,6 +224,7 @@ test('lista: filtrul „Colectă” trimite kind=aggregate; ștergerea din edita
   const order = await page.locator('form button').evaluateAll(els => els.map(e => e.textContent?.trim()).filter(t => ['Șterge contribuția', 'Anulează', 'Salvează'].includes(t ?? '')));
   expect(order).toEqual(['Șterge contribuția', 'Anulează', 'Salvează']);
   await page.getByRole('button', { name: 'Șterge contribuția' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Șterge contribuția' }).click();
   await expect.poll(() => calls.find(c => c.method === 'DELETE' && c.path === '/projects/1/contributions/7')).toBeTruthy();
   await expect(page).toHaveURL(/contributii$/);
 });

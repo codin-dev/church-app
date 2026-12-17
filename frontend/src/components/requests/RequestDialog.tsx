@@ -1,25 +1,22 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { X } from 'lucide-react';
 
-interface RequestDialogProps {
+type RequestDialogProps = {
   id: string;
   title: React.ReactNode;
   size?: 'md' | 'lg' | 'xl';
-  /** Shows a close (✕) button in the header when set */
-  onClose?: () => void;
+  busy?: boolean;
   children: React.ReactNode;
-}
+} & ({ onClose: () => void; onCancel?: never } | { onClose?: never; onCancel: () => void });
 
 /** Overlay + rounded card shared by the certificate request dialogs. */
-export default function RequestDialog({ id, title, size = 'lg', onClose, children }: RequestDialogProps) {
+export default function RequestDialog({ id, title, size = 'lg', onClose, onCancel, busy, children }: RequestDialogProps) {
   const width = size === 'md' ? 'max-w-md' : size === 'xl' ? 'max-w-4xl' : 'max-w-2xl';
   return (
-    <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
+    <Dialog onDismiss={onClose ?? onCancel} labelledBy={`${id}-title`} expanded={size !== 'md'} protectChanges={!!onCancel} busy={busy}>
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${id}-title`}
         className={`bg-white rounded-2xl ${width} w-full max-h-[90vh] overflow-y-auto`}
       >
         <div className="p-6">
@@ -28,7 +25,7 @@ export default function RequestDialog({ id, title, size = 'lg', onClose, childre
             {onClose && (
               <button
                 type="button"
-                onClick={onClose}
+                data-dismiss
                 aria-label="Închide"
                 className="-m-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700"
               >
@@ -39,6 +36,6 @@ export default function RequestDialog({ id, title, size = 'lg', onClose, childre
           {children}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

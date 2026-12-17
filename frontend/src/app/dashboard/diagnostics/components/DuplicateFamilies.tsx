@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import Link from 'next/link';
 import { diagnosticsApi, DuplicateFamilyGroup } from '@/lib/api/diagnostics';
@@ -20,7 +21,7 @@ export default function DuplicateFamilies() {
       setHasRun(true);
     } catch (error) {
       console.error('Failed to load duplicate families:', error);
-      alert('Eroare la încărcarea familiilor duplicate');
+      notify.error('Eroare la încărcarea familiilor duplicate');
     } finally {
       setLoading(false);
     }
@@ -34,11 +35,9 @@ export default function DuplicateFamilies() {
   ) => {
     const changeHead = changeHeadOptions[`${groupId}-${keepFamilyId}`] || false;
 
-    if (!confirm(
-      `Sigur doriți să uniți aceste familii?\n\n` +
-      `Familia ID ${removeFamilyId} va fi ștearsă și toți membrii vor fi transferați în familia ID ${keepFamilyId}.\n` +
-      (changeHead && spouseId ? `\nCapul familiei va fi schimbat la soț/soție (ID ${spouseId}).` : '')
-    )) {
+    if (!await confirmAction('Unești cele două familii?',
+      `Membrii familiei cu ID-ul ${removeFamilyId} vor trece în familia cu ID-ul ${keepFamilyId}. Prima familie va fi ștearsă.\n` +
+      (changeHead && spouseId ? `\nNoul cap de familie va fi soțul sau soția (ID ${spouseId}).` : ''), 'Unește', true)) {
       return;
     }
 
@@ -49,7 +48,7 @@ export default function DuplicateFamilies() {
         removeFamilyId,
         changeHead && spouseId ? spouseId : undefined
       );
-      alert('Familiile au fost unite cu succes!');
+      notify.success('Familiile au fost unite cu succes!');
 
       // Remove the merged group from the list
       setDuplicates(prev => prev.filter(g => g.duplicateId !== groupId));
@@ -58,7 +57,7 @@ export default function DuplicateFamilies() {
       delete changeHeadOptions[`${groupId}-${keepFamilyId}`];
     } catch (error) {
       console.error('Failed to merge families:', error);
-      alert('Eroare la unirea familiilor');
+      notify.error('Eroare la unirea familiilor');
     } finally {
       setMergingGroupId(null);
     }

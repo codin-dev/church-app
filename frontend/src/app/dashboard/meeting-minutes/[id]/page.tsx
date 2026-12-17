@@ -1,5 +1,8 @@
 'use client';
 
+import { FieldError } from '@/components/feedback/FieldError';
+import { Dialog } from '@/components/feedback/Dialog';
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import {
@@ -21,6 +24,7 @@ export default function MeetingMinuteDetailPage() {
   const params = useParams();
   const id = parseInt(params.id as string);
 
+  const [validation, setValidation] = useState('');
   const [loading, setLoading] = useState(true);
   const [downloadingPDF, setDownloadingPDF] = useState(false);
   const [meetingMinute, setMeetingMinute] = useState<MeetingMinute | null>(null);
@@ -111,7 +115,7 @@ export default function MeetingMinuteDetailPage() {
 
   const handleSaveMeetingNumber = async () => {
     if (!editedNumber.trim()) {
-      alert('Numărul procesului verbal nu poate fi gol');
+      setValidation('Numărul procesului verbal nu poate fi gol');
       return;
     }
 
@@ -119,10 +123,10 @@ export default function MeetingMinuteDetailPage() {
       await meetingMinutesApi.update(id, { meeting_number: editedNumber });
       setMeetingMinute(prev => prev ? { ...prev, meeting_number: editedNumber } : null);
       setIsEditingNumber(false);
-      alert('Numărul procesului verbal a fost actualizat');
+      notify.success('Numărul procesului verbal a fost actualizat');
     } catch (err: any) {
       console.error('Error updating meeting number:', err);
-      alert(err.response?.data?.error || 'Eroare la actualizarea numărului');
+      notify.error(err.response?.data?.error || 'Eroare la actualizarea numărului');
     }
   };
 
@@ -143,12 +147,12 @@ export default function MeetingMinuteDetailPage() {
       const participantsResult = await meetingMinutesApi.getParticipants(id);
       setParticipants(participantsResult);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la adăugarea participantului');
+      notify.error(err.response?.data?.error || 'Eroare la adăugarea participantului');
     }
   };
 
   const handleRemoveParticipant = async (memberId: number) => {
-    if (!confirm('Sigur doriți să ștergeți acest participant?')) return;
+    if (!await confirmAction('Scoți participantul din listă?', 'Numele lui nu va mai apărea pe lista de prezență.', 'Scoate din listă', true)) return;
 
     try {
       await meetingMinutesApi.removeParticipant(id, memberId);
@@ -157,7 +161,7 @@ export default function MeetingMinuteDetailPage() {
       const participantsResult = await meetingMinutesApi.getParticipants(id);
       setParticipants(participantsResult);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la ștergerea participantului');
+      notify.error(err.response?.data?.error || 'Eroare la ștergerea participantului');
     }
   };
 
@@ -179,7 +183,7 @@ export default function MeetingMinuteDetailPage() {
       const topicsResult = await meetingMinutesApi.getTopics(id);
       setTopics(topicsResult);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la adăugarea subiectului');
+      notify.error(err.response?.data?.error || 'Eroare la adăugarea subiectului');
     }
   };
 
@@ -201,7 +205,7 @@ export default function MeetingMinuteDetailPage() {
       setTopics(topicsResult);
       setEditingTopicId(null);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la actualizarea subiectului');
+      notify.error(err.response?.data?.error || 'Eroare la actualizarea subiectului');
     }
   };
 
@@ -211,7 +215,7 @@ export default function MeetingMinuteDetailPage() {
   };
 
   const handleDeleteTopic = async (topicId: number) => {
-    if (!confirm('Sigur doriți să ștergeți acest subiect?')) return;
+    if (!await confirmAction('Ștergi subiectul din procesul-verbal?', 'Se șterg și detaliile acestui subiect.', 'Șterge subiectul', true)) return;
 
     try {
       await meetingMinutesApi.deleteTopic(id, topicId);
@@ -220,33 +224,33 @@ export default function MeetingMinuteDetailPage() {
       const topicsResult = await meetingMinutesApi.getTopics(id);
       setTopics(topicsResult);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la ștergerea subiectului');
+      notify.error(err.response?.data?.error || 'Eroare la ștergerea subiectului');
     }
   };
 
   const handleApprove = async () => {
-    if (!confirm('Sigur doriți să aprobați acest proces verbal? După aprobare, nu va mai putea fi modificat.')) {
+    if (!await confirmAction('Aprobi procesul-verbal?', 'După aprobare, nu îl mai poți modifica.', 'Aprobă')) {
       return;
     }
 
     try {
       const result = await meetingMinutesApi.approve(id);
       setMeetingMinute(result);
-      alert('Procesul verbal a fost aprobat cu succes');
+      notify.success('Procesul verbal a fost aprobat cu succes');
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la aprobarea procesului verbal');
+      notify.error(err.response?.data?.error || 'Eroare la aprobarea procesului verbal');
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm('Sigur doriți să ștergeți acest proces verbal?')) return;
+    if (!await confirmAction('Ștergi procesul-verbal?', 'Se șterg și lista participanților și subiectele discutate.', 'Șterge procesul-verbal', true)) return;
 
     try {
       await meetingMinutesApi.delete(id);
-      alert('Procesul verbal a fost șters cu succes');
+      notify.success('Procesul verbal a fost șters cu succes');
       router.push('/dashboard/meeting-minutes');
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la ștergerea procesului verbal');
+      notify.error(err.response?.data?.error || 'Eroare la ștergerea procesului verbal');
     }
   };
 
@@ -328,11 +332,12 @@ export default function MeetingMinuteDetailPage() {
               <div className={styles.titleGroup}>
                 <input
                   type="text"
-                  value={editedNumber}
-                  onChange={(e) => setEditedNumber(e.target.value)}
+                  value={editedNumber} aria-invalid={!!validation} aria-describedby="number-error"
+                  onChange={(e) => { setValidation(''); setEditedNumber(e.target.value); }}
                   className={`${styles.input} ${styles.titleEditInput}`}
                   autoFocus
                 />
+                <FieldError id="number-error" message={validation} />
                 <button onClick={handleSaveMeetingNumber} className={styles.saveButton}>
                   Salvează
                 </button>
@@ -345,7 +350,7 @@ export default function MeetingMinuteDetailPage() {
                 <h1 className={styles.title}>{meetingMinute.meeting_number}</h1>
                 {isDraft && (
                   <button
-                    onClick={() => { setEditedNumber(meetingMinute.meeting_number); setIsEditingNumber(true); }}
+                    onClick={() => { setValidation(''); setEditedNumber(meetingMinute.meeting_number); setIsEditingNumber(true); }}
                     className={styles.editButton}
                   >
                     <Pencil className="inline h-4 w-4 -mt-0.5 mr-1.5" aria-hidden="true" />Editează
@@ -374,7 +379,7 @@ export default function MeetingMinuteDetailPage() {
                       `PV-${meetingMinute.meeting_number}.pdf`
                     );
                   } catch (err: any) {
-                    alert(err.message || 'Eroare la descărcarea PDF-ului');
+                    notify.error(err.message || 'Eroare la descărcarea PDF-ului');
                   } finally {
                     setDownloadingPDF(false);
                   }
@@ -615,7 +620,7 @@ export default function MeetingMinuteDetailPage() {
 
       {/* Add Participant Modal */}
       {showAddParticipant && (
-        <div className={styles.modal}>
+        <Dialog onDismiss={() => { setShowAddParticipant(false); setSelectedMemberId(null); setIsPresent(true); }} protectChanges>
           <div className={styles.modalContent}>
             <h3 className={styles.modalTitle}>Adaugă Participant</h3>
 
@@ -668,13 +673,9 @@ export default function MeetingMinuteDetailPage() {
               </label>
             </div>
 
-            <div className={styles.modalActions}>
+            <div data-actions className={styles.modalActions}>
               <button
-                onClick={() => {
-                  setShowAddParticipant(false);
-                  setSelectedMemberId(null);
-                  setIsPresent(true);
-                }}
+                data-dismiss
                 className={styles.cancelButton}
               >
                 Anulează
@@ -684,12 +685,12 @@ export default function MeetingMinuteDetailPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Add Topic Modal */}
       {showAddTopic && (
-        <div className={styles.modal}>
+        <Dialog onDismiss={() => setShowAddTopic(false)} protectChanges expanded>
           <div className={styles.modalContent}>
             <h3 className={styles.modalTitle}>Adaugă Subiect</h3>
 
@@ -754,10 +755,10 @@ export default function MeetingMinuteDetailPage() {
                 </label>
               </div>
 
-              <div className={styles.modalActions}>
+              <div data-actions className={styles.modalActions}>
                 <button
                   type="button"
-                  onClick={() => setShowAddTopic(false)}
+                  data-dismiss
                   className={styles.cancelButton}
                 >
                   Anulează
@@ -768,7 +769,7 @@ export default function MeetingMinuteDetailPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

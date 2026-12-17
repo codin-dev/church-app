@@ -9,7 +9,7 @@
 }
 
 .backLink {
-  color: var(--church-primary);
+  color: var(--brand-ink);
   text-decoration: none;
   font-size: 0.875rem;
   display: inline-block;
@@ -26,11 +26,11 @@
   font-family: var(--font-source-serif), Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #020617;
+  color: var(--ink);
 }
 
 .form {
-  background: white;
+  background: var(--surface);
   border-radius: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   padding: 2rem;
@@ -39,7 +39,7 @@
 .section {
   margin-bottom: 2rem;
   padding-bottom: 2rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-slate-200);
 }
 
 .section:last-of-type {
@@ -51,7 +51,7 @@
 .sectionTitle {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink);
   margin: 0 0 1.5rem 0;
 }
 
@@ -68,7 +68,7 @@
 .label {
   display: block;
   font-weight: 500;
-  color: #334155;
+  color: var(--soft);
   margin-bottom: 0.5rem;
 }
 
@@ -77,7 +77,7 @@
 .textarea {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-slate-300);
   border-radius: 12px;
   font-size: 1rem;
   margin-top: 0.25rem;
@@ -98,7 +98,7 @@
 
 .hint {
   font-size: 0.875rem;
-  color: #64748b;
+  color: var(--muted-ink);
   margin-top: 0.25rem;
 }
 
@@ -107,12 +107,12 @@
   gap: 1rem;
   justify-content: flex-end;
   padding-top: 2rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--color-slate-200);
 }
 
 .cancelButton {
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--color-slate-100);
+  color: var(--soft);
   border: none;
   padding: 0.75rem 1.5rem;
   border-radius: 12px;
@@ -125,7 +125,7 @@
 }
 
 .cancelButton:hover {
-  background: #e2e8f0;
+  background: var(--color-slate-200);
 }
 
 .submitButton {
@@ -147,7 +147,7 @@
 }
 
 .submitButton:disabled {
-  background: #cbd5e1;
+  background: var(--color-slate-300);
   cursor: not-allowed;
   transform: none;
 }

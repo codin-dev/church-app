@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import ListPageHeader, { primaryButtonClass } from '@/components/ui/ListPageHeader';
@@ -47,7 +48,7 @@ export default function CommitteeRolesPage() {
   };
 
   const remove = async (role: CommitteeRoleItem) => {
-    if (!confirm(`Sigur doriți să ștergeți rolul «${role.label}»?`)) return;
+    if (!await confirmAction(`Ștergi rolul „${role.label}”?`, '', 'Șterge rolul', true)) return;
     setError(''); setErrorOn(null); setNotice('');
     try {
       const response = await committeeRolesApi.remove(role.key);

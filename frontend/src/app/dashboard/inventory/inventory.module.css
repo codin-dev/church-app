@@ -17,11 +17,11 @@
   font-family: var(--font-source-serif), Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #020617;
+  color: var(--ink);
 }
 
 .subtitle {
-  color: #64748b;
+  color: var(--muted-ink);
   margin: 0;
 }
 
@@ -51,19 +51,19 @@
 }
 
 .exportButton {
-  background: #ffffff;
-  color: #1e293b;
+  background: var(--surface);
+  color: var(--ink);
   padding: 0.75rem 1.5rem;
   border-radius: 12px;
   font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-slate-300);
 }
 
 .exportButton:hover {
-  background: #f8fafc;
+  background: var(--color-slate-50);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
 }
@@ -77,7 +77,7 @@
 
 .searchInput {
   padding: 0.75rem 1rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-slate-300);
   border-radius: 12px;
   font-size: 1rem;
   width: 100%;
@@ -91,11 +91,11 @@
 
 .filterSelect {
   padding: 0.75rem 1rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-slate-300);
   border-radius: 12px;
   font-size: 1rem;
   cursor: pointer;
-  background: white;
+  background: var(--surface);
 }
 
 .filterSelect:focus {
@@ -107,26 +107,26 @@
 .loading {
   text-align: center;
   padding: 3rem;
-  color: #64748b;
+  color: var(--muted-ink);
 }
 
 .empty {
   text-align: center;
   padding: 4rem 2rem;
-  background: #f8fafc;
+  background: var(--color-slate-50);
   border-radius: 16px;
-  border: 2px dashed #cbd5e1;
+  border: 2px dashed var(--color-slate-300);
 }
 
 .empty p {
-  color: #64748b;
+  color: var(--muted-ink);
   margin-bottom: 1.5rem;
   font-size: 1.125rem;
 }
 
 .tableContainer {
   overflow-x: auto;
-  background: white;
+  background: var(--surface);
   border-radius: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
@@ -137,36 +137,36 @@
 }
 
 .table thead {
-  background: #f8fafc;
+  background: var(--color-slate-50);
 }
 
 .table th {
   text-align: left;
   padding: 1rem;
   font-weight: 600;
-  color: #334155;
-  border-bottom: 2px solid #e2e8f0;
+  color: var(--soft);
+  border-bottom: 2px solid var(--color-slate-200);
   white-space: nowrap;
 }
 
 .table td {
   padding: 1rem;
-  border-bottom: 1px solid #e2e8f0;
-  color: #0f172a;
+  border-bottom: 1px solid var(--color-slate-200);
+  color: var(--ink);
 }
 
 .table tbody tr:hover {
-  background: #f8fafc;
+  background: var(--color-slate-50);
 }
 
 .inventoryNumber {
   font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
   font-weight: 600;
-  color: #64748b;
+  color: var(--muted-ink);
 }
 
 .itemLink {
-  color: var(--church-primary);
+  color: var(--brand-ink);
   text-decoration: none;
   font-weight: 500;
 }
@@ -193,7 +193,7 @@
 }
 
 .iconButton {
-  color: var(--church-primary);
+  color: var(--brand-ink);
   border: none;
   background: transparent;
   padding: 0.5rem;
@@ -207,11 +207,11 @@
 }
 
 .iconButton:hover {
-  background: #eff6ff;
+  background: var(--color-blue-50);
 }
 
 .iconButtonDelete {
-  color: #b91c1c;
+  color: light-dark(#b91c1c, #fca5a5);
   border: none;
   background: transparent;
   padding: 0.5rem;
@@ -224,7 +224,7 @@
 }
 
 .iconButtonDelete:hover {
-  background: #fef2f2;
+  background: var(--color-red-50);
 }
 
 .icon {
@@ -250,18 +250,18 @@
 }
 
 .deleteButton {
-  background: #ffffff;
-  color: #b91c1c;
+  background: var(--surface);
+  color: light-dark(#b91c1c, #fca5a5);
   padding: 0.5rem 1rem;
   border-radius: 12px;
   font-size: 0.875rem;
   cursor: pointer;
   transition: background 0.2s;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--color-red-200);
 }
 
 .deleteButton:hover {
-  background: #fef2f2;
+  background: var(--color-red-50);
 }
 
 .pagination {
@@ -291,13 +291,13 @@
 }
 
 .paginationButton:disabled {
-  background: #cbd5e1;
+  background: var(--color-slate-300);
   cursor: not-allowed;
   transform: none;
 }
 
 .paginationInfo {
-  color: #64748b;
+  color: var(--muted-ink);
   font-weight: 500;
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import { Copy, Eye, PencilLine } from 'lucide-react';
 import RichTextEditor, { type TemplateField } from '@/components/ui/RichTextEditor';
@@ -60,9 +61,9 @@ export default function LetterTypeEditor({ editorKey, draft, fields, onChange, c
   const [mode, setMode] = useState<'edit' | 'preview'>('edit');
   const bodyKey = BODY_KEYS[variant];
 
-  const copyFrom = (from: LetterVariant) => {
+  const copyFrom = async (from: LetterVariant) => {
     const current = draft[bodyKey];
-    if (current && !confirm(`Înlocuiești textul ${VARIANT_HINTS[variant]} cu cel ${VARIANT_HINTS[from]}?`)) return;
+    if (current && !await confirmAction('Înlocuirea textului', `Înlocuiești textul ${VARIANT_HINTS[variant]} cu cel ${VARIANT_HINTS[from]}?`, 'Înlocuiește', true)) return;
     onChange({ [bodyKey]: draft[BODY_KEYS[from]] ?? '' });
   };
 
