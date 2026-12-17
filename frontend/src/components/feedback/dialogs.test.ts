@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 function browserCalls(path: string, source: string) {
@@ -25,8 +27,9 @@ test('detects native dialogs without flagging strings or PWA installation', () =
 });
 
 test('the frontend uses shared dialogs and feedback', () => {
-  const violations = ['src', 'public'].flatMap(dir => readdirSync(dir, { recursive: true, encoding: 'utf8' })
+  const frontend = fileURLToPath(new URL('../../../', import.meta.url));
+  const violations = ['src', 'public'].flatMap(dir => readdirSync(join(frontend, dir), { recursive: true, encoding: 'utf8' })
     .filter(path => /\.[jt]sx?$/.test(path) && !path.includes('.test.'))
-    .flatMap(path => browserCalls(dir + '/' + path, readFileSync(dir + '/' + path, 'utf8'))));
+    .flatMap(path => browserCalls(dir + '/' + path, readFileSync(join(frontend, dir, path), 'utf8'))));
   assert.deepEqual(violations, []);
 });
