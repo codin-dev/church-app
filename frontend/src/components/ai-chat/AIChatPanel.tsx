@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useRef, useEffect, useState, useMemo, useCallback, FormEvent, memo } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, UIMessage } from 'ai';
@@ -16,7 +17,6 @@ interface AIChatPanelProps {
   getClientState?: () => Record<string, unknown>;
   onClose: () => void;
 }
-
 
 export default function AIChatPanel({ module, contextId, onDataUpdate, getClientState, onClose }: AIChatPanelProps) {
   const config = useMemo(() => getModuleConfig(module), [module]);
@@ -172,7 +172,7 @@ export default function AIChatPanel({ module, contextId, onDataUpdate, getClient
   }, []);
 
   const handleClearHistory = async () => {
-    if (!confirm('Sigur vrei sa stergi tot istoricul?')) return;
+    if (!await confirmAction('Ștergi istoricul conversației?', 'După ștergere, nu mai poți recupera mesajele.', 'Șterge istoricul', true)) return;
     try {
       await api.delete(config.clearEndpoint(contextId));
       setMessages([]);

@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldError } from '@/components/feedback/FieldError';
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { familyApi } from '@/lib/familyApi';
@@ -12,6 +14,7 @@ import { spouseFromRecord } from '@/lib/spouseMatch';
 export default function NewFamilyPage() {
   const { hasPermission } = useAuth();
   const router = useRouter();
+  const [validation, setValidation] = useState('');
   const [loading, setLoading] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(true);
@@ -104,12 +107,12 @@ export default function NewFamilyPage() {
     e.preventDefault();
 
     if (formData.headOfHouseholdId === 0) {
-      alert('Vă rugăm să selectați capul de familie');
+      setValidation('Vă rugăm să selectați capul de familie');
       return;
     }
 
     if (formData.spouseId === 0 && formData.childrenIds.length === 0) {
-      alert('Familia trebuie să aibă cel puțin un soț/soție SAU copii');
+      setValidation('Adaugă soțul, soția sau cel puțin un copil.');
       return;
     }
 
@@ -125,12 +128,12 @@ export default function NewFamilyPage() {
 
       const response = await familyApi.create(createData);
       if (response.success && response.data) {
-        alert('Familie creată cu succes!');
+        notify.success('Familie creată cu succes!');
         router.push(`/dashboard/families/${response.data.id}`);
       }
     } catch (error: any) {
       const errorMsg = error?.response?.data?.message || 'Eroare la crearea familiei';
-      alert(errorMsg);
+      notify.error(errorMsg);
     } finally {
       setLoading(false);
     }
@@ -172,7 +175,7 @@ export default function NewFamilyPage() {
       <h1 className="font-display text-3xl font-semibold text-ink mb-6 tracking-tight">Adaugă Familie Nouă</h1>
 
       <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onChange={() => setValidation('')} onSubmit={handleSubmit} className="space-y-6">
           {/* Step 1: Head of Household */}
           <div className="border-b pb-6">
             <h2 className="text-xl font-semibold mb-4">Pas 1: Cap de Familie *</h2>
@@ -193,6 +196,7 @@ export default function NewFamilyPage() {
                   </option>
                 ))}
               </select>
+              <FieldError message={formData.headOfHouseholdId ? '' : validation} />
             </div>
 
             <div className="mt-4">
@@ -259,6 +263,7 @@ export default function NewFamilyPage() {
               Selectează membrii care sunt copiii acestei familii
             </p>
 
+            <FieldError message={formData.headOfHouseholdId ? validation : ''} />
             {availableForChildren.length === 0 ? (
               <p className="text-slate-500 text-sm">Nu sunt membri disponibili pentru a fi adăugați ca copii.</p>
             ) : (
@@ -292,7 +297,7 @@ export default function NewFamilyPage() {
           {formData.headOfHouseholdId > 0 && formData.spouseId === 0 && formData.childrenIds.length === 0 && (
             <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4">
               <p className="text-sm text-yellow-800">
-                Familia trebuie să aibă cel puțin un soț/soție SAU copii pentru a putea fi creată.
+                Adaugă soțul, soția sau cel puțin un copil. pentru a putea fi creată.
               </p>
             </div>
           )}

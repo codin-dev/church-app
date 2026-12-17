@@ -1,3 +1,4 @@
+import { Dialog } from '@/components/feedback/Dialog';
 import { useState } from 'react';
 import Link from 'next/link';
 import type { UserDetailDto } from '@/lib/api/access';
@@ -26,22 +27,25 @@ export default function AccountActionsSection({ user, isSelf, busy, onAction }: 
     <section aria-labelledby="user-account-heading">
       <h3 id="user-account-heading" className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Cont</h3>
       {confirming ? (
-        <div role="alertdialog" aria-label="Confirmare" className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-          <p className="text-amber-950">{confirmText[confirming]!.text}</p>
-          <div className="mt-3 flex gap-3">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => { onAction(confirming); setConfirming(null); }}
-              className="min-h-12 rounded-xl bg-red-700 px-4 font-semibold text-white hover:bg-red-800 disabled:opacity-50"
-            >
-              {confirmText[confirming]!.yes}
-            </button>
-            <button type="button" onClick={() => setConfirming(null)} className="min-h-12 rounded-xl border border-line-strong bg-white px-4 font-semibold text-slate-800">
-              Renunță
-            </button>
+        <Dialog onDismiss={() => setConfirming(null)} busy={busy}>
+          <div className="max-w-md p-6">
+            <h2 className="mb-3">Confirmare</h2>
+            <p className="text-ink-soft">{confirmText[confirming]!.text}</p>
+            <div data-actions className="mt-5 flex flex-wrap gap-3">
+              <button type="button" data-dismiss data-initial-focus className="min-h-12 rounded-xl border border-line-strong bg-white px-4 font-semibold text-slate-800">
+                Renunță
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => { onAction(confirming); setConfirming(null); }}
+                className="min-h-12 rounded-xl bg-red-700 px-4 font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+              >
+                {confirmText[confirming]!.yes}
+              </button>
+            </div>
           </div>
-        </div>
+        </Dialog>
       ) : (
         <div className="flex flex-col gap-2">
           {user.hasRealEmail && user.isActive && (

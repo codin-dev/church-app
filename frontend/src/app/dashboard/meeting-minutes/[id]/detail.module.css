@@ -12,7 +12,7 @@
 .backButton {
   background: none;
   border: none;
-  color: var(--church-primary);
+  color: var(--brand-ink);
   font-size: 0.875rem;
   cursor: pointer;
   padding: 0.5rem 0;
@@ -24,7 +24,7 @@
 }
 
 .backButton:hover {
-  color: var(--church-primary);
+  color: var(--brand-ink);
   text-decoration: underline;
 }
 
@@ -47,7 +47,7 @@
   font-family: var(--font-source-serif), Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #020617;
+  color: var(--ink);
 }
 
 .titleGroup {
@@ -63,7 +63,7 @@
 }
 
 .subtitle {
-  color: #64748b;
+  color: var(--muted-ink);
   font-size: 1rem;
   margin: 0;
 }
@@ -84,19 +84,19 @@
 }
 
 .statusDraft {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--color-amber-100);
+  color: light-dark(#92400e, #fde68a);
 }
 
 .statusApproved {
-  background: #d1fae5;
-  color: #065f46;
+  background: var(--color-emerald-100);
+  color: light-dark(#065f46, #6ee7b7);
 }
 
 /* Card */
 .card {
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--color-slate-200);
   border-radius: 16px;
   padding: 1.25rem;
   margin-bottom: 1rem;
@@ -112,7 +112,7 @@
 .cardTitle {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink);
   margin: 0;
 }
 
@@ -131,19 +131,19 @@
 }
 
 .infoLabel {
-  color: #64748b;
+  color: var(--muted-ink);
   font-size: 0.875rem;
   font-weight: 500;
 }
 
 .infoValue {
-  color: #0f172a;
+  color: var(--ink);
   font-size: 1rem;
 }
 
 /* Open Issues */
 .openIssues {
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--color-slate-200);
   padding-top: 1rem;
   margin-top: 1rem;
 }
@@ -151,12 +151,12 @@
 .openIssuesTitle {
   font-size: 1rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink);
   margin: 0 0 0.75rem 0;
 }
 
 .openIssuesText {
-  color: #475569;
+  color: var(--soft);
   font-size: 0.875rem;
   line-height: 1.6;
   margin: 0;
@@ -175,14 +175,14 @@
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 1rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--color-slate-50);
+  border: 1px solid var(--color-slate-200);
   border-radius: 12px;
   transition: all 0.2s;
 }
 
 .participantItem:hover {
-  background: #f1f5f9;
+  background: var(--color-slate-100);
 }
 
 .participantInfo {
@@ -193,7 +193,7 @@
 }
 
 .participantName {
-  color: #0f172a;
+  color: var(--ink);
   font-size: 0.875rem;
   font-weight: 500;
 }
@@ -210,7 +210,7 @@
 }
 
 .absent {
-  color: #b91c1c;
+  color: light-dark(#b91c1c, #fca5a5);
 }
 
 /* Topics */
@@ -222,8 +222,8 @@
 
 .topicItem {
   padding: 1rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--color-slate-50);
+  border: 1px solid var(--color-slate-200);
   border-radius: 12px;
 }
 
@@ -235,14 +235,14 @@
 }
 
 .topicOrder {
-  color: var(--church-primary);
+  color: var(--brand-ink);
   font-size: 1.25rem;
   font-weight: 700;
   flex-shrink: 0;
 }
 
 .topicSubject {
-  color: #0f172a;
+  color: var(--ink);
   font-size: 1.125rem;
   font-weight: 600;
   margin: 0;
@@ -250,7 +250,7 @@
 }
 
 .topicContent {
-  color: #475569;
+  color: var(--soft);
   font-size: 0.875rem;
   line-height: 1.6;
   margin-bottom: 0.75rem;
@@ -262,16 +262,16 @@
   flex-wrap: wrap;
   gap: 1rem;
   padding-top: 0.75rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--color-slate-200);
 }
 
 .topicMetaItem {
-  color: #64748b;
+  color: var(--muted-ink);
   font-size: 0.875rem;
 }
 
 .topicMetaItem strong {
-  color: #334155;
+  color: var(--soft);
 }
 
 /* Buttons */
@@ -294,19 +294,19 @@
 }
 
 .editButton {
-  background: #ffffff;
-  color: #1e293b;
+  background: var(--surface);
+  color: var(--ink);
   padding: 0.375rem 0.875rem;
   border-radius: 12px;
   font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-slate-300);
 }
 
 .editButton:hover {
-  background: #f8fafc;
+  background: var(--color-slate-50);
   transform: translateY(-1px);
   box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
 }
@@ -330,9 +330,9 @@
 }
 
 .downloadButton {
-  background: #ffffff;
-  color: #1e293b;
-  border: 1px solid #cbd5e1;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--color-slate-300);
   padding: 0.5rem 1rem;
   border-radius: 12px;
   font-size: 0.875rem;
@@ -345,7 +345,7 @@
 }
 
 .downloadButton:hover:not(:disabled) {
-  background: #f8fafc;
+  background: var(--color-slate-50);
   transform: translateY(-1px);
   box-shadow: 0 2px 8px rgba(30, 58, 138, 0.3);
 }
@@ -357,8 +357,8 @@
 }
 
 .removeButton {
-  background: #ffffff;
-  color: #b91c1c;
+  background: var(--surface);
+  color: light-dark(#b91c1c, #fca5a5);
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -372,11 +372,11 @@
   flex-shrink: 0;
   line-height: 1;
   padding: 0;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--color-red-200);
 }
 
 .removeButton:hover {
-  background: #fef2f2;
+  background: var(--color-red-50);
   transform: scale(1.1);
 }
 
@@ -389,8 +389,8 @@
 }
 
 .deleteButton {
-  background: white;
-  color: #b91c1c;
+  background: var(--surface);
+  color: light-dark(#b91c1c, #fca5a5);
   border: 1px solid #b91c1c;
   padding: 0.625rem 1.5rem;
   border-radius: 12px;
@@ -401,7 +401,7 @@
 }
 
 .deleteButton:hover {
-  background: #fef2f2;
+  background: var(--color-red-50);
 }
 
 .approveButton {
@@ -445,7 +445,7 @@
 .spinner {
   width: 48px;
   height: 48px;
-  border: 4px solid #e2e8f0;
+  border: 4px solid var(--color-slate-200);
   border-top-color: var(--church-primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
@@ -459,23 +459,13 @@
 }
 
 .error {
-  color: #b91c1c;
+  color: light-dark(#b91c1c, #fca5a5);
 }
 
 /* Modal */
-.modal {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 1rem;
-}
 
 .modalContent {
-  background: white;
+  background: var(--surface);
   border-radius: 16px;
   padding: 1.5rem;
   max-width: 600px;
@@ -487,7 +477,7 @@
 .modalTitle {
   font-size: 1.5rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink);
   margin: 0 0 1.25rem 0;
 }
 
@@ -496,7 +486,7 @@
 }
 
 .label {
-  color: #334155;
+  color: var(--soft);
   font-size: 0.875rem;
   font-weight: 500;
   display: flex;
@@ -509,12 +499,12 @@
 .textarea {
   width: 100%;
   padding: 0.625rem 0.875rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-slate-300);
   border-radius: 12px;
   font-size: 0.875rem;
-  color: #0f172a;
+  color: var(--ink);
   transition: all 0.2s;
-  background: white;
+  background: var(--surface);
 }
 
 .input:focus,
@@ -535,14 +525,14 @@
   gap: 1rem;
   justify-content: flex-end;
   padding-top: 1rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--color-slate-200);
   margin-top: 1rem;
 }
 
 .cancelButton {
-  background: white;
-  color: #64748b;
-  border: 1px solid #cbd5e1;
+  background: var(--surface);
+  color: var(--muted-ink);
+  border: 1px solid var(--color-slate-300);
   padding: 0.625rem 1.5rem;
   border-radius: 12px;
   font-size: 0.875rem;
@@ -552,7 +542,7 @@
 }
 
 .cancelButton:hover {
-  background: #f1f5f9;
+  background: var(--color-slate-100);
   border-color: #94a3b8;
 }
 

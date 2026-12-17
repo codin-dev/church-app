@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import FamilyPersonCard from './FamilyPersonCard';
 import { familyApi, FamilyWithRelationships } from '@/lib/familyApi';
@@ -47,14 +48,14 @@ export default function SpouseSection({
       setEditing(false);
       onChanged();
     } catch (error: any) {
-      alert(error?.response?.data?.message || 'Eroare la salvarea numelui soțului/soției');
+      notify.error(error?.response?.data?.message || 'Eroare la salvarea numelui soțului/soției');
     } finally {
       setSaving(false);
     }
   };
 
-  const removeName = () => {
-    if (!confirm(`Sigur doriți să ștergeți numele „${storedName}” de la această familie?`)) return;
+  const removeName = async () => {
+    if (!await confirmAction(`Ștergi numele „${storedName}”?`, 'Celelalte date ale familiei se păstrează.', 'Șterge numele', true)) return;
     save('');
   };
 

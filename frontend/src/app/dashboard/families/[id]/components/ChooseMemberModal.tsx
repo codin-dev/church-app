@@ -1,5 +1,7 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
+
 interface Props {
   title: string;
   /** A warning shown above the choice */
@@ -20,7 +22,7 @@ export default function ChooseMemberModal({
   title, notice, label, selectId, options, value, loading, confirmLabel, onChange, onConfirm, onCancel,
 }: Props) {
   return (
-    <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
+    <Dialog onDismiss={onCancel}>
       <div className="bg-white rounded-lg max-w-md w-full">
         <div className="p-6">
           <h2 className="text-2xl font-bold text-slate-900 mb-4">{title}</h2>
@@ -49,7 +51,13 @@ export default function ChooseMemberModal({
                 </select>
               </div>
 
-              <div className="flex gap-2 mt-6">
+              <div data-actions className="flex gap-2 mt-6">
+                <button
+                  data-dismiss
+                  className="flex-1 bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"
+                >
+                  Anulează
+                </button>
                 <button
                   onClick={onConfirm}
                   disabled={value === 0}
@@ -57,17 +65,11 @@ export default function ChooseMemberModal({
                 >
                   {confirmLabel}
                 </button>
-                <button
-                  onClick={onCancel}
-                  className="flex-1 bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"
-                >
-                  Anulează
-                </button>
               </div>
             </div>
           )}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

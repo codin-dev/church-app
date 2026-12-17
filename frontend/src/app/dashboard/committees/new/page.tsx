@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { committeeApi } from '@/lib/committeeApi';
@@ -34,13 +35,13 @@ export default function NewCommitteePage() {
       });
 
       if (result.success && result.data) {
-        alert('Comitetul a fost creat cu succes');
+        notify.success('Comitetul a fost creat cu succes');
         router.push(`/dashboard/committees/${result.data.id}`);
       } else {
-        alert(result.error || 'Eroare la crearea comitetului');
+        notify.error(result.error || 'Eroare la crearea comitetului');
       }
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la crearea comitetului');
+      notify.error(err.response?.data?.error || 'Eroare la crearea comitetului');
     } finally {
       setLoading(false);
     }

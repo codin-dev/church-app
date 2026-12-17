@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
@@ -161,11 +162,11 @@ export default function SMSSettingsPage() {
         await Promise.race([activatePromise, timeoutPromise]);
       }
 
-      alert(`Provider ${activeTab} activat cu succes!`);
+      notify.success(`Provider ${activeTab} activat cu succes!`);
       await loadProviders();
     } catch (error: any) {
       console.error('Activation error:', error);
-      alert(`Eroare: ${error.message || 'Nu s-a putut activa provider-ul'}`);
+      notify.error(`Eroare: ${error.message || 'Nu am putut activa furnizorul'}`);
     } finally {
       setSaving(false);
     }

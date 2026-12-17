@@ -118,7 +118,7 @@ export default function ApproveRequestModal({
   const [textGender, setTextGender] = useState<Gender | null>(null);
 
   return (
-    <RequestDialog
+    <RequestDialog onCancel={onCancel} busy={actionLoading}
       id="approve-request"
       title={isRegenerating ? 'Regenerează adeverința' : 'Aprobă cererea'}
       size="xl"
@@ -185,14 +185,14 @@ export default function ApproveRequestModal({
         onGenderChange={setTextGender}
       />
 
-      <div className="flex flex-col-reverse gap-3 mt-6 sm:flex-row">
-        <button type="button" onClick={onCancel} disabled={actionLoading} className={dialogSecondaryButtonClass}>
+      <div data-actions className="flex flex-col-reverse gap-3 mt-6 sm:flex-row">
+        <button type="button" data-dismiss disabled={actionLoading} className={dialogSecondaryButtonClass}>
           Anulează
         </button>
         <button
           type="button"
           onClick={onSubmit}
-          disabled={actionLoading || !textGender}
+          disabled={actionLoading || !textGender || (isPublic && !isRegenerating && !confirmPublicApplicant)}
           title={textGender ? undefined : 'Alege mai întâi varianta textului'}
           className={dialogPrimaryButtonClass}
         >

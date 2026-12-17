@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import Link from 'next/link';
 import { phoneCleanupApi, InvalidPhoneMember } from '@/lib/api/phoneCleanup';
@@ -19,7 +20,7 @@ export default function PhoneValidation() {
       setHasRun(true);
     } catch (error) {
       console.error('Failed to load invalid phones:', error);
-      alert('Eroare la încărcarea numerelor de telefon invalide');
+      notify.error('Eroare la încărcarea numerelor de telefon invalide');
     } finally {
       setLoading(false);
     }
@@ -45,13 +46,11 @@ export default function PhoneValidation() {
 
   const handleFix = async () => {
     if (selectedIds.size === 0) {
-      alert('Selectați cel puțin un membru');
+      notify.error('Selectați cel puțin un membru');
       return;
     }
 
-    const confirmed = confirm(
-      `Doriți să corectați ${selectedIds.size} numere de telefon?\n\nAceastă operație va actualiza numerele la formatul +40XXXXXXXXX.`
-    );
+    const confirmed = await confirmAction('Corectezi numerele de telefon?', `Numerele selectate (${selectedIds.size}) vor fi salvate în formatul +40XXXXXXXXX.`, 'Corectează');
 
     if (!confirmed) return;
 
@@ -60,12 +59,10 @@ export default function PhoneValidation() {
       const result = await phoneCleanupApi.fixPhoneNumbers(Array.from(selectedIds));
 
       if (result.failed > 0) {
-        alert(
-          `Corecție finalizată:\n✓ ${result.fixed} numere corectate\n✗ ${result.failed} erori\n\nVerificați consolă pentru detalii.`
-        );
+        notify.error(`Corecție finalizată:\n${result.fixed} numere corectate\n✗ ${result.failed} erori`);
         console.error('Fix errors:', result.errors);
       } else {
-        alert(`✓ ${result.fixed} numere de telefon au fost corectate cu succes!`);
+        notify.success(`${result.fixed} numere de telefon au fost corectate cu succes!`);
       }
 
       // Reload list
@@ -73,7 +70,7 @@ export default function PhoneValidation() {
       await loadInvalidPhones();
     } catch (error: any) {
       console.error('Failed to fix phone numbers:', error);
-      alert(`Eroare: ${error.message || 'Nu s-au putut corecta numerele de telefon'}`);
+      notify.error(`Eroare: ${error.message || 'Nu s-au putut corecta numerele de telefon'}`);
     } finally {
       setFixing(false);
     }

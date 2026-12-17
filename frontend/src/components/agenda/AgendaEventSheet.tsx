@@ -1,12 +1,13 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import { CalendarDays, Clock, MapPin, Pencil, StickyNote, Trash2, UserRound } from 'lucide-react';
 import { agendaApi, type AgendaEvent, type AgendaEventInput, type AgendaPerson } from '@/lib/api/agenda';
 import BottomSheet from './BottomSheet';
 import AgendaEventForm from './AgendaEventForm';
 import { CATEGORIES, longDay, timeText } from './agendaDisplay';
-import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/ListPageHeader';
+import { primaryButtonClass } from '@/components/ui/ListPageHeader';
 import { useLeaderWords } from '@/hooks/useLeaderWords';
 
 interface AgendaEventSheetProps {
@@ -35,7 +36,6 @@ function DetailRow({ icon: Icon, children }: { icon: typeof Clock; children: Rea
 export default function AgendaEventSheet({ event, initialDate, canManage, people, onClose, onChanged }: AgendaEventSheetProps) {
   const leader = useLeaderWords();
   const [editing, setEditing] = useState(!event);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -56,11 +56,16 @@ export default function AgendaEventSheet({ event, initialDate, canManage, people
     event ? 'Modificarea a fost salvată.' : `Evenimentul a fost adăugat. Ceilalți ${leader.pluralLower} au fost anunțați.`
   );
 
-  const remove = () => event && run(() => agendaApi.remove(event.id), 'Evenimentul a fost șters.');
+  const remove = async () => {
+    if (!event || !await confirmAction(
+      'Ștergi evenimentul?', `Ceilalți ${leader.pluralLower} vor fi anunțați că s-a anulat.`, 'Șterge evenimentul', true,
+    )) return;
+    await run(() => agendaApi.remove(event.id), 'Evenimentul a fost șters.');
+  };
 
   if (editing) {
     return (
-      <BottomSheet title={event ? 'Modifică evenimentul' : 'Eveniment nou'} onClose={onClose} footer={(
+      <BottomSheet expanded busy={busy} title={event ? 'Modifică evenimentul' : 'Eveniment nou'} onClose={onClose} footer={(
         <>
           {error && <p className="mb-3 text-base text-red-700" role="alert">{error}</p>}
           <button type="submit" form={FORM_ID} disabled={busy} className={wideButton(primaryButtonClass)}>
@@ -77,29 +82,18 @@ export default function AgendaEventSheet({ event, initialDate, canManage, people
   const { label, icon: CategoryIcon, tile } = CATEGORIES[shown.category];
 
   return (
-    <BottomSheet title={shown.title} onClose={onClose} footer={canManage ? (
+    <BottomSheet busy={busy} title={shown.title} onClose={onClose} footer={canManage ? (
       <>
         {error && <p className="mb-3 text-base text-red-700" role="alert">{error}</p>}
-        {confirmDelete ? (
-          <div className="space-y-3">
-            <p className="text-base text-ink-body">{`Sigur ștergeți evenimentul? Ceilalți ${leader.pluralLower} vor fi anunțați că s-a anulat.`}</p>
-            <button type="button" onClick={remove} disabled={busy}
-              className="flex min-h-12 w-full items-center justify-center rounded-xl bg-red-700 px-4 text-lg font-semibold text-white hover:bg-red-800 disabled:opacity-50">
-              Da, șterge
-            </button>
-            <button type="button" onClick={() => setConfirmDelete(false)} className={wideButton(secondaryButtonClass)}>Nu</button>
-          </div>
-        ) : (
-          <div className="flex gap-3">
-            <button type="button" onClick={() => setEditing(true)} className={`${primaryButtonClass} text-lg font-semibold`}>
-              <Pencil className="h-5 w-5" aria-hidden /> Modifică
-            </button>
-            <button type="button" onClick={() => setConfirmDelete(true)} aria-label="Șterge"
-              className="flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-line-strong text-red-700 hover:bg-red-50">
-              <Trash2 className="h-5 w-5" aria-hidden />
-            </button>
-          </div>
-        )}
+        <div className="flex gap-3">
+          <button type="button" onClick={() => setEditing(true)} className={`${primaryButtonClass} text-lg font-semibold`}>
+            <Pencil className="h-5 w-5" aria-hidden /> Modifică
+          </button>
+          <button type="button" onClick={remove} disabled={busy} aria-label="Șterge"
+            className="flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-line-strong text-red-700 hover:bg-red-50">
+            <Trash2 className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
       </>
     ) : undefined}>
       <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ${tile}`}>

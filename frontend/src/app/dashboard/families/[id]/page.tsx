@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { familyApi, FamilyWithRelationships, FamilyMember } from '@/lib/familyApi';
@@ -95,9 +96,9 @@ export default function FamilyDetailPage() {
       await familyApi.updateName(family.family.id, newFamilyName);
       setEditingName(false);
       loadFamily();
-      alert('Nume actualizat cu succes');
+      notify.success('Nume actualizat cu succes');
     } catch (error) {
-      alert('Eroare la actualizarea numelui');
+      notify.error('Eroare la actualizarea numelui');
     }
   };
 
@@ -108,9 +109,9 @@ export default function FamilyDetailPage() {
       await familyApi.updateMarriageDate(family.family.id, newMarriageDate || null);
       setEditingMarriageDate(false);
       loadFamily();
-      alert('Data căsătoriei actualizată cu succes');
+      notify.success('Data căsătoriei actualizată cu succes');
     } catch (error) {
-      alert('Eroare la actualizarea datei căsătoriei');
+      notify.error('Eroare la actualizarea datei căsătoriei');
     }
   };
 
@@ -129,10 +130,10 @@ export default function FamilyDetailPage() {
       setShowAddMemberModal(false);
       setAddMemberData({ memberId: 0, relationshipType: 'child' });
       loadFamily();
-      alert('Membru adăugat cu succes');
+      notify.success('Membru adăugat cu succes');
     } catch (error: any) {
       const errorMsg = error?.response?.data?.message || 'Eroare la adăugarea membrului';
-      alert(errorMsg);
+      notify.error(errorMsg);
     }
   };
 
@@ -142,36 +143,38 @@ export default function FamilyDetailPage() {
     // Check if trying to remove head
     const member = family.members.find(m => m.id === memberId);
     if (member?.relationship_type === 'head') {
-      alert('Nu puteți elimina capul de familie. Schimbați mai întâi capul de familie.');
+      notify.error('Nu puteți elimina capul de familie. Schimbați mai întâi capul de familie.');
       return;
     }
 
-    if (!confirm(`Sigur doriți să eliminați pe ${memberName} din această familie?`)) return;
+    if (!await confirmAction('Scoți membrul din familie?', `${memberName} va rămâne în evidența bisericii.`, 'Scoate din familie', true)) return;
 
     try {
       await familyApi.removeMember(family.family.id, memberId);
       loadFamily();
-      alert('Membru eliminat cu succes');
+      notify.success('Membru eliminat cu succes');
     } catch (error: any) {
       const errorMsg = error?.response?.data?.message || 'Eroare la eliminarea membrului';
-      alert(errorMsg);
+      notify.error(errorMsg);
     }
   };
 
   const handleChangeHead = async () => {
     if (!family || newHeadId === 0) return;
+    const newHead = family.members.find(person => person.id === newHeadId);
+    if (!newHead) return;
 
-    if (!confirm('Sigur doriți să schimbați capul de familie?')) return;
+    if (!await confirmAction('Schimbi capul familiei?', `Noul cap de familie va fi ${newHead.full_name}.`, 'Schimbă')) return;
 
     try {
       await familyApi.updateHead(family.family.id, newHeadId);
       setShowChangeHeadModal(false);
       setNewHeadId(0);
       loadFamily();
-      alert('Cap de familie actualizat cu succes');
+      notify.success('Cap de familie actualizat cu succes');
     } catch (error: any) {
       const errorMsg = error?.response?.data?.message || 'Eroare la actualizarea capului de familie';
-      alert(errorMsg);
+      notify.error(errorMsg);
     }
   };
 

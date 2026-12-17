@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useEffect, useRef } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { chromeIntentUrl } from '@/lib/pwa/installPrompt';
@@ -20,19 +21,11 @@ export function SamsungInstallDialog({ onClose }: SamsungInstallDialogProps) {
 
   useEffect(() => {
     closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-4" onClick={onClose}>
+    <Dialog onDismiss={onClose} labelledBy="samsung-install-title">
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="samsung-install-title"
         className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-sheet"
         onClick={(event) => event.stopPropagation()}
       >
@@ -43,7 +36,7 @@ export function SamsungInstallDialog({ onClose }: SamsungInstallDialogProps) {
           <button
             ref={closeRef}
             type="button"
-            onClick={onClose}
+            data-dismiss
             aria-label="Închide"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100"
           >
@@ -72,12 +65,12 @@ export function SamsungInstallDialog({ onClose }: SamsungInstallDialogProps) {
         </a>
         <button
           type="button"
-          onClick={onClose}
+          data-dismiss
           className="mt-3 w-full min-h-12 rounded-xl px-5 text-lg font-semibold text-brand-ink hover:bg-slate-100"
         >
           Închide
         </button>
       </div>
-    </div>
+    </Dialog>
   );
 }

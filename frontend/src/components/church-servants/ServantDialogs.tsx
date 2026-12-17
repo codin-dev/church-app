@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useState } from 'react';
 import { EligibleMember } from '@/lib/api/churchServants';
 import { ServantType } from '@/lib/api/servantTypes';
@@ -8,14 +9,14 @@ import { listFieldClass } from '@/components/ui/ListToolbar';
 const primaryClass = 'flex-1 min-h-12 px-4 py-2 rounded-xl bg-brand text-white font-semibold hover:bg-brand-deep disabled:opacity-50';
 const secondaryClass = 'flex-1 min-h-12 px-4 py-2 rounded-xl bg-surface border border-line-strong text-slate-800 hover:bg-slate-50';
 
-function Dialog({ title, children }: { title: string; children: React.ReactNode }) {
+function ServantDialog({ title, children, onCancel }: { onCancel: () => void; title: string; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 sm:items-center">
-      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl bg-white p-6">
+    <Dialog onDismiss={onCancel} label={title} protectChanges>
+      <div className="w-full max-w-md rounded-2xl bg-white p-6">
         <h2 className="mb-4 text-xl font-semibold text-ink">{title}</h2>
         {children}
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -64,7 +65,7 @@ export function AddServantDialog({ members, types, onCancel, onSave }: AddServan
   };
 
   return (
-    <Dialog title="Adaugă slujitor">
+    <ServantDialog onCancel={onCancel} title="Adaugă slujitor">
       <div className="space-y-4">
         <PositionSelect id="servants-newMemberPosition" value={position} types={types} onChange={pickPosition} />
         <div>
@@ -79,13 +80,13 @@ export function AddServantDialog({ members, types, onCancel, onSave }: AddServan
           {type?.requiresMale && <p className="mt-1 text-sm text-slate-600">Această poziție se dă doar bărbaților.</p>}
         </div>
       </div>
-      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
-        <button type="button" onClick={onCancel} className={secondaryClass}>Anulează</button>
+      <div data-actions className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
+        <button type="button" data-dismiss className={secondaryClass}>Anulează</button>
         <button type="button" disabled={!memberId || !position} onClick={() => onSave(parseInt(memberId), position)} className={primaryClass}>
           Adaugă
         </button>
       </div>
-    </Dialog>
+    </ServantDialog>
   );
 }
 
@@ -105,12 +106,12 @@ export function ChangePositionDialog({ name, gender, types, current, onCancel, o
   const offered = types.filter((t) => t.name === current || allows(t, gender));
 
   return (
-    <Dialog title={`Schimbă poziția — ${name}`}>
+    <ServantDialog onCancel={onCancel} title={`Schimbă poziția — ${name}`}>
       <PositionSelect id="servants-editPosition" value={position} types={offered} onChange={setPosition} />
-      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
-        <button type="button" onClick={onCancel} className={secondaryClass}>Anulează</button>
+      <div data-actions className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
+        <button type="button" data-dismiss className={secondaryClass}>Anulează</button>
         <button type="button" disabled={!position} onClick={() => onSave(position)} className={primaryClass}>Salvează</button>
       </div>
-    </Dialog>
+    </ServantDialog>
   );
 }

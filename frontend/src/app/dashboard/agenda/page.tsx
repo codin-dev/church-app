@@ -1,5 +1,7 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
+
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, List, Plus, Smartphone } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -38,7 +40,6 @@ export default function AgendaPage() {
   const [people, setPeople] = useState<AgendaPerson[]>([]);
   const [sheet, setSheet] = useState<{ event: AgendaEvent | null; date: string } | null>(null);
   const [phoneSheet, setPhoneSheet] = useState(false);
-  const [toast, setToast] = useState('');
 
   useEffect(() => { setView(readView()); }, []);
 
@@ -62,12 +63,6 @@ export default function AgendaPage() {
     if (canManage) agendaApi.people().then(r => setPeople(r.data ?? [])).catch(() => setPeople([]));
   }, [canManage]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(''), 4000);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
   const changeView = (next: View) => {
     setView(next);
     try { localStorage.setItem(VIEW_KEY, next); } catch { /* the choice is only a convenience */ }
@@ -77,7 +72,7 @@ export default function AgendaPage() {
 
   const changed = (message: string) => {
     setSheet(null);
-    setToast(message);
+    notify.success(message);
     void load();
   };
 
@@ -155,12 +150,6 @@ export default function AgendaPage() {
           className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-40 flex h-16 items-center gap-2 rounded-full bg-brand px-6 text-lg font-semibold text-white shadow-navy active:bg-brand-deep sm:hidden">
           <Plus className="h-7 w-7" aria-hidden /> Adaugă
         </button>
-      )}
-
-      {toast && (
-        <div role="status" className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md rounded-2xl bg-slate-900 px-5 py-4 text-base text-white shadow-navy sm:bottom-8">
-          {toast}
-        </div>
       )}
 
       {sheet && (

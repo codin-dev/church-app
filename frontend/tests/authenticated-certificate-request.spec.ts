@@ -89,6 +89,7 @@ test('an authenticated member can request a school certificate without contact v
   await page.getByRole('button', { name: /Continuă/ }).click();
   await page.getByRole('button', { name: 'Afișează lista copiilor' }).click();
   await page.getByRole('option', { name: 'Maria Popescu' }).click();
+  await page.getByText('Fată', { exact: true }).click();
   await page.getByLabel('Numele școlii publice').fill('Școala Gimnazială nr. 5');
   await page.getByLabel('Clasa copilului').fill('a V-a B');
   await page.getByRole('button', { name: /Verifică cererea/ }).click();
@@ -101,7 +102,7 @@ test('an authenticated member can request a school certificate without contact v
     memberId: 12,
     certificateType: 'sunday_school_initial',
     additionalData: {
-      childName: 'Maria Popescu',
+      childName: 'Maria Popescu', childGender: 'F',
       schoolName: 'Școala Gimnazială nr. 5',
       className: 'a V-a B',
     },
@@ -131,7 +132,7 @@ test('membership, transfer, and graded school requests all use the wizard', asyn
       option: /Adeverință pentru școală cu note/,
       type: 'sunday_school',
       details: {
-        childName: 'Maria Popescu',
+        childName: 'Maria Popescu', childGender: 'F',
         schoolName: 'Școala Gimnazială nr. 5',
         className: 'a V-a B',
         grades: [{ date: '15 Septembrie 2026', grade: 'FB' }],
@@ -149,6 +150,7 @@ test('membership, transfer, and graded school requests all use the wizard', asyn
       await page.getByLabel('Biserica la care se transferă membrul').fill('Biserica Harului București');
     } else if (scenario.type === 'sunday_school') {
       await page.getByLabel('Numele copilului').fill('Maria Popescu');
+      await page.getByText('Fată', { exact: true }).click();
       await page.getByLabel('Numele școlii publice').fill('Școala Gimnazială nr. 5');
       await page.getByLabel('Clasa copilului').fill('a V-a B');
       await page.getByLabel('Data notei').fill('2026-09-15');

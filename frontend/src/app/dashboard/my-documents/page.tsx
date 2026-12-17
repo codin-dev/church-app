@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { documentApi, Document } from '@/lib/documentApi';
 import { useAuth } from '@/contexts/AuthContext';
@@ -34,7 +35,7 @@ export default function MyDocumentsPage() {
       }
     } catch (error) {
       console.error('Failed to load documents:', error);
-      alert('Eroare la încărcarea documentelor');
+      notify.error('Eroare la încărcarea documentelor');
     } finally {
       setLoading(false);
     }
@@ -69,7 +70,7 @@ export default function MyDocumentsPage() {
       await documentApi.downloadDocument(documentId, filename);
     } catch (error: any) {
       console.error('Download failed:', error);
-      alert(error.message || 'Eroare la descărcarea documentului');
+      notify.error(error.message || 'Eroare la descărcarea documentului');
     }
   };
 

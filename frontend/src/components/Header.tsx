@@ -1,5 +1,6 @@
 'use client';
 
+import { Appearance } from './feedback/Appearance';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import { LogOut, Menu } from 'lucide-react';
@@ -20,8 +21,8 @@ export default function Header({ onToggleMobileMenu }: HeaderProps) {
 
   return (
     <header className="border-b border-line bg-surface">
-      <div className="flex justify-between items-center px-4 lg:px-8 py-4">
-        <div className="flex items-center gap-4">
+      <div className="flex justify-between items-center px-2 sm:px-4 lg:px-8 py-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           {/* Mobile hamburger menu */}
           <button
             onClick={onToggleMobileMenu}
@@ -32,7 +33,7 @@ export default function Header({ onToggleMobileMenu }: HeaderProps) {
           </button>
 
           <div>
-            <h2 className="font-display text-xl lg:text-2xl font-semibold tracking-tight text-ink">
+            <h2 className="hidden min-[420px]:block font-display text-xl lg:text-2xl font-semibold tracking-tight text-ink">
               Bine ai venit!
             </h2>
             <p className="text-xs lg:text-sm text-ink-muted hidden sm:block">
@@ -42,6 +43,7 @@ export default function Header({ onToggleMobileMenu }: HeaderProps) {
         </div>
 
         <div className="flex items-center gap-2">
+          <Appearance />
           <InstallAppButton />
           <button
             onClick={handleLogout}

@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -30,7 +31,7 @@ export default function NewInventoryItemPage() {
       const item = await inventoryApi.create(formData);
       router.push(`/dashboard/inventory/${item.id}`);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la crearea articolului');
+      notify.error(err.response?.data?.error || 'Eroare la crearea articolului');
       setLoading(false);
     }
   };

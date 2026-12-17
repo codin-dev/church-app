@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldError } from '@/components/feedback/FieldError';
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { documentApi, Document } from '@/lib/documentApi';
@@ -18,6 +20,7 @@ export default function MemberDocumentsPage() {
   const { loading: authLoading, hasPermission } = useAuth();
   const memberId = parseInt(params.id as string);
 
+  const [validation, setValidation] = useState('');
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -51,18 +54,21 @@ export default function MemberDocumentsPage() {
       }
     } catch (error) {
       console.error('Failed to load documents:', error);
-      alert('Eroare la încărcarea documentelor');
+      notify.error('Eroare la încărcarea documentelor');
     } finally {
       setLoading(false);
     }
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setValidation('');
+    setSelectedFile(null);
     const file = e.target.files?.[0];
     if (file) {
       // Check file size (20MB limit on client side)
       if (file.size > 20 * 1024 * 1024) {
-        alert('Fișierul este prea mare. Mărimea maximă: 20MB');
+        e.target.value = '';
+        setValidation('Fișierul este prea mare. Mărimea maximă: 20MB');
         return;
       }
       setSelectedFile(file);
@@ -71,7 +77,7 @@ export default function MemberDocumentsPage() {
 
   const handleUpload = async () => {
     if (!selectedFile) {
-      alert('Selectați un fișier');
+      setValidation('Selectați un fișier');
       return;
     }
 
@@ -83,13 +89,13 @@ export default function MemberDocumentsPage() {
         uploadCategory,
         description || undefined
       );
-      alert('Document încărcat cu succes');
+      notify.success('Document încărcat cu succes');
       setSelectedFile(null);
       setDescription('');
       loadDocuments();
     } catch (error: any) {
       console.error('Upload failed:', error);
-      alert(error.message || 'Eroare la încărcarea documentului');
+      notify.error(error.message || 'Eroare la încărcarea documentului');
     } finally {
       setUploading(false);
     }
@@ -100,22 +106,22 @@ export default function MemberDocumentsPage() {
       await documentApi.downloadDocument(documentId, filename);
     } catch (error: any) {
       console.error('Download failed:', error);
-      alert(error.message || 'Eroare la descărcarea documentului');
+      notify.error(error.message || 'Eroare la descărcarea documentului');
     }
   };
 
   const handleDelete = async (documentId: number) => {
-    if (!confirm('Sigur doriți să ștergeți acest document?')) {
+    if (!await confirmAction('Ștergi documentul?', 'Fișierul va fi șters din dosarul membrului.', 'Șterge documentul', true)) {
       return;
     }
 
     try {
       await documentApi.deleteDocument(documentId);
-      alert('Document șters cu succes');
+      notify.success('Document șters cu succes');
       loadDocuments();
     } catch (error: any) {
       console.error('Delete failed:', error);
-      alert(error.message || 'Eroare la ștergerea documentului');
+      notify.error(error.message || 'Eroare la ștergerea documentului');
     }
   };
 
@@ -184,15 +190,16 @@ export default function MemberDocumentsPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-slate-800 mb-2">
-              Fișier * (max 10MB)
+            <label htmlFor="member-file" className="block text-sm font-semibold text-slate-800 mb-2">
+              Fișier * (max 20 MB)
             </label>
             <input
-              type="file"
+              id="member-file" type="file" aria-describedby="file-error" aria-invalid={!!validation}
               accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
               onChange={handleFileSelect}
               className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:border-focus focus:ring-focus/20 focus:outline-none"
             />
+            <FieldError id="file-error" message={validation} />
           </div>
 
           <div className="md:col-span-2">

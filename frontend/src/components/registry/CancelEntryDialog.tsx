@@ -1,9 +1,9 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useState } from 'react';
 import { listFieldClass } from '@/components/ui/ListToolbar';
 import { secondaryButtonClass } from '@/components/ui/ListPageHeader';
-import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { REGISTRY_TEXT_LIMITS, registryApi, type RegistryEntryDto } from '@/lib/api/registry';
 
 interface CancelEntryDialogProps {
@@ -17,7 +17,6 @@ export default function CancelEntryDialog({ entry, onCancelled, onClose }: Cance
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  useEscapeKey(onClose);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,12 +36,9 @@ export default function CancelEntryDialog({ entry, onCancelled, onClose }: Cance
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 sm:items-center sm:p-4">
+    <Dialog onDismiss={onClose} labelledBy="cancel-entry-title" protectChanges busy={saving}>
       <form
         onSubmit={submit}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cancel-entry-title"
         className="w-full max-w-lg rounded-t-2xl bg-white p-6 sm:rounded-2xl"
       >
         <h2 id="cancel-entry-title" className="mb-2 font-display text-xl font-semibold text-ink">Anulezi nr. {entry.number}?</h2>
@@ -58,7 +54,8 @@ export default function CancelEntryDialog({ entry, onCancelled, onClose }: Cance
           className={listFieldClass}
         />
         {error && <p role="alert" className="mt-2 text-base text-red-700">{error}</p>}
-        <div className="mt-5 flex gap-3">
+        <div data-actions className="mt-5 flex gap-3">
+          <button type="button" data-dismiss className={secondaryButtonClass}>Renunță</button>
           <button
             type="submit"
             disabled={saving}
@@ -66,9 +63,8 @@ export default function CancelEntryDialog({ entry, onCancelled, onClose }: Cance
           >
             Anulează numărul
           </button>
-          <button type="button" onClick={onClose} className={secondaryButtonClass}>Renunță</button>
         </div>
       </form>
-    </div>
+    </Dialog>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from './import-export.module.css';
@@ -800,13 +801,13 @@ export default function MemberImportExportPage() {
 
       {/* Error Modal */}
       {showErrorModal && (
-        <div className={styles.modalOverlay} onClick={() => setShowErrorModal(false)}>
+        <Dialog onDismiss={() => setShowErrorModal(false)}>
           <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHeader}>
               <h3 className={styles.modalTitle}>Detalii Erori de Validare</h3>
               <button
                 className={styles.modalCloseButton}
-                onClick={() => setShowErrorModal(false)}
+                data-dismiss
                 aria-label="Închide"
               >
                 ×
@@ -838,24 +839,24 @@ export default function MemberImportExportPage() {
             <div className={styles.modalFooter}>
               <button
                 className={styles.secondaryButton}
-                onClick={() => setShowErrorModal(false)}
+                data-dismiss
               >
                 Închide
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Warnings Modal */}
       {showWarningsModal && (
-        <div className={styles.modalOverlay} onClick={() => setShowWarningsModal(false)}>
+        <Dialog onDismiss={() => setShowWarningsModal(false)}>
           <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHeader}>
               <h3 className={styles.modalTitle}>Detalii Atenționări</h3>
               <button
                 className={styles.modalCloseButton}
-                onClick={() => setShowWarningsModal(false)}
+                data-dismiss
                 aria-label="Închide"
               >
                 ×
@@ -877,13 +878,13 @@ export default function MemberImportExportPage() {
             <div className={styles.modalFooter}>
               <button
                 className={styles.secondaryButton}
-                onClick={() => setShowWarningsModal(false)}
+                data-dismiss
               >
                 Închide
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

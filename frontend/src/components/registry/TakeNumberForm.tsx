@@ -1,9 +1,9 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useState } from 'react';
 import { listFieldClass } from '@/components/ui/ListToolbar';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/ListPageHeader';
-import { useEscapeKey } from '@/hooks/useEscapeKey';
 import {
   REGISTRY_TEXT_LIMITS, registryApi, type RegistryDirection, type RegistryEntryDto,
 } from '@/lib/api/registry';
@@ -20,14 +20,13 @@ const DIRECTIONS: { value: RegistryDirection; label: string }[] = [
   { value: 'in', label: 'Intrare (document primit)' },
 ];
 
-/** Inline form on wider screens, a bottom sheet on phones. Errors come from the server as they are. */
+/** Responsive number allocation dialog. Errors come from the server as they are. */
 export default function TakeNumberForm({ nextNumber, onTaken, onClose }: TakeNumberFormProps) {
   const [direction, setDirection] = useState<RegistryDirection>('out');
   const [counterparty, setCounterparty] = useState('');
   const [subject, setSubject] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  useEscapeKey(onClose);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,12 +42,11 @@ export default function TakeNumberForm({ nextNumber, onTaken, onClose }: TakeNum
   };
 
   return (
-    <>
-      <div className="fixed inset-0 z-40 bg-slate-950/50 sm:hidden" onClick={onClose} aria-hidden="true" />
+    <Dialog onDismiss={onClose} protectChanges expanded busy={saving} labelledBy="take-number-title">
       <form
         onSubmit={submit}
         aria-labelledby="take-number-title"
-        className="fixed inset-x-0 bottom-0 z-50 max-h-[90vh] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-sheet sm:static sm:z-auto sm:max-h-none sm:rounded-2xl sm:border sm:border-line-strong sm:shadow-sm"
+        className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-sheet sm:rounded-2xl sm:border sm:border-line-strong sm:shadow-sm"
       >
         <h2 id="take-number-title" className="mb-4 font-display text-xl font-semibold text-ink">
           Număr nou: {formatRegistryNumber(nextNumber, registryToday())}
@@ -89,11 +87,11 @@ export default function TakeNumberForm({ nextNumber, onTaken, onClose }: TakeNum
           className={listFieldClass}
         />
         {error && <p id="registry-take-error" role="alert" className="mt-2 text-base text-red-700">{error}</p>}
-        <div className="mt-5 flex gap-3">
+        <div data-actions className="mt-5 flex gap-3">
+          <button type="button" data-dismiss className={secondaryButtonClass}>Renunță</button>
           <button type="submit" disabled={saving} className={primaryButtonClass}>Cere numărul</button>
-          <button type="button" onClick={onClose} className={secondaryButtonClass}>Renunță</button>
         </div>
       </form>
-    </>
+    </Dialog>
   );
 }

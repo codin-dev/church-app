@@ -1,5 +1,7 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
+import { notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import { memberApi } from '@/lib/memberApi';
 
@@ -26,16 +28,16 @@ export default function PromoteMemberDialog({ memberId, onClose, onPromoted }: P
 
       const response = await memberApi.promoteMember(memberId, data);
       if (response.success) {
-        alert('Membrul a fost promovat cu succes la Membru Înregistrat!');
+        notify.success('Membrul a fost promovat cu succes la Membru Înregistrat!');
         onPromoted();
       }
     } catch (error) {
-      alert(error instanceof Error && error.message ? error.message : 'Eroare la promovarea membrului.');
+      notify.error(error instanceof Error && error.message ? error.message : 'Eroare la promovarea membrului.');
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50">
+    <Dialog onDismiss={onClose} protectChanges>
       <div className="bg-white rounded-lg p-6 w-full max-w-md">
         <h3 className="text-xl font-semibold mb-4">Promovează la Membru Înregistrat</h3>
 
@@ -87,21 +89,21 @@ export default function PromoteMemberDialog({ memberId, onClose, onPromoted }: P
           </div>
         </div>
 
-        <div className="flex gap-2 mt-6">
+        <div data-actions className="flex gap-2 mt-6">
+          <button
+            data-dismiss
+            className="flex-1 bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"
+          >
+            Anulează
+          </button>
           <button
             onClick={handlePromote}
             className="flex-1 bg-brand text-white px-4 py-2 rounded-xl hover:bg-brand-deep min-h-12"
           >
             Promovează
           </button>
-          <button
-            onClick={onClose}
-            className="flex-1 bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"
-          >
-            Anulează
-          </button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

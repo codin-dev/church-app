@@ -23,7 +23,7 @@ export default function RejectRequestModal({
   onSubmit,
 }: RejectRequestModalProps) {
   return (
-    <RequestDialog id="reject-request" title="Respinge cererea" size="md">
+    <RequestDialog onCancel={onCancel} busy={actionLoading} id="reject-request" title="Respinge cererea" size="md">
       <p className="text-sm text-slate-600 mb-4">
         Cerere #{request.id} - {request.member_full_name}
       </p>
@@ -33,15 +33,18 @@ export default function RejectRequestModal({
         </label>
         <textarea
           id="requests-rejectionReason"
+          aria-invalid={reason.length > 0 && reason.trim().length < 5}
+          aria-describedby="reason-help"
           value={reason}
           onChange={(e) => onReasonChange(e.target.value)}
           className="w-full px-3 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:outline-none"
           rows={4}
           placeholder="Introduceți motivul pentru care respingeți această cerere (minim 5 caractere)"
         />
+        <p id="reason-help" className="mt-1 text-sm text-ink-soft">Scrie cel puțin 5 caractere.</p>
       </div>
-      <div className="flex flex-col-reverse gap-3 sm:flex-row">
-        <button type="button" onClick={onCancel} disabled={actionLoading} className={dialogSecondaryButtonClass}>
+      <div data-actions className="flex flex-col-reverse gap-3 sm:flex-row">
+        <button type="button" data-dismiss disabled={actionLoading} className={dialogSecondaryButtonClass}>
           Anulează
         </button>
         <button

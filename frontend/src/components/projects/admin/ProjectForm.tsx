@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useState, type FormEvent } from 'react';
 import type { ProjectInput } from '@/lib/api/projects';
 
@@ -64,9 +65,9 @@ export default function ProjectForm({ initial, submitLabel, onSubmit, onCancel, 
     );
   };
 
-  const handleArchive = () => {
+  const handleArchive = async () => {
     if (!onArchive) return;
-    if (!window.confirm('Arhivezi proiectul? Nu va mai fi public și va apărea în lista „Arhivate”.')) return;
+    if (!await confirmAction('Arhivezi proiectul?', 'Proiectul nu va mai fi public. Îl vei găsi în lista „Arhivate”.', 'Arhivează', true)) return;
     void run(onArchive);
   };
 

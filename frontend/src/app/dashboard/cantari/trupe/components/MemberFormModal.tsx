@@ -1,3 +1,4 @@
+import { Dialog } from '@/components/feedback/Dialog';
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import { SingingGroupMember } from '@/lib/api/singingGroups';
@@ -89,7 +90,7 @@ export default function MemberFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <Dialog onDismiss={onClose} protectChanges expanded>
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4">
         <form onSubmit={handleSubmit}>
           <div className="px-6 py-4 border-b border-slate-200">
@@ -206,10 +207,10 @@ export default function MemberFormModal({
             )}
           </div>
 
-          <div className="px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
+          <div data-actions className="px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
             <button
               type="button"
-              onClick={onClose}
+              data-dismiss
               className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 min-h-12"
             >
               Anulează
@@ -223,6 +224,6 @@ export default function MemberFormModal({
           </div>
         </form>
       </div>
-    </div>
+    </Dialog>
   );
 }

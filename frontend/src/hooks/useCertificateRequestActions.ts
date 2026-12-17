@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import { certificateApi } from '@/lib/certificateApi';
 import { CertificateRequestWithCertificate } from '@/types';
@@ -48,7 +49,7 @@ export function useCertificateRequestActions(reload: () => Promise<void> | void)
       }
     } catch (error) {
       console.error('Failed to fetch next certificate number:', error);
-      alert('Eroare la încărcarea numărului adeverinței');
+      notify.error('Eroare la încărcarea numărului adeverinței');
     } finally {
       setActionLoading(false);
     }
@@ -65,7 +66,7 @@ export function useCertificateRequestActions(reload: () => Promise<void> | void)
   const submitApprove = async () => {
     if (!selectedRequest) return;
     if (!isRegenerating && selectedRequest.request_source === 'public' && !confirmPublicApplicant) {
-      alert('Confirmați verificarea manuală a identității solicitantului.');
+      notify.error('Confirmați verificarea manuală a identității solicitantului.');
       return;
     }
     setActionLoading(true);
@@ -74,7 +75,7 @@ export function useCertificateRequestActions(reload: () => Promise<void> | void)
         ? await certificateApi.regenerateRequest(selectedRequest.id, editableData)
         : await certificateApi.approveRequest(selectedRequest.id, editableData, confirmPublicApplicant);
       if (response.success) {
-        alert(isRegenerating
+        notify.success(isRegenerating
           ? 'Adeverință regenerată cu succes!'
           : 'Cerere aprobată și adeverință emisă cu succes!');
         setShowApproveModal(false);
@@ -83,7 +84,7 @@ export function useCertificateRequestActions(reload: () => Promise<void> | void)
         reload();
       }
     } catch (error) {
-      alert(isRegenerating ? 'Eroare la regenerare' : 'Eroare la aprobare');
+      notify.error(isRegenerating ? 'Eroare la regenerare' : 'Eroare la aprobare');
     } finally {
       setActionLoading(false);
     }
@@ -98,7 +99,7 @@ export function useCertificateRequestActions(reload: () => Promise<void> | void)
   const submitReject = async () => {
     if (!selectedRequest) return;
     if (!rejectionReason.trim() || rejectionReason.trim().length < 5) {
-      alert('Motivul respingerii trebuie să conțină cel puțin 5 caractere');
+      notify.error('Motivul respingerii trebuie să conțină cel puțin 5 caractere');
       return;
     }
 
@@ -106,13 +107,13 @@ export function useCertificateRequestActions(reload: () => Promise<void> | void)
     try {
       const response = await certificateApi.rejectRequest(selectedRequest.id, rejectionReason);
       if (response.success) {
-        alert('Cerere respinsă cu succes');
+        notify.success('Cerere respinsă cu succes');
         setShowRejectModal(false);
         setShowPreviewModal(false);
         reload();
       }
     } catch (error) {
-      alert('Eroare la respingere');
+      notify.error('Eroare la respingere');
     } finally {
       setActionLoading(false);
     }
@@ -120,17 +121,18 @@ export function useCertificateRequestActions(reload: () => Promise<void> | void)
 
   const deleteRequest = async (request: Request) => {
     const includesCertificate = request.status === 'issued' && request.certificate;
-    const confirmationMessage = includesCertificate
-      ? 'Sigur doriți să ștergeți această cerere și adeverința emisă? Acțiunea este ireversibilă!'
-      : 'Sigur doriți să ștergeți această cerere? Acțiunea este ireversibilă!';
-
-    if (!confirm(confirmationMessage)) return;
+    if (!await confirmAction(
+      includesCertificate ? 'Ștergi cererea și adeverința emisă?' : 'Ștergi cererea?',
+      includesCertificate ? 'După ștergere, nu mai poți recupera cele două documente.' : 'După ștergere, nu o mai poți recupera.',
+      includesCertificate ? 'Șterge ambele documente' : 'Șterge cererea',
+      true,
+    )) return;
 
     setActionLoading(true);
     try {
       const response = await certificateApi.deleteRequest(request.id);
       if (response.success) {
-        alert(includesCertificate
+        notify.success(includesCertificate
           ? 'Cererea și adeverința au fost șterse cu succes'
           : 'Cererea a fost ștearsă cu succes');
         setShowPreviewModal(false);
@@ -138,7 +140,7 @@ export function useCertificateRequestActions(reload: () => Promise<void> | void)
         await reload();
       }
     } catch (error: any) {
-      alert(error.message || 'Eroare la ștergerea cererii');
+      notify.error(error.message || 'Eroare la ștergerea cererii');
     } finally {
       setActionLoading(false);
     }

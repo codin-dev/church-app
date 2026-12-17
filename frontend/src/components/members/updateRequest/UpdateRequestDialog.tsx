@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useEffect, useState } from 'react';
 import { updateRequestApi } from '@/lib/updateRequestApi';
 import type { UpdateRequestChannel, UpdateRequestContext, UpdateRequestSendResult } from '@/types';
@@ -67,8 +68,8 @@ export default function UpdateRequestDialog({ memberId, memberName, onClose, onS
 
   const shownChannels = context?.channels ?? [];
   return (
-    <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="update-request-title" className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col">
+    <Dialog onDismiss={onClose} labelledBy="update-request-title" protectChanges={!result} busy={sending}>
+      <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col">
         <div className="p-6 pb-3">
           <h2 id="update-request-title" className="text-xl font-semibold text-slate-900">Cere actualizarea datelor</h2>
           <p className="text-sm text-slate-600 mt-1">{memberName}</p>
@@ -147,7 +148,7 @@ export default function UpdateRequestDialog({ memberId, memberName, onClose, onS
         </div>
 
         <div className="p-6 pt-3 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end border-t border-line">
-          <button type="button" onClick={onClose} className="min-h-12 rounded-xl border border-line-strong bg-surface px-4 text-slate-800 hover:bg-slate-50">
+          <button type="button" data-dismiss className="min-h-12 rounded-xl border border-line-strong bg-surface px-4 text-slate-800 hover:bg-slate-50">
             {result ? 'Închide' : 'Renunță'}
           </button>
           {!result && (
@@ -162,6 +163,6 @@ export default function UpdateRequestDialog({ memberId, memberName, onClose, onS
           )}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

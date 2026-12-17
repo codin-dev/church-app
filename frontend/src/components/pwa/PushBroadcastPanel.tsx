@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { pushApi, type PushDelivery } from '@/lib/api/push';
@@ -49,7 +50,7 @@ export function PushBroadcastPanel({ filters }: PushBroadcastPanelProps) {
       setError('Completați titlul și mesajul notificării.');
       return;
     }
-    if (!window.confirm(`Trimiteți această notificare către ${count} persoane?`)) return;
+    if (!await confirmAction('Trimiți notificarea?', `Destinatari: ${count}`, 'Trimite notificarea')) return;
     setSending(true);
     setError('');
     setResult(null);

@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import Link from 'next/link';
 import { diagnosticsApi, EmptyFamily } from '@/lib/api/diagnostics';
@@ -18,25 +19,25 @@ export default function EmptyFamilies() {
       setHasRun(true);
     } catch (error) {
       console.error('Failed to load empty families:', error);
-      alert('Eroare la încărcarea familiilor fără membri activi');
+      notify.error('Eroare la încărcarea familiilor fără membri activi');
     } finally {
       setLoading(false);
     }
   };
 
   const handleDeleteFamily = async (family: EmptyFamily) => {
-    if (!confirm(`Sigur doriți să ștergeți familia "${family.family_name}"?\n\nAceastă acțiune va șterge:\n- Familia din sistem\n- Toate relațiile cu membrii inactivi\n\nAceastă acțiune este permanentă!`)) {
+    if (!await confirmAction(`Ștergi familia „${family.family_name}”?`, 'Se șterg definitiv și legăturile cu membrii inactivi.', 'Șterge familia', true)) {
       return;
     }
 
     try {
       await diagnosticsApi.deleteFamily(family.id);
-      alert('Familia a fost ștearsă cu succes!');
+      notify.success('Familia a fost ștearsă cu succes!');
       // Reload the list
       await loadEmptyFamilies();
     } catch (error) {
       console.error('Failed to delete family:', error);
-      alert('Eroare la ștergerea familiei');
+      notify.error('Eroare la ștergerea familiei');
     }
   };
 
@@ -137,8 +138,7 @@ export default function EmptyFamilies() {
 
           <div className="mt-4 bg-brand-50 border border-brand-200 rounded p-3">
             <p className="text-sm text-brand-ink">
-              <strong>Info:</strong> Ștergerea familiei va elimina definitiv familia și toate
-              relațiile cu membrii inactivi. Această acțiune nu poate fi anulată.
+              Dacă ștergi familia, se pierd și legăturile cu membrii inactivi.
             </p>
           </div>
         </div>

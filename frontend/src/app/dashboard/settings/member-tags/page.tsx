@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useCallback, useEffect, useState } from 'react';
 import ListPageHeader from '@/components/ui/ListPageHeader';
 import MemberTagRow from '@/components/members/tags/MemberTagRow';
@@ -41,10 +42,10 @@ export default function MemberTagsPage() {
   };
 
   const remove = async (tag: MemberTag) => {
-    const question = tag.memberCount > 0
-      ? `Eticheta „${tag.name}” este pusă pe ${tag.memberCount} ${tag.memberCount === 1 ? 'membru' : 'membri'}. O ștergeți de pe toți?`
-      : `Ștergeți eticheta „${tag.name}”?`;
-    if (!confirm(question)) return;
+    const detail = tag.memberCount > 0
+      ? `Eticheta va dispărea din ${tag.memberCount === 1 ? 'fișa unui membru' : `fișele a ${tag.memberCount} membri`}.`
+      : '';
+    if (!await confirmAction(`Ștergi eticheta „${tag.name}”?`, detail, 'Șterge eticheta', true)) return;
     setError(''); setNotice('');
     try {
       await memberTagApi.remove(tag.id);

@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -62,10 +63,10 @@ export default function FamiliesPage() {
       await familyApi.delete(familyToDelete.id);
       setFamilyToDelete(null);
       loadFamilies();
-      alert('Familie ștearsă cu succes');
+      notify.success('Familie ștearsă cu succes');
     } catch (error: any) {
       const errorMsg = error?.response?.data?.message || 'Eroare la ștergerea familiei';
-      alert(errorMsg);
+      notify.error(errorMsg);
     } finally {
       setDeleting(false);
     }

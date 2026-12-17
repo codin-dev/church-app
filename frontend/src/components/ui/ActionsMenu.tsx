@@ -51,6 +51,7 @@ export default function ActionsMenu({ items, label, triggerClassName, trigger, a
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         setOpen(false);
         buttonRef.current?.focus();
       }
@@ -124,6 +125,7 @@ export default function ActionsMenu({ items, label, triggerClassName, trigger, a
                 disabled={item.disabled}
                 onClick={() => {
                   setOpen(false);
+                  buttonRef.current?.focus();
                   item.onClick?.();
                 }}
                 className={cls}

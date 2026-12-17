@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { meetingMinutesApi, CreateMeetingMinuteData } from '@/lib/api/meetingMinutes';
@@ -106,11 +107,11 @@ export default function NewMeetingMinutePage() {
       }
 
       const result = await meetingMinutesApi.create(submitData);
-      alert('Procesul verbal a fost creat cu succes');
+      notify.success('Procesul verbal a fost creat cu succes');
       router.push(`/dashboard/meeting-minutes/${result.id}`);
     } catch (err: any) {
       console.error('Error creating meeting minute:', err);
-      alert(err.response?.data?.error || 'Eroare la crearea procesului verbal');
+      notify.error(err.response?.data?.error || 'Eroare la crearea procesului verbal');
     } finally {
       setLoading(false);
     }

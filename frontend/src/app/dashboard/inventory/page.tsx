@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -69,20 +70,20 @@ export default function InventoryPage() {
       setItems(response.items);
       setTotal(response.total);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la încărcarea inventarului');
+      notify.error(err.response?.data?.error || 'Eroare la încărcarea inventarului');
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id: number, name: string) => {
-    if (!confirm(`Sigur doriți să ștergeți "${name}" din inventar?`)) return;
+    if (!await confirmAction(`Ștergi „${name}” din inventar?`, '', 'Șterge din inventar', true)) return;
 
     try {
       await inventoryApi.delete(id);
       loadItems();
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la ștergerea articolului');
+      notify.error(err.response?.data?.error || 'Eroare la ștergerea articolului');
     }
   };
 
@@ -90,7 +91,7 @@ export default function InventoryPage() {
     try {
       await inventoryApi.exportCSV();
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la exportul datelor');
+      notify.error(err.response?.data?.error || 'Eroare la exportul datelor');
     }
   };
 

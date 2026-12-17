@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { memberApi } from '@/lib/memberApi';
 import { Member } from '@/types';
@@ -123,10 +124,10 @@ export default function MembersPage() {
       await memberApi.delete(memberToDelete.id);
       setMemberToDelete(null);
       loadMembers();
-      alert('Membru șters cu succes');
+      notify.success('Membru șters cu succes');
     } catch (error: any) {
       const errorMsg = error?.response?.data?.message || 'Eroare la ștergerea membrului';
-      alert(errorMsg);
+      notify.error(errorMsg);
     } finally {
       setDeleting(false);
     }

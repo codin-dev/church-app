@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import ContactMenu from '@/components/ui/ContactMenu';
 import Link from 'next/link';
@@ -24,32 +25,30 @@ export default function DuplicateMembers() {
       setHasRun(true);
     } catch (error) {
       console.error('Failed to load duplicate members:', error);
-      alert('Eroare la încărcarea membrilor duplicați');
+      notify.error('Eroare la încărcarea membrilor duplicați');
     } finally {
       setLoading(false);
     }
   };
 
   const handleMergeMembers = async (keepMemberId: number, removeMemberId: number, groupId: string) => {
-    if (!confirm(`Sigur doriți să uniți acești membri? Membrul ID ${removeMemberId} va fi șters (soft delete) și toate relațiile vor fi transferate la membrul ID ${keepMemberId}.`)) {
+    if (!await confirmAction('Unești cele două fișe?', `Fișa cu ID-ul ${removeMemberId} va fi ștearsă. Toate legăturile ei vor trece la fișa cu ID-ul ${keepMemberId}.`, 'Unește fișele', true)) {
       return;
     }
 
     setMergingGroupId(groupId);
     try {
       const result = await diagnosticsApi.mergeMembers(keepMemberId, removeMemberId);
-      alert(
-        `Membrii au fost uniți cu succes!\n\n` +
+      notify.success(`Membrii au fost uniți cu succes!\n\n` +
         `Relații transferate: ${result.transferredRelationships}\n` +
-        `Cont utilizator transferat: ${result.transferredUser ? 'Da' : 'Nu'}`
-      );
+        `Cont utilizator transferat: ${result.transferredUser ? 'Da' : 'Nu'}`);
 
       // Remove the merged group from the list
       setDuplicates(prev => prev.filter(g => g.duplicateId !== groupId));
     } catch (error) {
       console.error('Failed to merge members:', error);
       // The server says why a merge is refused (not a duplicate, the church leader, an account to move)
-      alert(error instanceof Error && error.message ? error.message : 'Eroare la unirea membrilor');
+      notify.error(error instanceof Error && error.message ? error.message : 'Eroare la unirea membrilor');
     } finally {
       setMergingGroupId(null);
     }

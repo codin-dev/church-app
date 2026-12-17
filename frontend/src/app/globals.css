@@ -1,26 +1,28 @@
 @import "tailwindcss";
+@import "./appearance.css";
+@import "./dialogs.css";
 
 /* Design system: semantic tokens on top of Tailwind's palette */
 @theme inline {
   --font-display: var(--font-source-serif), Georgia, "Times New Roman", serif;
 
   --color-ground: var(--color-slate-50);
-  --color-surface: #ffffff;
-  --color-ink: var(--color-slate-950);
-  --color-ink-body: var(--color-slate-900);
-  --color-ink-soft: var(--color-slate-600);
-  --color-ink-muted: var(--color-slate-500);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-body: var(--ink);
+  --color-ink-soft: var(--soft);
+  --color-ink-muted: var(--muted-ink);
   --color-line: var(--color-slate-200);
   --color-line-strong: var(--color-slate-300);
   /* Church colors: --church-primary and --church-accent are set at runtime (see lib/theme.ts) */
   --color-brand: var(--church-primary);
   --color-brand-deep: color-mix(in oklab, var(--church-primary) 80%, black);
-  --color-brand-ink: color-mix(in oklab, var(--church-primary) 88%, black);
-  --color-focus: color-mix(in oklab, var(--church-primary) 85%, black);
-  --color-brand-50: color-mix(in oklab, var(--church-primary) 6%, white);
-  --color-brand-100: color-mix(in oklab, var(--church-primary) 12%, white);
-  --color-brand-200: color-mix(in oklab, var(--church-primary) 24%, white);
-  --color-brand-300: color-mix(in oklab, var(--church-primary) 40%, white);
+  --color-brand-ink: var(--brand-ink);
+  --color-focus: color-mix(in oklab, var(--brand-ink) 85%, var(--ink));
+  --color-brand-50: color-mix(in oklab, var(--church-primary) 6%, var(--surface));
+  --color-brand-100: color-mix(in oklab, var(--church-primary) 12%, var(--surface));
+  --color-brand-200: color-mix(in oklab, var(--church-primary) 24%, var(--surface));
+  --color-brand-300: color-mix(in oklab, var(--church-primary) 40%, var(--surface));
   /* Accent: decorative marks only (rules, dots, ticks) — never text, one per view */
   --color-accent: var(--church-accent);
   --color-accent-ink: color-mix(in oklab, var(--church-accent) 75%, black);
@@ -35,7 +37,7 @@
 }
 
 body {
-  color: var(--color-ink-body);
+  color: var(--ink);
   background: var(--color-ground);
 }
 
