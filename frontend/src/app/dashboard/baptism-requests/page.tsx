@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldError } from '@/components/feedback/FieldError';
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import ContactMenu from '@/components/ui/ContactMenu';
 import { useState, useEffect } from 'react';
 import { formatRegistryNumber } from '@/lib/registryNumber';
@@ -12,6 +14,7 @@ import YearPicker from '@/components/ui/YearPicker';
 const createdAt = (request: BaptismRequest) => request.created_at;
 
 export default function BaptismRequestsPage() {
+  const [validation, setValidation] = useState('');
   const [requests, setRequests] = useState<BaptismRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'completed'>('pending');
@@ -40,55 +43,55 @@ export default function BaptismRequestsPage() {
   };
 
   const handleApprove = async (id: number) => {
-    if (!confirm('Sigur doriți să aprobați această cerere de botez? Se va genera un document PDF.')) return;
+    if (!await confirmAction('Aprobi cererea de botez?', 'La aprobare se generează un document PDF.', 'Aprobă')) return;
 
     try {
       await baptismRequestApi.approve(id);
       loadRequests();
-      alert('Cerere aprobată cu succes! PDF-ul a fost generat.');
+      notify.success('Cerere aprobată cu succes! PDF-ul a fost generat.');
     } catch (error) {
-      alert('Eroare la aprobare');
+      notify.error('Eroare la aprobare');
     }
   };
 
   const handleReject = async (id: number) => {
     if (!rejectReason.trim()) {
-      alert('Introduceți un motiv pentru respingere');
+      setValidation('Introduceți un motiv pentru respingere');
       return;
     }
 
     try {
       await baptismRequestApi.reject(id, rejectReason);
       setSelectedId(null);
-      setRejectReason('');
+      setValidation(''); setRejectReason('');
       loadRequests();
-      alert('Cerere respinsă');
+      notify.success('Cerere respinsă');
     } catch (error) {
-      alert('Eroare la respingere');
+      notify.error('Eroare la respingere');
     }
   };
 
   const handleComplete = async (id: number) => {
-    if (!confirm('Sigur doriți să marcați această cerere ca finalizată (botezul a avut loc)?')) return;
+    if (!await confirmAction('Botezul a avut loc?', 'Cererea va fi marcată ca finalizată.', 'Confirmă botezul')) return;
 
     try {
       await baptismRequestApi.complete(id);
       loadRequests();
-      alert('Cerere marcată ca finalizată');
+      notify.success('Cerere marcată ca finalizată');
     } catch (error) {
-      alert('Eroare la finalizare');
+      notify.error('Eroare la finalizare');
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Sigur doriți să ștergeți această cerere? Acțiunea este ireversibilă!')) return;
+    if (!await confirmAction('Ștergi cererea de botez?', 'După ștergere, nu o mai poți recupera.', 'Șterge cererea', true)) return;
 
     try {
       await baptismRequestApi.delete(id);
       loadRequests();
-      alert('Cerere ștearsă cu succes');
+      notify.success('Cerere ștearsă cu succes');
     } catch (error) {
-      alert('Eroare la ștergere');
+      notify.error('Eroare la ștergere');
     }
   };
 
@@ -96,7 +99,7 @@ export default function BaptismRequestsPage() {
     try {
       await baptismRequestApi.downloadPdf(id);
     } catch (error) {
-      alert('Eroare la descărcarea PDF-ului');
+      notify.error('Eroare la descărcarea PDF-ului');
     }
   };
 
@@ -342,12 +345,13 @@ export default function BaptismRequestsPage() {
                       Motiv respingere
                     </label>
                     <textarea id="requests-rejectReason"
-                      value={rejectReason}
-                      onChange={(e) => setRejectReason(e.target.value)}
+                      value={rejectReason} aria-invalid={!!validation} aria-describedby="reason-error"
+                      onChange={(e) => { setValidation(''); setRejectReason(e.target.value); }}
                       className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:border-focus focus:ring-focus/20 focus:outline-none"
                       rows={3}
                       placeholder="Introduceți motivul respingerii..."
                     />
+                    <FieldError id="reason-error" message={validation} />
                     <div className="mt-2 flex gap-2">
                       <button
                         onClick={() => handleReject(request.id)}
@@ -358,7 +362,7 @@ export default function BaptismRequestsPage() {
                       <button
                         onClick={() => {
                           setSelectedId(null);
-                          setRejectReason('');
+                          setValidation(''); setRejectReason('');
                         }}
                         className="bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 min-h-12"
                       >

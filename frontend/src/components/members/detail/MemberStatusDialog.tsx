@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Dialog } from '@/components/feedback/Dialog';
+import { useState } from 'react';
 import { X } from 'lucide-react';
 import { memberApi, type MemberStatusImpact } from '@/lib/memberApi';
 import { todayInBucharest } from '@/lib/projectFormat';
@@ -46,12 +47,6 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
   const [impact, setImpact] = useState<{ status: MemberStatusValue; data: MemberStatusImpact } | null>(null);
   const [loadingImpact, setLoadingImpact] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !saving) onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose, saving]);
 
   const patch = (change: Partial<StatusForm>) => { setForm(f => ({ ...f, ...change })); setError(''); };
 
@@ -113,8 +108,8 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
   const danger = step === 3 && form.status !== 'active';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="presentation">
-      <div role="dialog" aria-modal="true" aria-labelledby="status-dialog-title"
+    <Dialog onDismiss={onClose} labelledBy="status-dialog-title" protectChanges expanded busy={saving}>
+      <div
         className="flex max-h-[92vh] w-full max-w-lg flex-col rounded-2xl bg-surface shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-line p-5">
           <div>
@@ -123,7 +118,7 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
           </div>
           <div className="flex items-center gap-2">
             <span className="whitespace-nowrap text-sm text-slate-500">Pasul {step} din 3</span>
-            <button type="button" onClick={onClose} disabled={saving} aria-label="Închide"
+            <button type="button" data-dismiss disabled={saving} aria-label="Închide"
               className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100">
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -143,7 +138,7 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
         </div>
 
         <div className="flex flex-col-reverse gap-2 border-t border-line p-5 sm:flex-row sm:justify-end">
-          <button type="button" onClick={back} disabled={saving}
+          <button type="button" data-dismiss={step === 1 ? true : undefined} onClick={back} disabled={saving}
             className="min-h-12 rounded-xl border border-line-strong bg-surface px-5 text-slate-800 hover:bg-slate-50 disabled:opacity-50">
             {step === 1 ? 'Anulează' : 'Înapoi'}
           </button>
@@ -153,6 +148,6 @@ export default function MemberStatusDialog({ member, initialStatus, onClose, onC
           </button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

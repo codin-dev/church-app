@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import ContactMenu from '@/components/ui/ContactMenu';
 import Link from 'next/link';
@@ -38,7 +39,7 @@ export default function AdultDependents() {
       setHasRun(true);
     } catch (error) {
       console.error('Failed to load adult dependents:', error);
-      alert('Eroare la încărcarea aparținătorilor adulți');
+      notify.error('Eroare la încărcarea aparținătorilor adulți');
     } finally {
       setLoading(false);
     }
@@ -64,13 +65,11 @@ export default function AdultDependents() {
 
   const handleMarkInactive = async () => {
     if (selectedIds.size === 0) {
-      alert('Selectați cel puțin un membru');
+      notify.error('Selectați cel puțin un membru');
       return;
     }
 
-    const confirmed = confirm(
-      `Doriți să marcați ${selectedIds.size} aparținători ca inactivi?\n\nMotiv: Membri aparținători deveniți adulți\n\nAceștia vor fi setați cu status "Inactiv (Manual)".`
-    );
+    const confirmed = await confirmAction('Marchezi persoanele selectate ca inactive?', `Persoane selectate: ${selectedIds.size}. Vor avea statusul „Inactiv (Manual)” pentru că au devenit majore.`, 'Marchează ca inactive');
 
     if (!confirmed) return;
 
@@ -81,7 +80,7 @@ export default function AdultDependents() {
       });
 
       const updated = result.data?.updated || selectedIds.size;
-      alert(`✓ ${updated} aparținători marcați ca inactivi cu succes!`);
+      notify.success(`${updated} aparținători marcați ca inactivi cu succes!`);
 
       // Reload list
       setSelectedIds(new Set());
@@ -89,7 +88,7 @@ export default function AdultDependents() {
     } catch (error: any) {
       console.error('Failed to mark members inactive:', error);
       const errorMsg = error?.response?.data?.message || 'Nu s-au putut marca membrii ca inactivi';
-      alert(`Eroare: ${errorMsg}`);
+      notify.error(`Eroare: ${errorMsg}`);
     } finally {
       setMarking(false);
     }

@@ -1,5 +1,7 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { secretariatReportApi, SecretariatReportListItem } from '@/lib/secretariatReportApi';
@@ -41,14 +43,14 @@ export default function SecretariatReportsPage() {
       }
     } catch (error) {
       console.error('Failed to generate report:', error);
-      alert('Eroare la generarea raportului');
+      notify.error('Eroare la generarea raportului');
     } finally {
       setGenerating(false);
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Sigur doriți să ștergeți acest raport?')) return;
+    if (!await confirmAction('Ștergi raportul?', 'Raportul nu va mai apărea în listă.', 'Șterge raportul', true)) return;
     try {
       const response = await secretariatReportApi.delete(id);
       if (response.success) {
@@ -75,7 +77,7 @@ export default function SecretariatReportsPage() {
       URL.revokeObjectURL(link.href);
     } catch (error) {
       console.error('Failed to download:', error);
-      alert('Eroare la descărcarea fișierului');
+      notify.error('Eroare la descărcarea fișierului');
     }
   };
 
@@ -174,7 +176,7 @@ export default function SecretariatReportsPage() {
 
       {/* Generate Modal */}
       {showGenerateModal && (
-        <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50">
+        <Dialog onDismiss={() => setShowGenerateModal(false)}>
           <div className="bg-white rounded-lg p-6 w-96">
             <h2 className="text-xl font-bold text-slate-900 mb-4">Generează Raport Secretariat</h2>
             <div className="mb-4">
@@ -189,9 +191,9 @@ export default function SecretariatReportsPage() {
                 ))}
               </select>
             </div>
-            <div className="flex justify-end gap-3">
+            <div data-actions className="flex justify-end gap-3">
               <button
-                onClick={() => setShowGenerateModal(false)}
+                data-dismiss
                 className="px-4 py-2 text-slate-800 bg-surface border border-line-strong rounded-xl hover:bg-slate-50 min-h-12"
                 disabled={generating}
               >
@@ -206,7 +208,7 @@ export default function SecretariatReportsPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { communicationApi, CommunicationFilters, EmailRecipient, BulkEmailResult } from '@/lib/communicationApi';
 import { PushBroadcastPanel } from '@/components/pwa/PushBroadcastPanel';
@@ -99,9 +100,7 @@ export default function CommunicationPage() {
       setSendError('Selectați între 1 și 500 de destinatari pentru fiecare trimitere.');
       return;
     }
-    const confirmed = window.confirm(
-      `Trimiteți acest email către ${selectedIds.length} destinatari? Fiecare destinatar va primi un mesaj separat.`
-    );
+    const confirmed = await confirmAction('Trimiți mesajul?', `Destinatari: ${selectedIds.length}. Fiecare va primi un e-mail separat.`, 'Trimite mesajul');
     if (!confirmed) return;
 
     setSending(true);

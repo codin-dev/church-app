@@ -121,10 +121,23 @@ test.describe('invitations and old pages', () => {
     await expect(page).toHaveURL(/\/dashboard\/users$/);
   });
 
-  test('the singers page links to the module instead of assigning roles', async ({ page }) => {
+  test('the songs hub requires a confirmation before disconnecting and has no role assignments', async ({ page }) => {
     await setupAccess(page);
-    await page.goto('/dashboard/songs/members');
-    await expect(page.getByRole('link', { name: 'Deschide Utilizatori și acces →' })).toHaveAttribute('href', '/dashboard/users?role=cantaret_view');
+    let disconnected = false;
+    await page.route('**/api/v1/songs-hub', route => {
+      if (route.request().method() === 'DELETE') disconnected = true;
+      return route.fulfill({ json: { success: true, data: { connected: !disconnected } } });
+    });
+    await page.goto('/dashboard/settings/songs-hub');
     await expect(page.getByRole('button', { name: /Adaugă/ })).toHaveCount(0);
+    const trigger = page.getByRole('button', { name: 'Deconectează', exact: true });
+    await trigger.click();
+    const dialog = page.getByRole('dialog', { name: 'Deconectare' });
+    await dialog.getByText('Anulează').click();
+    expect(disconnected).toBe(false);
+    await trigger.click();
+    await dialog.getByText('Deconectează').click();
+    await expect(page.getByLabel('Cod de conectare')).toBeVisible();
+    expect(disconnected).toBe(true);
   });
 });

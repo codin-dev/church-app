@@ -1,9 +1,9 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useState } from 'react';
 import { Lock } from 'lucide-react';
 import { secondaryButtonClass } from '@/components/ui/ListPageHeader';
-import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { registryApi } from '@/lib/api/registry';
 
 /** Closes a finished year after a confirmation; afterwards the year is read-only. */
@@ -11,7 +11,6 @@ export default function CloseYearButton({ year, onClosed }: { year: number; onCl
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  useEscapeKey(() => setConfirming(false), confirming);
 
   const close = async () => {
     setSaving(true);
@@ -34,13 +33,13 @@ export default function CloseYearButton({ year, onClosed }: { year: number; onCl
         Închide anul {year}
       </button>
       {confirming && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 sm:items-center sm:p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="close-year-title" className="w-full max-w-lg rounded-t-2xl bg-white p-6 sm:rounded-2xl">
-            <p id="close-year-title" className="text-lg text-ink">
-              Închizi anul {year}? După închidere nu se mai poate modifica nimic în el.
-            </p>
+        <Dialog onDismiss={() => setConfirming(false)} labelledBy="close-year-title" busy={saving}>
+          <div className="w-full max-w-lg rounded-t-2xl bg-white p-6 sm:rounded-2xl">
+            <h2 id="close-year-title">Închizi anul {year}?</h2>
+            <p className="mt-2 text-ink-soft">După închidere nu se mai poate modifica nimic în el.</p>
             {error && <p role="alert" className="mt-3 text-base text-red-700">{error}</p>}
-            <div className="mt-5 flex gap-3">
+            <div data-actions className="mt-5 flex gap-3">
+              <button type="button" data-dismiss data-initial-focus className={secondaryButtonClass}>Renunță</button>
               <button
                 type="button"
                 onClick={close}
@@ -49,10 +48,9 @@ export default function CloseYearButton({ year, onClosed }: { year: number; onCl
               >
                 Închide anul
               </button>
-              <button type="button" onClick={() => setConfirming(false)} className={secondaryButtonClass}>Renunță</button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </>
   );

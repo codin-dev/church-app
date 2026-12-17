@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import ContactMenu from '@/components/ui/ContactMenu';
 import Link from 'next/link';
@@ -29,7 +30,7 @@ export default function DuplicateContacts({ type }: Props) {
       setHasRun(true);
     } catch (error) {
       console.error(`Failed to load duplicate ${type}s:`, error);
-      alert(`Eroare la încărcarea ${type === 'phone' ? 'numerelor duplicate' : 'email-urilor duplicate'}`);
+      notify.error(`Eroare la încărcarea ${type === 'phone' ? 'numerelor duplicate' : 'email-urilor duplicate'}`);
     } finally {
       setLoading(false);
     }

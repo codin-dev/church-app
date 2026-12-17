@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getReleaseNotice, markReleaseNoticeSeen } from '@/lib/api/system';
@@ -65,9 +66,6 @@ export default function ReleaseNoticeModal() {
     if (!visible) return;
     // preventScroll: focusing the button at the bottom would scroll long notes past the title
     button.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, [visible]);
 
   const acknowledge = useCallback(async () => {
@@ -102,12 +100,8 @@ export default function ReleaseNoticeModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 sm:items-center">
+    <Dialog onDismiss={() => setOpen(false)} id={DIALOG_ID} labelledBy="release-notice-title">
       <div
-        id={DIALOG_ID}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="release-notice-title"
         className="flex max-h-[90vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
       >
         <h2 id="release-notice-title" className="text-xl font-semibold text-ink">{title}</h2>
@@ -120,6 +114,6 @@ export default function ReleaseNoticeModal() {
           Am înțeles
         </button>
       </div>
-    </div>
+    </Dialog>
   );
 }

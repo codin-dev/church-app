@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useEffect, useRef, useState } from 'react';
 import type { Member } from '@/types';
 import { memberApi } from '@/lib/memberApi';
@@ -38,12 +39,6 @@ export default function EditSectionModal({ member, section, onClose, onSaved, on
   const title = SECTION_TITLES[section];
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !saving) onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose, saving]);
-
-  useEffect(() => {
     dialogRef.current?.querySelector<HTMLElement>('input, select, textarea')?.focus();
   }, []);
 
@@ -67,13 +62,12 @@ export default function EditSectionModal({ member, section, onClose, onSaved, on
 
   const props = { form, onChange: change, idPrefix: `modal-${section}` };
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 sm:items-center sm:p-4"
-      onMouseDown={event => { if (event.target === event.currentTarget && !saving) onClose(); }}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="edit-section-title"
+    <Dialog onDismiss={onClose} protectChanges expanded busy={saving} labelledBy="edit-section-title">
+      <div ref={dialogRef}
         className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-t-3xl bg-white shadow-xl sm:rounded-3xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5">
           <h2 id="edit-section-title" className="text-xl font-bold text-slate-900">Modifică: {title}</h2>
-          <button type="button" onClick={onClose} disabled={saving} aria-label="Închide"
+          <button type="button" data-dismiss disabled={saving} aria-label="Închide"
             className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100">✕</button>
         </div>
 
@@ -89,8 +83,8 @@ export default function EditSectionModal({ member, section, onClose, onSaved, on
             {section === 'notes' && <NotesSection {...props} />}
           </div>
 
-          <div className="flex flex-col-reverse gap-3 border-t border-slate-200 px-6 py-4 sm:flex-row sm:justify-end">
-            <button type="button" onClick={onClose} disabled={saving}
+          <div data-actions className="flex flex-col-reverse gap-3 border-t border-slate-200 px-6 py-4 sm:flex-row sm:justify-end">
+            <button type="button" data-dismiss disabled={saving}
               className="min-h-12 rounded-xl border border-line-strong bg-surface px-5 font-semibold text-slate-800 hover:bg-slate-50">
               Anulează
             </button>
@@ -101,6 +95,6 @@ export default function EditSectionModal({ member, section, onClose, onSaved, on
           </div>
         </form>
       </div>
-    </div>
+    </Dialog>
   );
 }

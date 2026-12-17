@@ -12,7 +12,7 @@
 .backButton {
   background: none;
   border: none;
-  color: var(--church-primary);
+  color: var(--brand-ink);
   font-size: 0.875rem;
   cursor: pointer;
   padding: 0.5rem 0;
@@ -24,7 +24,7 @@
 }
 
 .backButton:hover {
-  color: var(--church-primary);
+  color: var(--brand-ink);
   text-decoration: underline;
 }
 
@@ -42,7 +42,7 @@
   font-family: var(--font-source-serif), Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #020617;
+  color: var(--ink);
 }
 
 .metadata {
@@ -62,22 +62,22 @@
 }
 
 .statusActive {
-  background: #d1fae5;
-  color: #065f46;
+  background: var(--color-emerald-100);
+  color: light-dark(#065f46, #6ee7b7);
 }
 
 .statusExpired {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--color-amber-100);
+  color: light-dark(#92400e, #fde68a);
 }
 
 .statusArchived {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--color-slate-100);
+  color: var(--soft);
 }
 
 .version {
-  color: #64748b;
+  color: var(--muted-ink);
   font-size: 0.875rem;
   font-weight: 500;
 }
@@ -107,8 +107,8 @@
 }
 
 .secondaryButton {
-  background: white;
-  color: var(--church-primary);
+  background: var(--surface);
+  color: var(--brand-ink);
   border: 1px solid var(--church-primary);
   padding: 0.625rem 1.25rem;
   border-radius: 12px;
@@ -119,7 +119,7 @@
 }
 
 .secondaryButton:hover {
-  background: #eff6ff;
+  background: var(--color-blue-50);
 }
 
 /* View Toggle */
@@ -127,7 +127,7 @@
   display: flex;
   gap: 0.5rem;
   margin-bottom: 2rem;
-  border-bottom: 2px solid #e2e8f0;
+  border-bottom: 2px solid var(--color-slate-200);
 }
 
 .toggleButton {
@@ -136,19 +136,19 @@
   padding: 0.75rem 1.5rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #64748b;
+  color: var(--muted-ink);
   cursor: pointer;
   border-bottom: 3px solid transparent;
   transition: all 0.2s;
 }
 
 .toggleButton:hover {
-  color: var(--church-primary);
-  background: #f1f5f9;
+  color: var(--brand-ink);
+  background: var(--color-slate-100);
 }
 
 .toggleActive {
-  color: var(--church-primary) !important;
+  color: var(--brand-ink) !important;
   border-bottom-color: var(--church-primary) !important;
 }
 
@@ -160,8 +160,8 @@
 }
 
 .section {
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--color-slate-200);
   border-radius: 16px;
   padding: 1.5rem;
 }
@@ -176,7 +176,7 @@
 .sectionTitle {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink);
   margin: 0 0 1.5rem 0;
 }
 
@@ -198,19 +198,19 @@
 }
 
 .infoLabel {
-  color: #64748b;
+  color: var(--muted-ink);
   font-size: 0.875rem;
   font-weight: 500;
 }
 
 .infoValue {
-  color: #0f172a;
+  color: var(--ink);
   font-size: 1rem;
 }
 
 .notesText {
   margin: 0;
-  color: #475569;
+  color: var(--soft);
   font-size: 0.875rem;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -227,14 +227,14 @@
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-slate-200);
   border-radius: 12px;
   transition: all 0.2s;
 }
 
 .memberCard:hover {
-  border-color: #cbd5e1;
-  background: #f8fafc;
+  border-color: var(--color-slate-300);
+  background: var(--color-slate-50);
 }
 
 .memberInfo {
@@ -244,12 +244,12 @@
 .memberName {
   font-size: 1rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink);
   margin-bottom: 0.25rem;
 }
 
 .memberRole {
-  color: var(--church-primary);
+  color: var(--brand-ink);
   font-size: 0.875rem;
   font-weight: 500;
   margin-bottom: 0.25rem;
@@ -259,7 +259,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
-  color: #64748b;
+  color: var(--muted-ink);
   font-size: 0.75rem;
   margin-top: 0.5rem;
 }
@@ -270,8 +270,8 @@
 }
 
 .deleteButton {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--color-red-100);
+  color: light-dark(#b91c1c, #fca5a5);
   border: none;
   padding: 0.5rem;
   border-radius: 12px;
@@ -281,7 +281,7 @@
 }
 
 .deleteButton:hover {
-  background: #fecaca;
+  background: var(--color-red-200);
 }
 
 /* Timeline */
@@ -297,7 +297,7 @@
   top: 0;
   bottom: 0;
   width: 2px;
-  background: #e2e8f0;
+  background: var(--color-slate-200);
 }
 
 .timelineEntry {
@@ -322,21 +322,21 @@
 }
 
 .timelineContent {
-  background: #f8fafc;
+  background: var(--color-slate-50);
   padding: 1rem;
   border-radius: 12px;
   border-left: 3px solid var(--church-primary);
 }
 
 .timelineDescription {
-  color: #0f172a;
+  color: var(--ink);
   font-size: 0.875rem;
   line-height: 1.5;
   margin-bottom: 0.5rem;
 }
 
 .timelineMeta {
-  color: #64748b;
+  color: var(--muted-ink);
   font-size: 0.75rem;
 }
 
@@ -355,7 +355,7 @@
 .spinner {
   width: 48px;
   height: 48px;
-  border: 4px solid #e2e8f0;
+  border: 4px solid var(--color-slate-200);
   border-top-color: var(--church-primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
@@ -367,11 +367,11 @@
 }
 
 .error {
-  color: #b91c1c;
+  color: light-dark(#b91c1c, #fca5a5);
 }
 
 .empty {
-  color: #64748b;
+  color: var(--muted-ink);
   padding: 2rem;
 }
 

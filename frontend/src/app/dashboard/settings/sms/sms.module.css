@@ -1,13 +1,13 @@
 .tabs {
   display: flex;
   gap: 0.5rem;
-  border-bottom: 2px solid #e2e8f0;
+  border-bottom: 2px solid var(--color-slate-200);
 }
 
 .tab {
   padding: 0.75rem 1.5rem;
   font-weight: 500;
-  color: #64748b;
+  color: var(--muted-ink);
   background: transparent;
   border: none;
   border-bottom: 3px solid transparent;
@@ -17,12 +17,12 @@
 }
 
 .tab:hover {
-  color: #1e293b;
-  background-color: #f1f5f9;
+  color: var(--ink);
+  background-color: var(--color-slate-100);
 }
 
 .tabActive {
-  color: var(--church-primary);
+  color: var(--brand-ink);
   border-bottom-color: var(--church-primary);
 }
 

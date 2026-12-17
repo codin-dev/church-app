@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useEffect, useRef } from 'react';
 import { PlusSquare, Share, X } from 'lucide-react';
 
@@ -19,19 +20,11 @@ export function IosInstallDialog({ onClose }: IosInstallDialogProps) {
 
   useEffect(() => {
     closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-4" onClick={onClose}>
+    <Dialog onDismiss={onClose} labelledBy="ios-install-title">
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ios-install-title"
         className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-sheet"
         onClick={(event) => event.stopPropagation()}
       >
@@ -42,7 +35,7 @@ export function IosInstallDialog({ onClose }: IosInstallDialogProps) {
           <button
             ref={closeRef}
             type="button"
-            onClick={onClose}
+            data-dismiss
             aria-label="Închide"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100"
           >
@@ -64,12 +57,12 @@ export function IosInstallDialog({ onClose }: IosInstallDialogProps) {
         </ol>
         <button
           type="button"
-          onClick={onClose}
+          data-dismiss
           className="mt-6 w-full min-h-12 rounded-xl bg-brand px-5 text-lg font-semibold text-white hover:bg-brand-deep"
         >
           Am înțeles
         </button>
       </div>
-    </div>
+    </Dialog>
   );
 }

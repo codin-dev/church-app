@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -48,7 +49,6 @@ export default function MemberDetailPage() {
   const [showUpdateRequest, setShowUpdateRequest] = useState(false);
   // The card being edited in a modal, if any
   const [editing, setEditing] = useState<MemberSection | null>(null);
-  const [toast, setToast] = useState('');
 
   const can = {
     edit: hasPermission('edit_members'),
@@ -61,12 +61,6 @@ export default function MemberDetailPage() {
     loadMember();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(''), 5000);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   const loadMember = async () => {
     try {
@@ -99,21 +93,22 @@ export default function MemberDetailPage() {
     try {
       await memberApi.openSheetPdf(member!.id);
     } catch {
-      alert('Nu am putut genera fișa membrului. Încercați din nou.');
+      notify.error('Nu am putut genera fișa membrului. Încercați din nou.');
     } finally {
       setPrintingSheet(false);
     }
   };
 
   const handleCreateAccount = async () => {
-    if (!confirm('Sigur doriți să creați un cont pentru acest membru? Va primi email și parolă temporară.')) return;
+    if (!member) return;
+    if (!await confirmAction(`Creezi un cont pentru ${member.full_name}?`, 'Vei primi datele de autentificare și o parolă temporară.', 'Creează contul')) return;
     try {
-      const response = await memberApi.createAccount(member!.id);
+      const response = await memberApi.createAccount(member.id);
       if (response.success && response.data) {
         setAccountCredentials({ email: response.data.email, password: response.data.temporaryPassword, roleNote: response.data.roleNote });
       }
     } catch {
-      alert('Eroare la crearea contului. Este posibil ca membrul să aibă deja un cont.');
+      notify.error('Eroare la crearea contului. Este posibil ca membrul să aibă deja un cont.');
     }
   };
 
@@ -220,7 +215,7 @@ export default function MemberDetailPage() {
           onClose={() => setStatusDialog({ open: false })}
           onChanged={message => {
             setStatusDialog({ open: false });
-            setToast(message);
+            notify.success(message);
             setStatusVersion(v => v + 1);
             loadMember();
           }}
@@ -243,11 +238,6 @@ export default function MemberDetailPage() {
         />
       )}
 
-      {toast && (
-        <div role="status" className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md rounded-2xl bg-slate-900 px-5 py-4 text-base text-white shadow-navy sm:bottom-8">
-          {toast}
-        </div>
-      )}
     </div>
   );
 }

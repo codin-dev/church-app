@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useCallback, useEffect, useState } from 'react';
 import { Lock, Plus, Power, Save, Trash2 } from 'lucide-react';
 import ListPageHeader, { primaryButtonClass } from '@/components/ui/ListPageHeader';
@@ -73,8 +74,8 @@ export default function LetterModelsPage() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [dirty]);
 
-  const switchTo = (selection: Selection) => {
-    if (dirty && !confirm('Ai modificări nesalvate. Renunți la ele?')) return;
+  const switchTo = async (selection: Selection) => {
+    if (dirty && !await confirmAction('Modificări nesalvate', 'Ai modificări nesalvate. Renunți la ele?', 'Renunță la modificări', true)) return;
     setNotice('');
     open(selection, types);
   };
@@ -125,8 +126,8 @@ export default function LetterModelsPage() {
       saved.isActive ? 'Tipul a fost dezactivat. Scrisorile deja făcute rămân în listă.' : 'Tipul a fost reactivat.', saved.id);
   };
 
-  const remove = () => {
-    if (!saved || !confirm(`Ștergi definitiv tipul „${saved.name}”?`)) return;
+  const remove = async () => {
+    if (!saved || !await confirmAction(`Ștergi definitiv tipul „${saved.name}”?`, '', 'Șterge tipul', true)) return;
     const next = types.find(t => t.id !== saved.id)?.id ?? 'new';
     act(() => letterApi.deleteType(saved.id), 'Tipul de scrisoare a fost șters.', next);
   };

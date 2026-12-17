@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { accessApi, type InviteInput, type MemberOptionDto, type RoleSummaryDto } from '@/lib/api/access';
@@ -27,12 +28,6 @@ export default function InviteDialog({ roles, onInvited, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState<{ email: string; name: string } | null>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   useEffect(() => {
     if (mode !== 'member' || member) return;
@@ -78,17 +73,14 @@ export default function InviteDialog({ roles, onInvited, onClose }: Props) {
   const tabClass = (on: boolean) => `min-h-11 flex-1 rounded-lg px-3 font-semibold ${on ? 'bg-white text-ink shadow-sm' : 'text-slate-600'}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 sm:items-center" onClick={onClose}>
+    <Dialog onDismiss={onClose} labelledBy="invite-title" protectChanges={!sent} expanded busy={busy}>
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="invite-title"
         onClick={e => e.stopPropagation()}
         className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl"
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id="invite-title" className="text-xl font-semibold text-ink">Invită un om</h2>
-          <button type="button" onClick={onClose} aria-label="Închide" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+          <button type="button" data-dismiss aria-label="Închide" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
@@ -98,7 +90,7 @@ export default function InviteDialog({ roles, onInvited, onClose }: Props) {
             <p role="status" className="rounded-xl bg-emerald-50 p-4 text-emerald-900">
               Am trimis invitația pe {sent.email}. {sent.name} își va alege singur parola.
             </p>
-            <button type="button" onClick={onClose} className="min-h-12 rounded-xl bg-brand px-4 font-semibold text-white">Gata</button>
+            <button type="button" data-dismiss className="min-h-12 rounded-xl bg-brand px-4 font-semibold text-white">Gata</button>
           </div>
         ) : (
           <form onSubmit={submit} className="flex flex-col gap-4">
@@ -175,6 +167,6 @@ export default function InviteDialog({ roles, onInvited, onClose }: Props) {
           </form>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 }

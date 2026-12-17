@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { useEffect, useState } from 'react';
 import { BellRing } from 'lucide-react';
 import { notificationPreferencesApi } from '@/lib/api/notificationPreferences';
@@ -47,8 +48,8 @@ export default function NotificationPrompt() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="presentation">
-      <div role="dialog" aria-modal="true" aria-labelledby="notification-prompt-title" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-surface p-6 shadow-xl">
+    <Dialog onDismiss={() => setStep('hidden')} labelledBy="notification-prompt-title" busy={step === 'saving'}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-surface p-6 shadow-xl">
         <div className="mb-4 flex items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-ink">
             <BellRing className="h-6 w-6" aria-hidden="true" />
@@ -62,7 +63,7 @@ export default function NotificationPrompt() {
             {deviceHint && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-base text-amber-900">{deviceHint}</p>}
             <p className="text-lg text-slate-700">{NOTIFICATION_SETTINGS_WHERE}</p>
             <div className="mt-6 flex justify-end">
-              <button type="button" autoFocus onClick={() => setStep('hidden')}
+              <button type="button" autoFocus data-dismiss
                 className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 py-2 font-semibold text-white transition hover:bg-brand-deep">
                 Am înțeles
               </button>
@@ -87,6 +88,6 @@ export default function NotificationPrompt() {
           </>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 }

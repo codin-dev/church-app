@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { AdminStageDto, ContributionInput, ContributionMethod } from '@/lib/api/projects';
 import MemberPicker from './MemberPicker';
@@ -90,7 +91,7 @@ export default function ContributionForm({ initial, stages, existing, onSave, on
   };
 
   const remove = async () => {
-    if (!onDelete || !window.confirm('Ștergi contribuția? Totalul etapei se va recalcula.')) return;
+    if (!onDelete || !await confirmAction('Ștergi contribuția?', 'Suma va fi scăzută din totalul etapei.', 'Șterge contribuția', true)) return;
     setBusy(true);
     setError('');
     try {

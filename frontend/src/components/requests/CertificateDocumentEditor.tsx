@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { RotateCcw } from 'lucide-react';
@@ -88,10 +89,10 @@ export default function CertificateDocumentEditor({
   const value: string | undefined = edited ? data.bodyHtml : draft?.defaultBodyHtml;
   const labels = VARIANT_LABELS[draft?.audience ?? 'member'];
 
-  const chooseGender = (next: Gender) => {
+  const chooseGender = async (next: Gender) => {
     if (next === gender) return;
     if (edited) {
-      if (!confirm(`Ai modificat textul. Îl înlocuiești cu textul pentru ${labels[next].toLowerCase()}?`)) return;
+      if (!await confirmAction('Înlocuirea textului', `Ai modificat textul. Îl înlocuiești cu textul pentru ${labels[next].toLowerCase()}?`, 'Înlocuiește', true)) return;
       const { bodyHtml: _discarded, ...rest } = data;
       onDataChange({ ...rest, gender: next });
       return;
@@ -99,8 +100,8 @@ export default function CertificateDocumentEditor({
     onDataChange({ ...data, gender: next });
   };
 
-  const resetText = () => {
-    if (!confirm('Revii la textul din model? Modificările tale la text și titlu se pierd.')) return;
+  const resetText = async () => {
+    if (!await confirmAction('Restabilește textul inițial', 'Revii la textul din model? Modificările tale la text și titlu se pierd.', 'Restabilește', true)) return;
     const { bodyHtml: _body, title: _title, ...rest } = data;
     onDataChange(rest);
   };

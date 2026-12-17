@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { committeeApi, Committee } from '@/lib/committeeApi';
@@ -43,11 +44,11 @@ export default function EditCommitteePage() {
           notes: comm.notes || '',
         });
       } else {
-        alert(result.error || 'Comitetul nu a fost găsit');
+        notify.error(result.error || 'Comitetul nu a fost găsit');
         router.push('/dashboard/committees');
       }
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la încărcarea comitetului');
+      notify.error(err.response?.data?.error || 'Eroare la încărcarea comitetului');
       router.push('/dashboard/committees');
     } finally {
       setLoading(false);
@@ -73,13 +74,13 @@ export default function EditCommitteePage() {
       });
 
       if (result.success) {
-        alert('Comitetul a fost actualizat cu succes');
+        notify.success('Comitetul a fost actualizat cu succes');
         router.push(`/dashboard/committees/${committeeId}`);
       } else {
-        alert(result.error || 'Eroare la actualizarea comitetului');
+        notify.error(result.error || 'Eroare la actualizarea comitetului');
       }
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la actualizarea comitetului');
+      notify.error(err.response?.data?.error || 'Eroare la actualizarea comitetului');
     } finally {
       setSubmitting(false);
     }

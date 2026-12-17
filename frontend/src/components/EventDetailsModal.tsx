@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
 import { Event, EventType } from '@/lib/eventApi';
 
 interface EventDetailsModalProps {
@@ -141,7 +142,7 @@ export default function EventDetailsModal({ isOpen, onClose, onEdit, event }: Ev
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
+    <Dialog onDismiss={onClose} expanded>
       <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4">
           <h2 className="text-2xl font-bold text-slate-900">Detalii Eveniment</h2>
@@ -200,9 +201,9 @@ export default function EventDetailsModal({ isOpen, onClose, onEdit, event }: Ev
         </div>
 
         {/* Actions */}
-        <div className="sticky bottom-0 bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-end gap-3">
+        <div data-actions className="sticky bottom-0 bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-end gap-3">
           <button
-            onClick={onClose}
+            data-dismiss
             className="px-4 py-2 border border-slate-300 rounded-xl hover:bg-white transition min-h-12"
           >
             Închide
@@ -215,6 +216,6 @@ export default function EventDetailsModal({ isOpen, onClose, onEdit, event }: Ev
           </button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

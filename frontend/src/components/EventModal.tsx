@@ -1,5 +1,7 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { Event, EventType, CreateEventRequest, eventApi } from '@/lib/eventApi';
 import { useLeaderWords } from '@/hooks/useLeaderWords';
@@ -77,7 +79,7 @@ export default function EventModal({ isOpen, onClose, onSuccess, event }: EventM
       onClose();
     } catch (error) {
       console.error('Failed to save event:', error);
-      alert('Eroare la salvarea evenimentului. Verificați câmpurile obligatorii.');
+      notify.error('Eroare la salvarea evenimentului. Verificați câmpurile obligatorii.');
     } finally {
       setLoading(false);
     }
@@ -92,7 +94,7 @@ export default function EventModal({ isOpen, onClose, onSuccess, event }: EventM
   const eventType = formData.event_type || 'baptism';
 
   return (
-    <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
+    <Dialog onDismiss={onClose} protectChanges expanded busy={loading}>
       <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4">
           <h2 className="text-2xl font-bold text-slate-900">
@@ -319,10 +321,10 @@ export default function EventModal({ isOpen, onClose, onSuccess, event }: EventM
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
+          <div data-actions className="flex justify-end gap-3 pt-4 border-t border-slate-200">
             <button
               type="button"
-              onClick={onClose}
+              data-dismiss
               className="px-4 py-2 border border-slate-300 rounded-xl hover:bg-slate-50 transition min-h-12"
               disabled={loading}
             >
@@ -338,6 +340,6 @@ export default function EventModal({ isOpen, onClose, onSuccess, event }: EventM
           </div>
         </form>
       </div>
-    </div>
+    </Dialog>
   );
 }

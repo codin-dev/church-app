@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { singingGroupsApi, SingingGroupSchedule, SingingGroup } from '@/lib/api/singingGroups';
@@ -20,9 +21,6 @@ export default function SingingGroupSchedulePage() {
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingImage, setExportingImage] = useState(false);
   const [unavailabilities, setUnavailabilities] = useState<MemberUnavailability[]>([]);
-  const [confirmDialog, setConfirmDialog] = useState<{
-    isOpen: boolean; title: string; message: string; onConfirm: () => void;
-  }>({ isOpen: false, title: '', message: '', onConfirm: () => {} });
 
   useEffect(() => {
     loadData();
@@ -71,23 +69,16 @@ export default function SingingGroupSchedulePage() {
   }, [groups]);
 
   const handleRegenerate = async () => {
-    setConfirmDialog({
-      isOpen: true,
-      title: 'Atenție',
-      message: 'Regenerezi programarea? Toate modificările manuale vor fi pierdute.',
-      onConfirm: async () => {
-        setConfirmDialog(prev => ({ ...prev, isOpen: false }));
-        setRegenerating(true);
-        try {
-          await singingGroupsApi.generateSlots(scheduleId);
-          loadData();
-        } catch (error) {
-          console.error('Failed to regenerate:', error);
-        } finally {
-          setRegenerating(false);
-        }
-      },
-    });
+    if (!await confirmAction('Regenerezi programarea?', 'Toate modificările manuale se vor pierde.', 'Regenerează', true)) return;
+    setRegenerating(true);
+    try {
+      await singingGroupsApi.generateSlots(scheduleId);
+      loadData();
+    } catch (error) {
+      console.error('Failed to regenerate:', error);
+    } finally {
+      setRegenerating(false);
+    }
   };
 
   const handleChangeGroup = async (slotId: number, groupId: number) => {
@@ -140,43 +131,26 @@ export default function SingingGroupSchedulePage() {
   };
 
   const handleStatusChange = async (status: string) => {
-    const messages: Record<string, { title: string; message: string }> = {
-      approved: { title: 'Aprobă Programarea', message: 'Sigur doriți să aprobați această programare?' },
-      draft: { title: 'Revenire la Ciornă', message: 'Sigur doriți să reveniți la ciornă?' },
-    };
-    const msg = messages[status] || { title: 'Confirmare', message: 'Sigur doriți să continuați?' };
-
-    setConfirmDialog({
-      isOpen: true,
-      title: msg.title,
-      message: msg.message,
-      onConfirm: async () => {
-        setConfirmDialog(prev => ({ ...prev, isOpen: false }));
-        try {
-          await singingGroupsApi.updateScheduleStatus(scheduleId, status);
-          loadData();
-        } catch (error) {
-          console.error('Failed to update status:', error);
-        }
-      },
-    });
+    const approve = status === 'approved';
+    if (!await confirmAction(
+      approve ? 'Aprobi programarea?' : 'Revii la ciornă?', '', approve ? 'Aprobă' : 'Revino la ciornă',
+    )) return;
+    try {
+      await singingGroupsApi.updateScheduleStatus(scheduleId, status);
+      loadData();
+    } catch (error) {
+      console.error('Failed to update status:', error);
+    }
   };
 
   const handleDelete = async () => {
-    setConfirmDialog({
-      isOpen: true,
-      title: 'Șterge Programarea',
-      message: 'Sigur doriți să ștergeți această programare? Acțiunea nu poate fi anulată.',
-      onConfirm: async () => {
-        setConfirmDialog(prev => ({ ...prev, isOpen: false }));
-        try {
-          await singingGroupsApi.deleteSchedule(scheduleId);
-          router.push('/dashboard/cantari/programari');
-        } catch (error) {
-          console.error('Failed to delete:', error);
-        }
-      },
-    });
+    if (!await confirmAction('Ștergi programarea?', 'După ștergere, nu o mai poți recupera.', 'Șterge programarea', true)) return;
+    try {
+      await singingGroupsApi.deleteSchedule(scheduleId);
+      router.push('/dashboard/cantari/programari');
+    } catch (error) {
+      console.error('Failed to delete:', error);
+    }
   };
 
   const handleExportPdf = async () => {
@@ -195,7 +169,7 @@ export default function SingingGroupSchedulePage() {
       a.click();
       window.URL.revokeObjectURL(url);
     } catch {
-      alert('Eroare la exportul PDF.');
+      notify.error('Eroare la exportul PDF.');
     } finally {
       setExportingPdf(false);
     }
@@ -217,7 +191,7 @@ export default function SingingGroupSchedulePage() {
       a.click();
       window.URL.revokeObjectURL(url);
     } catch {
-      alert('Eroare la exportul imaginii.');
+      notify.error('Eroare la exportul imaginii.');
     } finally {
       setExportingImage(false);
     }
@@ -370,29 +344,6 @@ export default function SingingGroupSchedulePage() {
         <ScheduleStats schedule={schedule} groups={groups} />
       )}
 
-      {/* Confirmation Modal */}
-      {confirmDialog.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full mx-4">
-            <h3 className="text-lg font-bold text-slate-900 mb-2">{confirmDialog.title}</h3>
-            <p className="text-slate-600 mb-6">{confirmDialog.message}</p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
-                className="px-4 py-2 text-slate-800 bg-surface border border-line-strong rounded-xl hover:bg-slate-50 min-h-12"
-              >
-                Anulează
-              </button>
-              <button
-                onClick={confirmDialog.onConfirm}
-                className="px-4 py-2 text-white bg-brand rounded-xl hover:bg-brand-deep min-h-12"
-              >
-                Confirmă
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
+import { confirmAction, notify, requestDeviceName } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import { endSession, storeSessionTokens } from '@/lib/authSession';
@@ -70,8 +72,6 @@ export default function ProfilePage() {
   const [passkeys, setPasskeys] = useState<WebAuthnCredential[]>([]);
   const [loadingPasskeys, setLoadingPasskeys] = useState(false);
   const [addingPasskey, setAddingPasskey] = useState(false);
-  const [editingPasskeyId, setEditingPasskeyId] = useState<number | null>(null);
-  const [newPasskeyName, setNewPasskeyName] = useState('');
 
   useEffect(() => {
     loadProfile();
@@ -277,44 +277,44 @@ export default function ProfilePage() {
   };
 
   const handleAddPasskey = async () => {
-    const deviceName = prompt('Nume dispozitiv (ex: iPhone 14, MacBook Pro):');
+    const deviceName = await requestDeviceName();
     if (!deviceName) return;
 
     setAddingPasskey(true);
     try {
       await registerPasskey(deviceName);
-      alert('✓ Passkey adăugat cu succes!');
+      notify.success('Cheia de acces a fost adăugată.');
       await loadPasskeys();
     } catch (error: any) {
-      alert(`Eroare: ${error.message}`);
+      notify.error(`Eroare: ${error.message}`);
     } finally {
       setAddingPasskey(false);
     }
   };
 
   const handleRenamePasskey = async (id: number, currentName: string) => {
-    const newName = prompt('Nume nou dispozitiv:', currentName);
+    const newName = await requestDeviceName(currentName);
     if (!newName || newName === currentName) return;
 
     try {
       await renameCredential(id, newName);
-      alert('✓ Passkey redenumit cu succes!');
+      notify.success('Dispozitiv redenumit.');
       await loadPasskeys();
     } catch (error: any) {
-      alert(`Eroare: ${error.message}`);
+      notify.error(`Eroare: ${error.message}`);
     }
   };
 
   const handleDeletePasskey = async (id: number, deviceName: string) => {
-    const confirmed = confirm(`Doriți să ștergeți passkey-ul "${deviceName}"?\n\nNu veți mai putea folosi acest dispozitiv pentru autentificare.`);
+    const confirmed = await confirmAction('Ștergi cheia de acces?', `Nu vei mai putea folosi cheia de pe „${deviceName}” pentru a te autentifica. Celelalte chei rămân active.`, 'Șterge cheia', true);
     if (!confirmed) return;
 
     try {
       await deleteCredential(id);
-      alert('✓ Passkey șters cu succes!');
+      notify.success('Cheia de acces a fost ștearsă.');
       await loadPasskeys();
     } catch (error: any) {
-      alert(`Eroare: ${error.message}`);
+      notify.error(`Eroare: ${error.message}`);
     }
   };
 
@@ -654,7 +654,7 @@ export default function ProfilePage() {
                           );
                         })()}
                         <div className="flex-1">
-                          <div className="font-medium text-slate-900">{passkey.deviceName || 'Unnamed Device'}</div>
+                          <div className="font-medium text-slate-900">{passkey.deviceName || 'Dispozitiv fără nume'}</div>
                           <div className="text-sm text-slate-500">
                             Ultima folosire: {formatPasskeyDate(passkey.lastUsedAt)}
                           </div>
@@ -667,15 +667,15 @@ export default function ProfilePage() {
                       </div>
                       <div className="flex gap-2">
                         <button
-                          onClick={() => handleRenamePasskey(passkey.id, passkey.deviceName || 'Unnamed Device')}
-                          className="p-2 text-slate-600 hover:text-brand-ink transition"
+                          onClick={() => handleRenamePasskey(passkey.id, passkey.deviceName || 'Dispozitiv fără nume')}
+                          className="grid size-12 place-items-center text-slate-600 hover:text-brand-ink transition"
                           title="Redenumește"
                         >
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                         </button>
                         <button
-                          onClick={() => handleDeletePasskey(passkey.id, passkey.deviceName || 'Unnamed Device')}
-                          className="p-2 text-slate-600 hover:text-red-600 transition"
+                          onClick={() => handleDeletePasskey(passkey.id, passkey.deviceName || 'Dispozitiv fără nume')}
+                          className="grid size-12 place-items-center text-slate-600 hover:text-red-600 transition"
                           title="Șterge"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -743,7 +743,12 @@ export default function ProfilePage() {
 
       {/* Logout Confirmation Modal */}
       {showLogoutConfirm && (
-        <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50">
+        <Dialog onDismiss={() => {
+          setShowLogoutConfirm(false);
+          setPasswordSuccess(true);
+          setShowPasswordForm(false);
+          setPasswordData({ oldPassword: '', newPassword: '', confirmPassword: '' });
+        }}>
           <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-semibold text-slate-900 mb-4">
               Parolă Schimbată cu Succes
@@ -751,27 +756,22 @@ export default function ProfilePage() {
             <p className="text-slate-700 mb-6">
               Parola dumneavoastră a fost schimbată cu succes. Ați fost deconectat de pe celelalte dispozitive. Doriți să vă deconectați și de aici, pentru a testa noua parolă, sau să rămâneți autentificat?
             </p>
-            <div className="flex gap-3">
+            <div data-actions className="flex gap-3">
+              <button
+                data-dismiss
+                className="flex-1 bg-surface border border-line-strong text-slate-800 py-2 px-4 rounded-xl hover:bg-slate-50 transition-colors min-h-12"
+              >
+                Rămâi Autentificat
+              </button>
               <button
                 onClick={handleLogout}
                 className="flex-1 bg-brand text-white py-2 px-4 rounded-xl hover:bg-brand-deep transition-colors min-h-12"
               >
                 Deconectare
               </button>
-              <button
-                onClick={() => {
-                  setShowLogoutConfirm(false);
-                  setPasswordSuccess(true);
-                  setShowPasswordForm(false);
-                  setPasswordData({ oldPassword: '', newPassword: '', confirmPassword: '' });
-                }}
-                className="flex-1 bg-surface border border-line-strong text-slate-800 py-2 px-4 rounded-xl hover:bg-slate-50 transition-colors min-h-12"
-              >
-                Rămâi Autentificat
-              </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

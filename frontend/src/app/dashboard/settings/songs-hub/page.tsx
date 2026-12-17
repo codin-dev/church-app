@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmAction } from '@/components/feedback/feedback';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { connectSongsHub, disconnectSongsHub, getSongsHubStatus } from '@/lib/api/songsHub';
@@ -54,8 +55,8 @@ export default function SongsHubSettingsPage() {
     if (code.trim()) run(() => connectSongsHub(code.trim()));
   };
 
-  const handleDisconnect = () => {
-    if (window.confirm(CONFIRM_DISCONNECT)) run(disconnectSongsHub);
+  const handleDisconnect = async () => {
+    if (await confirmAction('Deconectare', CONFIRM_DISCONNECT, 'Deconectează', true)) run(disconnectSongsHub);
   };
 
   if (loading) {

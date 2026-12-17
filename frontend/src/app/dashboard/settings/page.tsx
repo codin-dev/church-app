@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { Bot, FileLock, Library, FileText, KeyRound, Mail, Package, ShieldCheck, Smartphone, Users, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -81,7 +82,7 @@ export default function SettingsPage() {
       const response = await api.put('/settings', formData);
       if (response.success) {
         refreshChurchIdentity();
-        alert('Setările au fost salvate cu succes!');
+        notify.success('Setările au fost salvate cu succes!');
       }
     } catch (error) {
       setSaveError(error instanceof Error && error.message ? error.message : 'Eroare la salvarea setărilor');

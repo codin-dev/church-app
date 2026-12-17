@@ -132,7 +132,7 @@ test('a past unclosed year can be closed after confirming', async ({ page }) => 
 
   await page.getByRole('button', { name: /2024.*De închis/ }).click();
   await page.getByRole('button', { name: 'Închide anul 2024' }).click();
-  await expect(page.getByText('Închizi anul 2024? După închidere nu se mai poate modifica nimic în el.')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Închizi anul 2024?' }).getByText('După închidere nu se mai poate modifica nimic în el.')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Închide anul' }).click();
   await expect(page.getByText(/Anul 2024 a fost închis\..*Doar vizualizare\./)).toBeVisible();
   expect(calls.find(c => c.method === 'POST' && c.path === '/registry/years/2024/close')).toBeTruthy();

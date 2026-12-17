@@ -1,5 +1,6 @@
 'use client';
 
+import { notify } from '@/components/feedback/feedback';
 import { useEffect, useState } from 'react';
 import { churchServantsApi, ChurchServant } from '@/lib/api/churchServants';
 import { servantTypesApi } from '@/lib/api/servantTypes';
@@ -52,9 +53,9 @@ export default function SignatoriesCard({ servants }: SignatoriesCardProps) {
         seniorPastorId ? parseInt(seniorPastorId) : null,
         secretaryId ? parseInt(secretaryId) : null
       );
-      alert('Semnatarii documentelor au fost salvați.');
+      notify.success('Semnatarii documentelor au fost salvați.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Eroare la salvarea semnatarilor.');
+      notify.error(error instanceof Error ? error.message : 'Eroare la salvarea semnatarilor.');
     } finally {
       setSaving(false);
     }

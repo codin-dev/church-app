@@ -11,7 +11,7 @@
 .backButton {
   background: none;
   border: none;
-  color: var(--church-primary);
+  color: var(--brand-ink);
   font-size: 0.875rem;
   cursor: pointer;
   padding: 0.5rem 0;
@@ -23,7 +23,7 @@
 }
 
 .backButton:hover {
-  color: var(--church-primary);
+  color: var(--brand-ink);
   text-decoration: underline;
 }
 
@@ -33,13 +33,13 @@
   font-family: var(--font-source-serif), Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #020617;
+  color: var(--ink);
 }
 
 /* Form */
 .form {
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--color-slate-200);
   border-radius: 16px;
   padding: 2rem;
 }
@@ -47,7 +47,7 @@
 .section {
   margin-bottom: 2rem;
   padding-bottom: 2rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-slate-200);
 }
 
 .section:last-of-type {
@@ -57,20 +57,20 @@
 .sectionTitle {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink);
   margin: 0 0 1rem 0;
 }
 
 .hint {
-  color: #64748b;
+  color: var(--muted-ink);
   font-size: 0.875rem;
   margin: 0.5rem 0 1.5rem 0;
 }
 
 /* Number Display */
 .numberDisplay {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background: var(--color-slate-100);
+  border: 1px solid var(--color-slate-300);
   border-radius: 12px;
   padding: 1rem;
   display: flex;
@@ -79,13 +79,13 @@
 }
 
 .numberLabel {
-  color: #64748b;
+  color: var(--muted-ink);
   font-size: 0.875rem;
   font-weight: 500;
 }
 
 .numberValue {
-  color: #0f172a;
+  color: var(--ink);
   font-size: 1.125rem;
   font-weight: 700;
   font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
@@ -109,7 +109,7 @@
 }
 
 .label {
-  color: #334155;
+  color: var(--soft);
   font-size: 0.875rem;
   font-weight: 500;
   display: flex;
@@ -118,7 +118,7 @@
 }
 
 .fieldHint {
-  color: #64748b;
+  color: var(--muted-ink);
   font-size: 0.75rem;
   margin-top: -0.25rem;
 }
@@ -128,12 +128,12 @@
 .textarea {
   width: 100%;
   padding: 0.625rem 0.875rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-slate-300);
   border-radius: 12px;
   font-size: 0.875rem;
-  color: #0f172a;
+  color: var(--ink);
   transition: all 0.2s;
-  background: white;
+  background: var(--surface);
 }
 
 .input:focus,
@@ -151,7 +151,7 @@
 
 /* Info Box */
 .infoBox {
-  background: #eff6ff;
+  background: var(--color-blue-50);
   border: 1px solid #bfdbfe;
   border-radius: 12px;
   padding: 1rem;
@@ -167,13 +167,13 @@
 
 .infoTitle {
   font-weight: 600;
-  color: color-mix(in oklab, var(--church-primary) 88%, black);
+  color: var(--brand-ink);
   margin: 0 0 0.25rem 0;
   font-size: 0.875rem;
 }
 
 .infoText {
-  color: color-mix(in oklab, var(--church-primary) 88%, black);
+  color: var(--brand-ink);
   font-size: 0.875rem;
   margin: 0;
 }
@@ -184,14 +184,14 @@
   gap: 1rem;
   justify-content: flex-end;
   padding-top: 1.5rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--color-slate-200);
   margin-top: 2rem;
 }
 
 .cancelButton {
-  background: white;
-  color: #64748b;
-  border: 1px solid #cbd5e1;
+  background: var(--surface);
+  color: var(--muted-ink);
+  border: 1px solid var(--color-slate-300);
   padding: 0.625rem 1.5rem;
   border-radius: 12px;
   font-size: 0.875rem;
@@ -201,7 +201,7 @@
 }
 
 .cancelButton:hover:not(:disabled) {
-  background: #f1f5f9;
+  background: var(--color-slate-100);
   border-color: #94a3b8;
 }
 

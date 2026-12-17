@@ -1,5 +1,7 @@
 'use client';
 
+import { Dialog } from '@/components/feedback/Dialog';
+import { notify } from '@/components/feedback/feedback';
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { API_BASE } from '@/lib/apiBase';
@@ -95,12 +97,12 @@ export default function ReportsPage() {
         a.click();
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
-        alert('Raport descărcat cu succes!');
+        notify.success('Raport descărcat cu succes!');
       } else {
         throw new Error('Eroare la generarea raportului');
       }
     } catch (error) {
-      alert('Eroare la generarea raportului');
+      notify.error('Eroare la generarea raportului');
       console.error(error);
     } finally {
       setLoading(false);
@@ -368,7 +370,10 @@ export default function ReportsPage() {
 
       {/* Statistics Modal */}
       {showStatsModal && statsData && (
-        <div className="fixed inset-0 bg-slate-950/50 flex items-center justify-center z-50 p-4">
+        <Dialog onDismiss={() => {
+          setShowStatsModal(false);
+          setStatsData(null);
+        }} expanded>
           <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-start mb-6">
@@ -376,10 +381,7 @@ export default function ReportsPage() {
                   {statsData.type === 'demographics' ? 'Statistici Demografice Membri' : 'Statistici Familii'}
                 </h2>
                 <button
-                  onClick={() => {
-                    setShowStatsModal(false);
-                    setStatsData(null);
-                  }}
+                  aria-label="Închide" data-dismiss
                   className="text-slate-400 hover:text-slate-600"
                 >
                   ✕
@@ -560,10 +562,7 @@ export default function ReportsPage() {
 
               <div className="mt-6 flex justify-end">
                 <button
-                  onClick={() => {
-                    setShowStatsModal(false);
-                    setStatsData(null);
-                  }}
+                  data-dismiss
                   className="bg-surface border border-line-strong text-slate-800 px-6 py-2 rounded-xl hover:bg-slate-50 min-h-12"
                 >
                   Închide
@@ -571,7 +570,7 @@ export default function ReportsPage() {
               </div>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

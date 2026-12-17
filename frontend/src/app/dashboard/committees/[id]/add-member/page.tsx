@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldError } from '@/components/feedback/FieldError';
+import { notify } from '@/components/feedback/feedback';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { committeeApi, CommitteeWithMembers } from '@/lib/committeeApi';
@@ -14,6 +16,7 @@ export default function AddMemberPage() {
   const router = useRouter();
   const committeeId = parseInt(params.id as string);
 
+  const [validation, setValidation] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [committee, setCommittee] = useState<CommitteeWithMembers | null>(null);
@@ -45,7 +48,7 @@ export default function AddMemberPage() {
       if (committeeResult.success && committeeResult.data) {
         setCommittee(committeeResult.data);
       } else {
-        alert(committeeResult.error || 'Comitetul nu a fost găsit');
+        notify.error(committeeResult.error || 'Comitetul nu a fost găsit');
         router.push('/dashboard/committees');
         return;
       }
@@ -59,7 +62,7 @@ export default function AddMemberPage() {
         setMembers(availableMembers);
       }
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la încărcarea datelor');
+      notify.error(err.response?.data?.error || 'Eroare la încărcarea datelor');
       router.push('/dashboard/committees');
     } finally {
       setLoading(false);
@@ -70,12 +73,12 @@ export default function AddMemberPage() {
     e.preventDefault();
 
     if (!selectedMemberId) {
-      alert('Selectați un membru');
+      setValidation('Selectați un membru');
       return;
     }
 
     if (!selectedRole) {
-      alert('Selectați un rol. Dacă lista de roluri este goală, adăugați roluri în Setări, Roluri în comitete');
+      setValidation('Selectați un rol. Dacă lista de roluri este goală, adăugați roluri în Setări, Roluri în comitete');
       return;
     }
 
@@ -88,13 +91,13 @@ export default function AddMemberPage() {
       });
 
       if (result.success) {
-        alert('Membrul a fost adăugat cu succes');
+        notify.success('Membrul a fost adăugat cu succes');
         router.push(`/dashboard/committees/${committeeId}`);
       } else {
-        alert(result.error || 'Eroare la adăugarea membrului');
+        notify.error(result.error || 'Eroare la adăugarea membrului');
       }
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Eroare la adăugarea membrului');
+      notify.error(err.response?.data?.error || 'Eroare la adăugarea membrului');
     } finally {
       setSubmitting(false);
     }
@@ -183,6 +186,7 @@ export default function AddMemberPage() {
         <div className={styles.section}>
           <h2 className={styles.sectionTitle}>Selectează Rol</h2>
 
+          <FieldError message={validation} />
           <div className={styles.rolesGrid}>
             {roles.map(
               (role) => (
@@ -190,7 +194,7 @@ export default function AddMemberPage() {
                   key={role.key}
                   className={`${styles.roleCard} ${selectedRole === role.key ? styles.roleCardSelected : ''
                     }`}
-                  onClick={() => setSelectedRole(role.key)}
+                  onClick={() => { setValidation(''); setSelectedRole(role.key); }}
                 >
                   <div className={styles.roleName}>{role.label}</div>
                   {selectedRole === role.key && <div className={styles.selectedIcon}>✓</div>}
