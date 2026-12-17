@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-17
+
 - Unified dialogs and notifications across the app, with mobile sheets, full-screen forms and a choice of light, dark or system appearance.
 
 ## [1.6.0] - 2026-12-13
