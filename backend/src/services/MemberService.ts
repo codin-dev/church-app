@@ -1,3 +1,4 @@
+import { hasEmailFormat } from '../utils/emailFormat';
 import {
   MemberRepository,
   MemberFilters,
@@ -226,15 +227,11 @@ export class MemberService {
       throw new ValidationError('Genul trebuie să fie M sau F');
     }
 
-    if (data.email && data.email.trim().length > 0 && !this.isValidEmail(data.email)) {
+    if (data.email && data.email.trim().length > 0 && !hasEmailFormat(data.email)) {
       throw new ValidationError('Email invalid');
     }
   }
 
-  private isValidEmail(email: string): boolean {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  }
 
   async promoteMember(
     memberId: number,

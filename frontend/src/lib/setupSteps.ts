@@ -102,6 +102,22 @@ export function cleanDomain(input: string): string {
   return input.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/\/.*$/, '');
 }
 
+export function validSetupHost(host: string): boolean {
+  const labels = host.split('.');
+  return host.length <= 253 && labels.length >= 2 && /^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(labels[labels.length - 1])
+    && labels.every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label));
+}
+
+export function confirmedSetupTarget(host: string, result: { certificate: boolean; url: string }): URL | null {
+  if (!validSetupHost(host) || !result.certificate || result.url !== `https://${host}`) return null;
+  try {
+    const target = new URL('/setup', result.url);
+    return target.hostname === host ? target : null;
+  } catch {
+    return null;
+  }
+}
+
 export function domainTarget(domain: string): string {
   return `https://${domain}/setup`;
 }

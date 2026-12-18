@@ -157,6 +157,15 @@ describe('project contributions admin API', () => {
     expect(update[1]).toEqual([null, 'aggregate', 250, '2026-09-01', null, null, 'Colectă', 10, null, 1, 9]);
   });
 
+  it('only merges editable fields and preserves explicit nulls', async () => {
+    state.existing = dto({ internal_note: 'previous' });
+    const extra = JSON.parse('{"__proto__":{"method":"other"},"constructor":{},"id":80,"projectId":12}');
+    const res = await call('PUT', '/1/contributions/9', MANAGE, { ...extra, internalNote: null, amount: 25 });
+    expect(res.status).toBe(200);
+    const update = poolQuery.mock.calls.find(c => /UPDATE project_contributions SET stage_id/.test(c[0]))!;
+    expect(update[1]).toEqual([null, 'individual', 25, '2026-09-01', 3, 'cash', null, null, null, 1, 9]);
+  });
+
   it('DELETE soft-deletes and returns 204', async () => {
     const res = await call('DELETE', '/1/contributions/9', MANAGE);
     expect(res.status).toBe(204);

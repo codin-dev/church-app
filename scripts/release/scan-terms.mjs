@@ -5,7 +5,7 @@
 // empty or invalid. The private list holds terms, `*term` (substring) and
 // `!path` (a path or `dir/` prefix excepted from the scan).
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, readlinkSync, statSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, readlinkSync, constants, fstatSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,46 +49,41 @@ const CONTAINER_MAGIC = [
 
 // Reads a big file in overlapping chunks so a term across a boundary is seen.
 // Compressed containers cannot be streamed here and fail the scan.
-function scanLarge(full, size, rel, terms, findings, { chunkBytes, overlap }) {
-  const fd = openSync(full, 'r');
-  try {
-    const head = Buffer.alloc(8);
-    readSync(fd, head, 0, 8, 0);
-    if (rel.endsWith('.br') || CONTAINER_MAGIC.some((m) => m.every((b, i) => head[i] === b))) {
-      findings.push({ path: rel, term: '-', kind: 'unscannable' });
-      return;
+function scanLarge(fd, size, rel, terms, findings, { chunkBytes, overlap }) {
+  const head = Buffer.alloc(8);
+  readSync(fd, head, 0, 8, 0);
+  if (rel.endsWith('.br') || CONTAINER_MAGIC.some((m) => m.every((b, i) => head[i] === b))) {
+    findings.push({ path: rel, term: '-', kind: 'unscannable' });
+    return;
+  }
+  const tailLen = Math.min(size, 65557);
+  const tail = Buffer.alloc(tailLen);
+  readSync(fd, tail, 0, tailLen, size - tailLen);
+  if (tailLen >= 22 && findEocd(tail) !== -1) {
+    findings.push({ path: rel, term: '-', kind: 'unscannable' });
+    return;
+  }
+  const found = [];
+  const step = Math.max(1, chunkBytes - overlap);
+  for (let pos = 0; pos < size; pos += step) {
+    const len = Math.min(chunkBytes, size - pos);
+    const buf = Buffer.alloc(len);
+    let got = 0;
+    while (got < len) {
+      const n = readSync(fd, buf, got, len - got, pos + got);
+      if (n === 0) throw new Error('short read');
+      got += n;
     }
-    const tailLen = Math.min(size, 65557);
-    const tail = Buffer.alloc(tailLen);
-    readSync(fd, tail, 0, tailLen, size - tailLen);
-    if (tailLen >= 22 && findEocd(tail) !== -1) {
-      findings.push({ path: rel, term: '-', kind: 'unscannable' });
-      return;
+    scanBuffer(buf, terms, rel, 0, found, { skipFrom: pos + len >= size ? Infinity : len - overlap });
+    if (pos + len >= size) break;
+  }
+  const seen = new Set();
+  for (const f of found) {
+    const key = `${f.term}\0${f.kind}\0${f.path}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      findings.push(f);
     }
-    const found = [];
-    const step = Math.max(1, chunkBytes - overlap);
-    for (let pos = 0; pos < size; pos += step) {
-      const len = Math.min(chunkBytes, size - pos);
-      const buf = Buffer.alloc(len);
-      let got = 0;
-      while (got < len) {
-        const n = readSync(fd, buf, got, len - got, pos + got);
-        if (n === 0) throw new Error('short read');
-        got += n;
-      }
-      scanBuffer(buf, terms, rel, 0, found, { skipFrom: pos + len >= size ? Infinity : len - overlap });
-      if (pos + len >= size) break;
-    }
-    const seen = new Set();
-    for (const f of found) {
-      const key = `${f.term}\0${f.kind}\0${f.path}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        findings.push(f);
-      }
-    }
-  } finally {
-    closeSync(fd);
   }
 }
 
@@ -145,9 +140,15 @@ export function scanTree(root, termList, options = {}) {
         for (const t of terms) if (matches(target, t)) findings.push({ path: rel, term: t.label, kind: 'symlink' });
       } else if (entry.isFile()) {
         try {
-          const size = statSync(full).size;
-          if (size > maxBytes) scanLarge(full, size, rel, terms, findings, { chunkBytes, overlap });
-          else scanBuffer(readFileSync(full), terms, rel, 0, findings);
+          const fd = openSync(full, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+          try {
+            const info = fstatSync(fd);
+            if (!info.isFile()) throw new Error('Expected a regular file');
+            if (info.size > maxBytes) scanLarge(fd, info.size, rel, terms, findings, { chunkBytes, overlap });
+            else scanBuffer(readFileSync(fd), terms, rel, 0, findings);
+          } finally {
+            closeSync(fd);
+          }
         } catch {
           findings.push({ path: rel, term: '-', kind: 'unscannable' });
         }

@@ -4,7 +4,6 @@ import { MemberImportService } from '../services/MemberImportService';
 import { asyncHandler } from '../middleware/errorHandler';
 import { AuthenticatedRequest } from '../types';
 import { Logger } from '../utils/logger';
-import * as fs from 'fs';
 
 const logger = new Logger('ImportController');
 
@@ -28,10 +27,10 @@ export class ImportController {
         return;
       }
 
-      const filePath = req.file.path;
+      const csv = req.file.buffer;
 
       try {
-        const result = await this.importService.previewImport(filePath);
+        const result = await this.importService.previewImport(csv);
 
         res.json({
           success: result.success,
@@ -51,11 +50,6 @@ export class ImportController {
           success: false,
           message: err.message,
         });
-      } finally {
-        // Clean up uploaded file
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
-        }
       }
     }
   );
@@ -81,24 +75,27 @@ export class ImportController {
         return;
       }
 
-      const filePath = req.file.path;
+      const csv = req.file.buffer;
       const userId = req.user.id;
 
-      // Get optional selectedRows parameter (array of row numbers to import)
-      let selectedRows: number[] | undefined = undefined;
-      if (req.body.selectedRows) {
+      // An invalid selection must never silently turn into an import of every row.
+      let selectedRows: number[] | undefined;
+      if (req.body.selectedRows !== undefined) {
         try {
-          selectedRows = JSON.parse(req.body.selectedRows);
-          if (!Array.isArray(selectedRows)) {
-            selectedRows = undefined;
+          const selected: unknown = JSON.parse(req.body.selectedRows);
+          if (!Array.isArray(selected) || selected.length > 1000 ||
+              !selected.every(n => Number.isInteger(n) && n >= 2 && n <= 1001)) {
+            throw new Error('Invalid row selection');
           }
-        } catch (error) {
-          logger.warn('Failed to parse selectedRows parameter', { error });
+          selectedRows = selected;
+        } catch {
+          res.status(400).json({ success: false, message: 'Selecția rândurilor nu este validă.' });
+          return;
         }
       }
 
       try {
-        const result = await this.importService.executeImport(filePath, userId, selectedRows, actorOf(req));
+        const result = await this.importService.executeImport(csv, userId, selectedRows, actorOf(req));
 
         res.json({
           success: result.success,
@@ -126,11 +123,6 @@ export class ImportController {
           success: false,
           message: err.message,
         });
-      } finally {
-        // Clean up uploaded file
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
-        }
       }
     }
   );

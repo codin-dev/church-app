@@ -1,3 +1,4 @@
+import { hasEmailFormat } from '../utils/emailFormat';
 import { AuditActor, withAuditActor } from '../audit/actor';
 import { isPlaceholderEmail } from '../access/format';
 import { Channel, MemberContactRow, MemberUpdateRequestRepository } from '../repositories/MemberUpdateRequestRepository';
@@ -40,13 +41,12 @@ const CANNOT_CLAIM = 'Cu datele de contact din fișă, membrul nu își poate ac
 const ACCOUNT_PENDING = 'Contul membrului așteaptă aprobarea. Aprobați-l înainte, ca să poată intra în cont.';
 const ACCOUNT_OFF = 'Contul membrului este dezactivat. Activați-l înainte, ca să poată intra în cont.';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const logger = new Logger('MemberUpdateRequestService');
 
 /** The member's email when it can receive mail: not a placeholder, shaped like an address */
 function usableEmail(email: string | null): string | null {
   const clean = email?.trim() ?? '';
-  return clean && EMAIL_PATTERN.test(clean) && !isPlaceholderEmail(clean) ? clean : null;
+  return clean && hasEmailFormat(clean) && !isPlaceholderEmail(clean) ? clean : null;
 }
 
 const usablePhone = (phone: string | null): string | null => (phone && whatsappNumber(phone) ? phone.trim() : null);

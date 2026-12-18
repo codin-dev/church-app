@@ -70,8 +70,11 @@ export class ProjectService {
   async reorderStages(projectId: number, ids: number[]): Promise<StageWithThresholds[]> {
     await this.requireProject(projectId);
     const existing = (await this.repo.listStages(projectId)).map(s => s.id).sort((a, b) => a - b);
+    if (!Array.isArray(ids) || ids.length !== existing.length) {
+      throw new ValidationError('Lista etapelor nu corespunde proiectului.');
+    }
     const requested = [...ids].sort((a, b) => a - b);
-    const matches = existing.length === requested.length && existing.every((id, i) => id === requested[i]);
+    const matches = existing.every((id, i) => id === requested[i]);
     if (!matches) throw new ValidationError('Lista etapelor nu corespunde proiectului.');
     await this.repo.reorderStages(projectId, ids);
     return this.repo.listStages(projectId);

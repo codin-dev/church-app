@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Hardened songs hub connections and input validation, kept member CSV imports off disk and removed administrator credentials from setup logs.
+
 ## [1.7.0] - 2026-12-17
 
 - Unified dialogs and notifications across the app, with mobile sheets, full-screen forms and a choice of light, dark or system appearance.

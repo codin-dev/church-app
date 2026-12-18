@@ -66,11 +66,13 @@ async function connectHub() {
 
 describe.skipIf(!binDir)('OIDC provider mounting', () => {
   beforeAll(() => {
+    vi.stubEnv('OIDC_ISSUER', undefined);
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
     // The provider needs no flag: SONGS_HUB is gone, only a connected hub turns it on
     delete process.env.SONGS_HUB;
     return pg.start('091');
   }, 120000);
+  afterAll(() => { vi.unstubAllEnvs(); });
   afterAll(() => pg.stop());
   afterEach(async () => {
     setSavedDomain(null);
@@ -185,6 +187,15 @@ describe.skipIf(!binDir)('OIDC provider mounting', () => {
       statuses.push(res.status);
     }
     expect(statuses).not.toContain(429);
+  });
+
+  it('counts confirmation attempts before authentication against the browser limit', async () => {
+    await fresh();
+    await connectHub();
+    const base = await start();
+    const confirm = () => fetch(`${base}/api/v1/oidc/interaction/example/confirm`, { method: 'POST' });
+    for (let i = 0; i < 60; i++) expect((await confirm()).status).toBe(401);
+    expect((await confirm()).status).toBe(429);
   });
 
   it('cuts off the authorization endpoint after 60 requests a minute', async () => {

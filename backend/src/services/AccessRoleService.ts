@@ -22,7 +22,7 @@ export function roleKeyFrom(displayName: string, taken: Set<string>): string {
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '') || 'role';
+    .replace(/^_|_$/g, '') || 'role';
   if (!taken.has(base)) return base;
   let n = 2;
   while (taken.has(`${base}_${n}`)) n++;
