@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Publishes the searchable sidebar, clearer wizard selections, and mobile list improvements for both Intel/AMD and ARM after the 1.8.0 image upload was interrupted.
+
 ## [1.8.0] - 2026-12-18
 
 - Added searchable, permission-aware navigation with clearer active sections, a sticky desktop sidebar and an accessible mobile drawer.
