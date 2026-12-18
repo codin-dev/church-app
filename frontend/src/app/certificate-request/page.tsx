@@ -242,7 +242,7 @@ export default function PublicCertificateRequestPage() {
             <div className="mt-8 grid grid-cols-4 gap-2" aria-label={`Pasul ${step + 1} din 4`}>
               {steps.map((label, index) => (
                 <div key={label} aria-current={index === step ? 'step' : undefined}>
-                  <div className={`h-1.5 rounded-full ${index <= step ? 'bg-brand-300' : 'bg-slate-700'}`} />
+                  <div className={`h-1.5 rounded-full ${index <= step ? 'wizard-progress' : 'bg-slate-700'}`} />
                   <p className={`mt-2 text-xs sm:text-sm ${index <= step ? 'font-semibold text-white' : 'text-slate-400'}`}>
                     <span className="hidden sm:inline">{index + 1}. </span>{label}
                   </p>
@@ -270,7 +270,7 @@ export default function PublicCertificateRequestPage() {
                   type="button"
                   onClick={() => setCertificateType('sunday_school_initial')}
                   aria-pressed={certificateType === 'sunday_school_initial'}
-                  className={`flex min-h-28 w-full items-start gap-4 rounded-2xl border-2 p-5 text-left transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${certificateType === 'sunday_school_initial' ? 'border-brand bg-brand-50' : 'border-slate-200 hover:border-brand-300 hover:bg-slate-50'}`}
+                  className={`choice-card flex min-h-28 w-full items-start gap-4 rounded-2xl border-2 p-5 text-left transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${certificateType === 'sunday_school_initial' ? 'choice-selected' : 'border-slate-200 hover:border-brand-300 hover:bg-slate-50'}`}
                 >
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-2xl" aria-hidden="true">📄</span>
                   <span>
@@ -282,7 +282,7 @@ export default function PublicCertificateRequestPage() {
                   type="button"
                   onClick={() => setCertificateType('sunday_school')}
                   aria-pressed={certificateType === 'sunday_school'}
-                  className={`flex min-h-28 w-full items-start gap-4 rounded-2xl border-2 p-5 text-left transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${certificateType === 'sunday_school' ? 'border-brand bg-brand-50' : 'border-slate-200 hover:border-brand-300 hover:bg-slate-50'}`}
+                  className={`choice-card flex min-h-28 w-full items-start gap-4 rounded-2xl border-2 p-5 text-left transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${certificateType === 'sunday_school' ? 'choice-selected' : 'border-slate-200 hover:border-brand-300 hover:bg-slate-50'}`}
                 >
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-2xl" aria-hidden="true">✏️</span>
                   <span>
@@ -305,7 +305,7 @@ export default function PublicCertificateRequestPage() {
                   {(['phone', 'email'] as const).map(method => (
                     <button key={method} type="button" onClick={() => { setChannel(method); setChallengeId(''); setCode(''); setVerificationToken(''); }}
                       aria-pressed={channel === method}
-                      className={`min-h-12 rounded-xl border-2 px-4 font-semibold transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${channel === method ? 'border-brand bg-brand-50 text-brand-ink' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+                      className={`min-h-12 rounded-xl border-2 px-4 font-semibold transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${channel === method ? 'choice-solid' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
                       {method === 'phone' ? '☎ Telefon' : '✉ Email'}
                     </button>
                   ))}

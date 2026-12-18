@@ -32,8 +32,8 @@ export default function StatusChoiceStep({ current, selected, onSelect }: Props)
               role="radio"
               aria-checked={isSelected}
               onClick={() => onSelect(choice.value)}
-              className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
-                isSelected ? 'border-brand bg-brand-50 ring-1 ring-brand' : 'border-line-strong bg-surface hover:bg-slate-50'
+              className={`choice-card flex w-full items-start gap-3 rounded-xl border p-4 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 ${
+                isSelected ? 'choice-selected' : 'border-line-strong bg-surface hover:bg-slate-50'
               }`}
             >
               <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${isSelected ? 'text-brand-ink' : 'text-slate-500'}`} aria-hidden="true" />

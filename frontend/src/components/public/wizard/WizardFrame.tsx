@@ -42,7 +42,7 @@ export default function WizardFrame({
               aria-label={`Pasul ${step + 1} din ${steps.length}`}>
               {steps.map((label, index) => (
                 <li key={label} aria-current={index === step ? 'step' : undefined}>
-                  <div className={`h-1.5 rounded-full ${index <= step ? 'bg-brand-300' : 'bg-slate-700'}`} />
+                  <div className={`h-1.5 rounded-full ${index <= step ? 'wizard-progress' : 'bg-slate-700'}`} />
                   <p className={`mt-2 hidden text-sm sm:block ${index <= step ? 'font-semibold text-white' : 'text-slate-400'}`}>
                     {index + 1}. {label}
                   </p>

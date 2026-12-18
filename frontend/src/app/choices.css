@@ -1,0 +1,65 @@
+/* Selection and focus remain distinct even with a very dark custom brand. */
+:root {
+  --choice-ink: color-mix(in oklab, var(--brand-ink) 70%, var(--ink));
+  --choice-fill: color-mix(in oklab, var(--choice-ink) 13%, var(--surface));
+}
+
+.choice-selected {
+  background: var(--choice-fill);
+  border-color: var(--choice-ink);
+  box-shadow: inset 0 0 0 1px var(--choice-ink);
+}
+
+.choice-card {
+  position: relative;
+  padding-inline-end: 3rem;
+}
+.choice-card::after {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  right: 1rem;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  border: 2px solid var(--muted-ink);
+}
+.choice-card.choice-selected::after {
+  background: var(--choice-ink);
+  border-color: var(--choice-ink);
+}
+.choice-card.choice-selected::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 1.48rem;
+  right: 1.46rem;
+  width: .43rem;
+  height: .75rem;
+  border: solid var(--surface);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.choice-solid {
+  background: var(--choice-ink);
+  border-color: var(--choice-ink);
+  color: var(--surface);
+}
+.choice-card:focus-visible, .choice-selected:focus-visible, .choice-solid:focus-visible,
+label:has(> input.sr-only:focus-visible), button[aria-pressed]:focus-visible {
+  outline: 2px solid var(--choice-ink);
+  outline-offset: 3px;
+}
+.wizard-progress { background: color-mix(in oklab, var(--church-primary) 24%, white); }
+.setup-ground { background: light-dark(#faf5ea, #101927); }
+.switch-thumb { background: white; }
+.switch-on { background: light-dark(var(--church-primary), #3978bd); }
+@media (max-width: 40rem) {
+  .choice-card { padding: .875rem 2.5rem .875rem .875rem; gap: .75rem; }
+  .choice-card > span[aria-hidden] { width: 2rem; height: 2rem; }
+  .choice-card::after { top: 1rem; right: .75rem; }
+  .choice-card.choice-selected::before { top: 1.23rem; right: 1.21rem; }
+}
+@media (forced-colors: active) {
+  .choice-selected, .choice-solid { outline: 3px solid Highlight; }
+}

@@ -131,7 +131,7 @@ export default function StageEditorForm({ initial, existing, onSave, onCancel, o
           <div className="mt-2 flex flex-wrap gap-3">
             {STATUSES.map(s => (
               <button key={s.id} type="button" aria-pressed={form.status === s.id} onClick={() => set('status', s.id)}
-                className={`min-h-12 rounded-xl px-5 font-semibold ${form.status === s.id ? 'border-2 border-brand bg-brand-50 text-ink' : 'border border-line bg-white text-ink hover:bg-ground'}`}>
+                className={`min-h-12 rounded-xl px-5 font-semibold ${form.status === s.id ? 'border-2 choice-selected text-ink' : 'border border-line bg-white text-ink hover:bg-ground'}`}>
                 {s.label}
               </button>
             ))}

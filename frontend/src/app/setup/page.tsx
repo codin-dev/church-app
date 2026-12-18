@@ -96,18 +96,18 @@ export default function SetupPage() {
 
   if (failed) {
     return (
-      <div className="min-h-screen bg-[#faf5ea] px-4 pt-16">
+      <div className="min-h-screen setup-ground px-4 pt-16">
         <p role="alert" className={cardClass}>Nu am putut citi starea configurării. Verifică dacă aplicația pornește și reîncarcă pagina.</p>
       </div>
     );
   }
   if (!status || !current) {
-    return <div className="min-h-screen bg-[#faf5ea]" aria-busy="true"><p className="sr-only" role="status">Se încarcă…</p></div>;
+    return <div className="min-h-screen setup-ground" aria-busy="true"><p className="sr-only" role="status">Se încarcă…</p></div>;
   }
   // The administrator exists but this browser has no session: the next steps need it
   if (status.adminExists && current !== 'admin' && !readStoredAccessToken()) {
     return (
-      <div className="min-h-screen bg-[#faf5ea] px-4 pt-16">
+      <div className="min-h-screen setup-ground px-4 pt-16">
         <div className={cardClass}>
           <h1 className="font-display text-3xl font-semibold text-stone-900">Intră în cont pentru a continua</h1>
           <p className="mt-4">Contul de administrator a fost creat. Intră cu adresa și parola alese, iar configurarea continuă de unde a rămas.</p>

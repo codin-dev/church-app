@@ -40,7 +40,7 @@ export default function RecipientPicker({ value, onChange, hasNeutral }: {
             role="radio"
             aria-checked={value.kind === kind}
             onClick={() => set({ kind })}
-            className={`rounded-xl border px-4 py-3 text-left ${value.kind === kind ? 'border-brand bg-brand-50 ring-1 ring-brand' : 'border-line-strong hover:bg-slate-50'}`}
+            className={`rounded-xl border px-4 py-3 text-left ${value.kind === kind ? 'choice-selected' : 'border-line-strong hover:bg-slate-50'}`}
           >
             <span className="block font-medium text-slate-900">{title}</span>
             <span className="text-sm text-slate-600">{hint}</span>
@@ -70,7 +70,7 @@ export default function RecipientPicker({ value, onChange, hasNeutral }: {
             <legend className="mb-2 text-sm font-semibold text-slate-800">Textul folosit</legend>
             <div className="flex flex-wrap gap-2">
               {variants.map(v => (
-                <label key={v} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-4 ${value.variant === v ? 'border-brand bg-brand-50' : 'border-slate-300'}`}>
+                <label key={v} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-4 ${value.variant === v ? 'choice-selected' : 'border-slate-300'}`}>
                   <input type="radio" name="letter-variant" className="h-4 w-4 accent-brand" checked={value.variant === v} onChange={() => set({ variant: v })} />
                   <span className="text-sm text-slate-800">{VARIANT_LABELS[v]} <span className="text-slate-500">({VARIANT_HINTS[v]})</span></span>
                 </label>

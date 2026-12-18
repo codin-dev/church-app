@@ -1,11 +1,15 @@
 'use client';
 
+import ScrollableMenu from './sidebar/ScrollableMenu';
+import MenuSearch from './sidebar/MenuSearch';
+import { currentMenuHref, normalizeMenuText, searchMenu } from './sidebar/menuNavigation';
+import { useDrawer } from './sidebar/useDrawer';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useState, useEffect, useRef } from 'react';
 import { ChevronDown, ChevronsLeft, ChevronsRight, House, X } from 'lucide-react';
-import { buildMenuCategories, type MenuCategory, type MenuItem } from '@/components/sidebar/menuConfig';
+import { buildMenuCategories, type MenuItem } from '@/components/sidebar/menuConfig';
 import { hasAnyPermission } from '@/lib/access';
 import { api } from '@/lib/api';
 import { songsHubMenuTarget, type SongsHubLinkReply } from '@/lib/songsHubMenu';
@@ -26,13 +30,17 @@ const EXPANDED_CATEGORIES_KEY = 'menuExpandedCategories';
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
-/** The 3px gold tick that marks the active menu item (design system: `accent`). */
+/** The 3px gold tick marking the current destination. */
 function ActiveTick() {
-  return <span aria-hidden="true" className="absolute -left-3 top-2.5 bottom-2.5 w-[3px] rounded-full bg-accent" />;
+  return <span aria-hidden="true" className="absolute left-1 top-2.5 bottom-2.5 w-[3px] rounded-full bg-amber-300" />;
 }
 
 export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, onCloseMobile }: SidebarProps) {
   const pathname = usePathname();
+  const drawer = useDrawer(isMobileOpen, onCloseMobile);
+  const [query, setQuery] = useState('');
+  const searching = Boolean(query.trim());
+  useEffect(() => { setQuery(''); }, [pathname, isCollapsed, isMobileOpen]);
   const { hasPermission, user } = useAuth();
   const church = useChurchIdentity();
   const leader = useLeaderWords();
@@ -107,15 +115,32 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
     return () => { cancelled = true; };
   }, [songsAllowed]);
 
-  // Always open the category that holds the current page
+  const activeHref = currentMenuHref(filteredCategories, pathname);
+  const activeId = filteredCategories.find(group => group.items.some(item => item.href === activeHref))?.id;
+  const groups = searching ? searchMenu(filteredCategories, query) : filteredCategories;
+  const showHome = !searching || normalizeMenuText('Acasă Dashboard').includes(normalizeMenuText(query));
+  const count = groups.reduce((sum, group) => sum + group.items.length, Number(showHome));
   useEffect(() => {
-    if (!initialized) return;
-    const active = filteredCategories.find(category => category.items.some(item => !item.external && item.href === pathname));
-    if (active && !expandedCategories[active.id]) {
-      setExpandedCategories(prev => ({ ...prev, [active.id]: true }));
+    if (initialized && activeId) setExpandedCategories(prev => ({ ...prev, [activeId]: true }));
+  }, [pathname, activeId, initialized]);
+
+  const activeExpanded = activeId && expandedCategories[activeId];
+  // Scroll the list only, never the surrounding page.
+  useEffect(() => {
+    const nav = drawer.current?.querySelector('nav');
+    if (!nav) return;
+    if (searching) {
+      nav.scrollTop = 0;
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, initialized]);
+    const current = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!current || !current.getClientRects().length) return;
+    const row = current.getBoundingClientRect();
+    const bounds = nav.getBoundingClientRect();
+    if (row.bottom > bounds.bottom - 44 || row.top < bounds.top + 44) {
+      nav.scrollTop += row.top - bounds.top - nav.clientHeight / 2;
+    }
+  }, [drawer, pathname, query, searching, activeId, isMobileOpen, isRail, activeExpanded]);
 
   // Save to localStorage when expanded state changes
   useEffect(() => {
@@ -131,9 +156,9 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
     }));
   };
 
-  // Check if any item in a category is active
-  const isCategoryActive = (category: MenuCategory) => {
-    return category.items.some(item => !item.external && pathname === item.href);
+  const navigate = () => {
+    setQuery('');
+    onCloseMobile();
   };
 
   const openFlyout = (categoryId: string, target: HTMLElement, viaKeyboard = false) => {
@@ -164,9 +189,9 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
   }, []);
 
   const itemClass = (isActive: boolean) => `
-    relative flex items-center gap-3 min-h-10 px-3 rounded-xl text-sm transition group ${focusRing}
+    relative flex items-center gap-3 min-h-12 lg:min-h-11 px-3 rounded-xl text-sm transition group ${focusRing}
     ${isRail ? 'lg:justify-center lg:px-0' : ''}
-    ${isActive ? 'bg-white/10 text-white font-semibold' : 'text-brand-100 hover:bg-white/5 hover:text-white'}
+    ${isActive ? 'bg-white/15 text-white font-semibold' : 'text-brand-100 hover:bg-white/5 hover:text-white'}
   `;
 
   return (
@@ -181,17 +206,25 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
 
       {/* Sidebar */}
       <aside
-        onScroll={() => flyout && setFlyout(null)}
+        id="app-sidebar" ref={drawer}
+        role={isMobileOpen ? 'dialog' : undefined} aria-modal={isMobileOpen || undefined}
+        aria-label="Meniu principal"
+        onKeyDown={event => {
+          if (event.key === 'Escape' && !flyout) {
+            if (query) { setQuery(''); drawer.current?.querySelector('input')?.focus(); }
+            else if (isMobileOpen) onCloseMobile();
+          }
+        }}
         className={`
-          fixed lg:static inset-y-0 left-0 z-50
-          bg-brand-deep text-brand-100 min-h-screen h-screen overflow-y-auto
-          transition-all duration-300 ease-in-out
-          ${isRail ? 'lg:w-20' : 'lg:w-64'}
-          ${isMobileOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'}
+          fixed lg:sticky top-0 left-0 z-50 flex shrink-0 flex-col self-start
+          sidebar-surface text-brand-100 h-dvh
+          motion-safe:transition-[width,translate] duration-200
+          ${isRail ? 'lg:w-20' : 'lg:w-72'}
+          ${isMobileOpen ? 'translate-x-0 w-[min(90vw,20rem)]' : 'invisible -translate-x-full lg:visible lg:translate-x-0'}
         `}
       >
         {/* Header */}
-        <div className={`flex items-center justify-between gap-3 border-b border-white/10 px-5 py-5 ${isRail ? 'lg:flex-col lg:px-3' : ''}`}>
+        <div className={`flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 ${isRail ? 'lg:flex-col lg:px-3' : ''}`}>
           <div className="flex min-w-0 items-center gap-3">
             <ChurchMark church={church} className={church.logoVersion ? 'bg-white ring-1 ring-white/15' : 'bg-brand ring-1 ring-white/15'} />
             <div className={`min-w-0 ${isRail ? 'lg:hidden' : ''}`}>
@@ -203,7 +236,7 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
           {/* Desktop toggle button */}
           <button
             onClick={onToggleCollapse}
-            className={`hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-brand-200 hover:bg-white/10 hover:text-white transition ${focusRing}`}
+            className={`hidden lg:flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-brand-200 hover:bg-white/10 hover:text-white transition ${focusRing}`}
             title={isCollapsed ? 'Extinde meniul' : 'Restrânge meniul'}
             aria-label={isCollapsed ? 'Extinde meniul' : 'Restrânge meniul'}
           >
@@ -212,8 +245,8 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
 
           {/* Mobile close button */}
           <button
-            onClick={onCloseMobile}
-            className={`lg:hidden flex h-8 w-8 items-center justify-center rounded-lg text-brand-200 hover:bg-white/10 hover:text-white transition ${focusRing}`}
+            data-close-menu onClick={onCloseMobile}
+            className={`lg:hidden flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-brand-200 hover:bg-white/10 hover:text-white transition ${focusRing}`}
             aria-label="Închide meniul"
           >
             <X className="h-5 w-5" />
@@ -221,34 +254,46 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
         </div>
 
         {/* Navigation */}
-        <nav className="px-3 py-4">
+        <MenuSearch rail={isRail} expand={onToggleCollapse} query={query} update={setQuery} />
+        <ScrollableMenu
+          onScroll={() => flyout && setFlyout(null)}
+          onKeyDown={event => {
+            if (!searching || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+            event.preventDefault();
+            const links = Array.from(event.currentTarget.querySelectorAll('a'));
+            const next = links.indexOf(document.activeElement as HTMLAnchorElement) + (event.key === 'ArrowUp' ? -1 : 1);
+            (links[next] ?? drawer.current?.querySelector('input'))?.focus();
+          }}>
+          <div role="status" className={count ? 'sr-only' : 'px-3 py-5 text-sm text-white'}>
+            {searching && (count ? (count === 1 ? 'Un rezultat' : count + ' rezultate') : 'Niciun rezultat. Încearcă alt cuvânt.')}
+          </div>
           {/* Dashboard - always visible, no category */}
-          <Link
+          {showHome && <Link
             href="/dashboard"
-            onClick={() => onCloseMobile()}
+            onClick={navigate}
             className={itemClass(pathname === '/dashboard')}
-            title={isRail ? 'Dashboard' : ''}
+            aria-label="Acasă" title={isRail ? 'Acasă' : ''}
             aria-current={pathname === '/dashboard' ? 'page' : undefined}
           >
             {pathname === '/dashboard' && <ActiveTick />}
             <House className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-            <span className={isRail ? 'lg:hidden' : ''}>Dashboard</span>
-          </Link>
+            <span className={isRail ? 'lg:hidden' : ''}>Acasă</span>
+          </Link>}
 
           {/* Categories with items */}
-          {filteredCategories.map((category) => {
-            const isExpanded = expandedCategories[category.id] ?? false;
-            const categoryActive = isCategoryActive(category);
+          {groups.map((category) => {
+            const isExpanded = searching || Boolean(expandedCategories[category.id]);
+            const categoryActive = activeId === category.id;
             const CategoryIcon = category.icon;
 
             return (
               <div
                 key={category.id}
-                className="relative mt-4"
+                className="relative mt-1"
                 onMouseEnter={(e) => openFlyout(category.id, e.currentTarget)}
                 onMouseLeave={closeFlyout}
               >
-                {/* Category header */}
+                {searching ? <h3 className="px-3 pt-3 pb-1 text-xs font-semibold text-brand-200">{category.label}</h3> : (
                 <button
                   onClick={(e) => {
                     if (!isRail) return toggleCategory(category.id);
@@ -257,38 +302,34 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
                     openFlyout(category.id, e.currentTarget.parentElement as HTMLElement, e.detail === 0);
                   }}
                   className={`
-                    w-full flex items-center justify-between min-h-9 px-3 rounded-lg transition group relative ${focusRing}
-                    ${isRail ? 'lg:justify-center lg:px-0 lg:min-h-10 hover:bg-white/5' : 'hover:text-white'}
-                    ${isRail && categoryActive ? 'lg:bg-white/10' : ''}
+                    w-full flex items-center gap-3 min-h-12 lg:min-h-11 px-3 rounded-lg transition group relative ${focusRing}
+                    ${isRail ? 'lg:justify-center lg:px-0 hover:bg-white/5' : 'hover:text-white'}
+                    ${(isRail || !isExpanded) && categoryActive ? 'bg-white/15' : ''}
                   `}
                   aria-label={category.label}
                   aria-expanded={isRail ? flyout?.id === category.id : isExpanded}
                   aria-haspopup={isRail ? 'menu' : undefined}
                   data-category-button={category.id}
                 >
-                  <CategoryIcon className={`h-[18px] w-[18px] shrink-0 ${isRail ? 'hidden lg:block' : 'hidden'}`} aria-hidden="true" />
-                  <span className={`text-xs font-semibold uppercase tracking-[0.12em] ${categoryActive ? 'text-white' : 'text-brand-200'} ${isRail ? 'lg:hidden' : ''}`}>
+                  {categoryActive && (isRail || !isExpanded) && <ActiveTick />}
+                  <CategoryIcon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  <span className={`text-sm font-semibold ${categoryActive ? 'text-white' : 'text-brand-200'} ${isRail ? 'lg:hidden' : ''}`}>
                     {category.label}
                   </span>
 
                   {/* Chevron indicator */}
                   {!isRail && (
                     <ChevronDown
-                      className={`h-4 w-4 text-brand-200 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                      className={`ml-auto h-4 w-4 text-brand-200 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
                       aria-hidden="true"
                     />
                   )}
-                </button>
+                </button>)}
 
                 {/* Category items */}
-                <div
-                  className={`
-                    mt-1 space-y-0.5 overflow-hidden transition-all duration-200 ease-in-out
-                    ${isExpanded && !isRail ? 'max-h-[40rem] opacity-100' : 'max-h-0 opacity-0'}
-                  `}
-                >
+                <div hidden={!isExpanded || isRail} className="space-y-0.5 [&>a]:pl-7">
                   {category.items.map((item) => {
-                    const isActive = !item.external && pathname === item.href;
+                    const isActive = !item.external && activeHref === item.href;
                     const ItemIcon = item.icon;
                     const content = (
                       <>
@@ -297,10 +338,9 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
                         <span>{item.label}</span>
                       </>
                     );
-                    const tabIndex = isExpanded && !isRail ? undefined : -1;
                     if (item.external) {
                       return (
-                        <a key={item.label} href={item.href} className={itemClass(false)} tabIndex={tabIndex}>
+                        <a key={item.label} href={item.href} className={itemClass(false)} onClick={navigate}>
                           {content}
                         </a>
                       );
@@ -309,10 +349,9 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
                       <Link
                         key={item.href}
                         href={item.href}
-                        onClick={() => onCloseMobile()}
+                        onClick={navigate}
                         className={itemClass(isActive)}
                         aria-current={isActive ? 'page' : undefined}
-                        tabIndex={tabIndex}
                       >
                         {content}
                       </Link>
@@ -326,7 +365,7 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
                     category={category}
                     anchorTop={flyout.top}
                     anchorLeft={flyout.left}
-                    pathname={pathname}
+                    pathname={activeHref}
                     onMouseEnter={keepFlyout}
                     onMouseLeave={closeFlyout}
                     autoFocus={!!flyout.viaKeyboard}
@@ -340,7 +379,7 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
               </div>
             );
           })}
-        </nav>
+        </ScrollableMenu>
       </aside>
     </>
   );

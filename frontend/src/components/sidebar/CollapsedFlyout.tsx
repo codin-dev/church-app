@@ -22,7 +22,7 @@ interface CollapsedFlyoutProps {
 }
 
 const HEADER_HEIGHT = 44;
-const ITEM_HEIGHT = 36;
+const ITEM_HEIGHT = 44;
 const MARGIN = 8;
 
 /**
@@ -76,7 +76,7 @@ export default function CollapsedFlyout({
         </div>
         {category.items.map((item) => {
           const ItemIcon = item.icon;
-          const itemClassName = `flex items-center gap-3 px-4 py-2 text-sm hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${!item.external && pathname === item.href ? 'text-white font-semibold' : 'text-brand-100'}`;
+          const itemClassName = `flex min-h-11 items-center gap-3 px-4 py-2 text-sm hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${!item.external && pathname === item.href ? 'bg-white/15 border-l-4 border-amber-300 text-white font-semibold' : 'text-brand-100'}`;
           if (item.external) {
             return (
               <a key={item.label} href={item.href} role="menuitem" className={itemClassName}>
@@ -90,6 +90,7 @@ export default function CollapsedFlyout({
               key={item.href}
               href={item.href}
               role="menuitem"
+              aria-current={pathname === item.href ? 'page' : undefined}
               onClick={onNavigate}
               className={itemClassName}
             >

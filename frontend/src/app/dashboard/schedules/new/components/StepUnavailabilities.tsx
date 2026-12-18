@@ -243,8 +243,8 @@ export default function StepUnavailabilities({
                               onClick={() =>
                                 toggleUnavailability(memberId, sd.date, svc)
                               }
-                              className={`w-7 h-7 rounded text-xs font-medium transition ${isUnavail
-                                  ? 'bg-red-500 text-white hover:bg-red-600'
+                              className={`size-11 rounded-lg text-sm font-medium transition ${isUnavail
+                                  ? 'bg-red-700 text-white hover:bg-red-800'
                                   : 'bg-green-100 text-green-700 hover:bg-green-200 border border-green-300'
                                 } ${isToggling ? 'opacity-50' : ''}`}
                               title={

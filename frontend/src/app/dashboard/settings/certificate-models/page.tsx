@@ -288,7 +288,7 @@ export default function CertificateTemplatesPage() {
                     setNotice('');
                   }}
                   className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-5 font-medium ${
-                    doc === which ? 'border-brand bg-brand-50 text-brand-ink' : 'border-line-strong bg-surface text-slate-700 hover:bg-slate-50'
+                    doc === which ? 'choice-selected text-brand-ink' : 'border-line-strong bg-surface text-slate-700 hover:bg-slate-50'
                   }`}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />

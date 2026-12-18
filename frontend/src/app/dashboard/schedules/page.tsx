@@ -1,6 +1,7 @@
 'use client';
 
-import { confirmAction } from '@/components/feedback/feedback';
+import ListStatus from '@/components/ui/ListStatus';
+import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { schedulesApi, Schedule } from '@/lib/api/schedules';
@@ -9,6 +10,7 @@ import { CalendarDays } from 'lucide-react';
 export default function SchedulesPage() {
   const router = useRouter();
   const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -17,13 +19,16 @@ export default function SchedulesPage() {
 
   const loadSchedules = async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const response = await schedulesApi.list();
       if (response.success && response.data) {
         setSchedules(response.data);
+      } else {
+        setLoadFailed(true);
       }
-    } catch (error) {
-      console.error('Failed to load schedules:', error);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -35,9 +40,11 @@ export default function SchedulesPage() {
       const response = await schedulesApi.delete(id);
       if (response.success) {
         loadSchedules();
+      } else {
+        notify.error('Nu am putut șterge programarea.');
       }
-    } catch (error) {
-      console.error('Failed to delete schedule:', error);
+    } catch {
+      notify.error('Nu am putut șterge programarea.');
     }
   };
 
@@ -89,15 +96,13 @@ export default function SchedulesPage() {
         </button>
       </div>
 
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
-        </div>
+      {loading || loadFailed ? (
+        <ListStatus loading={loading} message="Nu am putut încărca programările." retry={loadSchedules} />
       ) : schedules.length === 0 ? (
         <div className="bg-white rounded-2xl shadow-sm p-12 text-center border border-line">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-ink"><CalendarDays className="h-7 w-7" aria-hidden="true" /></div>
           <h3 className="text-xl font-semibold text-slate-900 mb-2">Nicio programare</h3>
-          <p className="text-slate-600">Apăsați butonul &quot;Programare nouă&quot; pentru a crea prima programare.</p>
+          <p className="text-slate-600">Alege „Programare nouă” pentru a crea prima programare.</p>
         </div>
       ) : (
         <>
@@ -118,20 +123,20 @@ export default function SchedulesPage() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => router.push(`/dashboard/schedules/${schedule.id}`)}
-                    className="flex-1 text-center text-xs font-medium text-brand-ink border border-brand-200 rounded-md py-1.5 hover:bg-brand-50 transition"
+                    className="flex-1 min-h-12 text-center text-sm font-medium text-brand-ink border border-brand-200 rounded-md py-1.5 hover:bg-brand-50 transition"
                   >
                     Deschide
                   </button>
                   <button
                     onClick={() => router.push(`/dashboard/schedules/new?from=${schedule.id}`)}
-                    title="Crează o programare duplicată (cu aceleasi zile ale saptamanii, persoane, reguli, distribuție), dar pentru date diferite"
-                    className="flex-1 text-center text-xs font-medium text-slate-600 border border-slate-200 rounded-md py-1.5 hover:bg-slate-50 transition"
+                    title="Creează o copie a programării pentru alte date"
+                    className="flex-1 min-h-12 text-center text-sm font-medium text-slate-600 border border-slate-200 rounded-md py-1.5 hover:bg-slate-50 transition"
                   >
                     Duplică
                   </button>
                   <button
                     onClick={() => handleDelete(schedule.id)}
-                    className="flex-1 text-center text-xs font-medium text-red-600 border border-red-200 rounded-md py-1.5 hover:bg-red-50 transition"
+                    className="flex-1 min-h-12 text-center text-sm font-medium text-red-600 border border-red-200 rounded-md py-1.5 hover:bg-red-50 transition"
                   >
                     Șterge
                   </button>
@@ -141,7 +146,7 @@ export default function SchedulesPage() {
           </div>
 
           {/* Desktop table */}
-          <div className="hidden sm:block bg-white rounded-2xl shadow-sm overflow-hidden border border-line">
+          <div className="hidden sm:block bg-white rounded-2xl shadow-sm overflow-x-auto border border-line">
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
@@ -178,7 +183,7 @@ export default function SchedulesPage() {
                         </button>
                         <button
                           onClick={() => router.push(`/dashboard/schedules/new?from=${schedule.id}`)}
-                          title="Crează o programare duplicată (cu aceleasi zile ale saptamanii, persoane, reguli, distribuție), dar pentru date diferite"
+                          title="Creează o copie a programării pentru alte date"
                           className="p-1.5 rounded text-slate-500 hover:bg-slate-100 transition"
                         >
                           <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>

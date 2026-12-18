@@ -40,11 +40,11 @@ export default function WebAuthnSettings({
             type="button"
             onClick={() => onChange('webauthn_enabled', !enabled)}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              enabled ? 'bg-brand' : 'bg-slate-300'
+              enabled ? 'switch-on' : 'bg-slate-300'
             }`}
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+              className={`inline-block h-4 w-4 transform rounded-full switch-thumb transition-transform ${
                 enabled ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
@@ -73,7 +73,7 @@ export default function WebAuthnSettings({
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                className={`inline-block h-4 w-4 transform rounded-full switch-thumb transition-transform ${
                   platformAuthenticators ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
@@ -98,7 +98,7 @@ export default function WebAuthnSettings({
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                className={`inline-block h-4 w-4 transform rounded-full switch-thumb transition-transform ${
                   hybridAuthenticators ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
@@ -123,7 +123,7 @@ export default function WebAuthnSettings({
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                className={`inline-block h-4 w-4 transform rounded-full switch-thumb transition-transform ${
                   conditionalUI ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
@@ -148,7 +148,7 @@ export default function WebAuthnSettings({
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                className={`inline-block h-4 w-4 transform rounded-full switch-thumb transition-transform ${
                   firstLoginPrompt ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />

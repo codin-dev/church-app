@@ -1,5 +1,6 @@
 'use client';
 
+import ListStatus from '@/components/ui/ListStatus';
 import { Dialog } from '@/components/feedback/Dialog';
 import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
@@ -10,6 +11,7 @@ import { ClipboardList } from 'lucide-react';
 export default function SecretariatReportsPage() {
   const router = useRouter();
   const [reports, setReports] = useState<SecretariatReportListItem[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [showGenerateModal, setShowGenerateModal] = useState(false);
@@ -21,13 +23,16 @@ export default function SecretariatReportsPage() {
 
   const loadReports = async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const response = await secretariatReportApi.list();
       if (response.success && response.data) {
         setReports(response.data);
+      } else {
+        setLoadFailed(true);
       }
-    } catch (error) {
-      console.error('Failed to load reports:', error);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -55,9 +60,11 @@ export default function SecretariatReportsPage() {
       const response = await secretariatReportApi.delete(id);
       if (response.success) {
         loadReports();
+      } else {
+        notify.error('Nu am putut șterge raportul.');
       }
-    } catch (error) {
-      console.error('Failed to delete report:', error);
+    } catch {
+      notify.error('Nu am putut șterge raportul.');
     }
   };
 
@@ -108,23 +115,21 @@ export default function SecretariatReportsPage() {
           onClick={() => setShowGenerateModal(true)}
           className="bg-brand text-white px-4 py-2 rounded-xl hover:bg-brand-deep transition min-h-12"
         >
-          + Generează Raport
+          + Generează raport
         </button>
       </div>
 
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
-        </div>
+      {loading || loadFailed ? (
+        <ListStatus loading={loading} message="Nu am putut încărca rapoartele." retry={loadReports} />
       ) : reports.length === 0 ? (
         <div className="bg-white rounded-2xl shadow-sm p-12 text-center border border-line">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-ink"><ClipboardList className="h-7 w-7" aria-hidden="true" /></div>
           <h3 className="text-xl font-semibold text-slate-900 mb-2">Niciun raport generat</h3>
-          <p className="text-slate-600">Apăsați butonul &quot;Generează Raport&quot; pentru a crea primul raport.</p>
+          <p className="text-slate-600">Alege „Generează raport” pentru a crea primul raport.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl shadow-sm overflow-hidden border border-line">
-          <table className="min-w-full divide-y divide-slate-200">
+        <div className="bg-white rounded-2xl shadow-sm overflow-x-auto border border-line">
+          <table className="record-table min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.08em]">An</th>
@@ -139,13 +144,13 @@ export default function SecretariatReportsPage() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="text-lg font-semibold text-slate-900">{report.year}</span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                  <td data-field="Data generării" className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
                     {formatDate(report.generated_at)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                  <td data-field="Generat de" className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
                     {report.generated_by_name}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                  <td className="actions px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <button
                       onClick={() => router.push(`/dashboard/secretariat-reports/${report.id}`)}
                       className="text-brand-ink hover:text-brand-deep mr-4"
@@ -178,7 +183,7 @@ export default function SecretariatReportsPage() {
       {showGenerateModal && (
         <Dialog onDismiss={() => setShowGenerateModal(false)}>
           <div className="bg-white rounded-lg p-6 w-96">
-            <h2 className="text-xl font-bold text-slate-900 mb-4">Generează Raport Secretariat</h2>
+            <h2 className="text-xl font-bold text-slate-900 mb-4">Generează raport Secretariat</h2>
             <div className="mb-4">
               <label htmlFor="reports-selectedYear" className="block text-sm font-semibold text-slate-800 mb-1">An</label>
               <select id="reports-selectedYear"

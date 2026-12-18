@@ -98,7 +98,7 @@ export default function StepPersonSelection({
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-semibold text-slate-800">{rt.name}</h3>
                 <span className="text-sm text-slate-500">
-                  {selected.length} selectati
+                  {selected.length} selectați
                 </span>
               </div>
 
@@ -144,7 +144,7 @@ export default function StepPersonSelection({
                   return (
                     <label
                       key={member.id}
-                      className={`flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer hover:bg-slate-100 ${isSelected ? 'bg-brand-50' : ''
+                      className={`flex min-h-11 items-center gap-2 px-2 py-1.5 rounded cursor-pointer hover:bg-slate-100 ${isSelected ? 'choice-selected' : ''
                         }`}
                     >
                       <input

@@ -22,7 +22,7 @@ export default function CertificateTypeFilter({ value, onChange, counts, total }
         value={value}
         onChange={event => onChange(event.target.value)}
         className={`min-h-12 w-full rounded-xl border px-4 text-base focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 sm:w-auto ${
-          value === ALL_CERTIFICATE_TYPES ? 'border-line-strong bg-white text-slate-800' : 'border-brand bg-brand-50 font-semibold text-brand-ink'
+          value === ALL_CERTIFICATE_TYPES ? 'border-line-strong bg-white text-slate-800' : 'choice-selected font-semibold text-brand-ink'
         }`}
       >
         <option value={ALL_CERTIFICATE_TYPES}>Toate tipurile ({total})</option>

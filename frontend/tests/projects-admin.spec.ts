@@ -301,3 +301,14 @@ test('lista contribuțiilor cere manage_contributions', async ({ page }) => {
   expect(calls.filter(c => c.path === '/projects/1/contributions')).toHaveLength(0);
 });
 
+
+test('project stage controls fit a phone without horizontal scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await setup(page, MANAGE);
+  await page.goto('/dashboard/projects/1');
+  const move = page.getByRole('button', { name: 'Mută etapa mai sus' }).first();
+  await expect(move).toBeVisible();
+  expect(await move.evaluate(button => button.getBoundingClientRect().right)).toBeLessThanOrEqual(375);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
