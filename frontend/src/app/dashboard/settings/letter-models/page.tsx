@@ -177,7 +177,7 @@ export default function LetterModelsPage() {
               onClick={() => switchTo('new')}
               aria-current={selected === 'new' ? 'page' : undefined}
               className={`flex shrink-0 items-center gap-2 rounded-xl border border-dashed px-4 py-3 font-medium lg:w-full ${
-                selected === 'new' ? 'border-brand bg-brand-50 text-brand-ink' : 'border-line-strong text-slate-700 hover:bg-slate-50'
+                selected === 'new' ? 'choice-selected text-brand-ink' : 'border-line-strong text-slate-700 hover:bg-slate-50'
               }`}
             >
               <Plus className="h-4 w-4" aria-hidden="true" /> Tip nou

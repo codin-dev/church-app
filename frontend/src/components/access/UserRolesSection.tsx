@@ -43,11 +43,11 @@ export default function UserRolesSection({ user, roles, busyRoleId, onToggle }: 
                 aria-label={role.displayName}
                 disabled={busyRoleId !== null || followsPick}
                 onClick={() => onToggle(role, !on)}
-                className={`relative h-7 w-12 flex-none rounded-full transition disabled:opacity-60 ${on ? 'bg-brand' : 'bg-slate-300'}`}
+                className={`relative h-7 w-12 flex-none rounded-full transition disabled:opacity-60 ${on ? 'switch-on' : 'bg-slate-300'}`}
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? 'left-6' : 'left-1'}`}
+                  className={`absolute top-1 h-5 w-5 rounded-full switch-thumb shadow transition-all ${on ? 'left-6' : 'left-1'}`}
                 />
               </button>
             </li>

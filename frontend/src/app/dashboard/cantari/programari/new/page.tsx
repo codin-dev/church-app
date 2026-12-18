@@ -93,14 +93,14 @@ export default function NewSingingGroupSchedulePage() {
       {/* Step indicator */}
       <div className="flex items-center gap-2 mb-8">
         {STEPS.map((label, i) => (
-          <div key={i} className="flex items-center gap-2">
+          <div key={i} aria-current={i === step ? "step" : undefined} className="flex items-center gap-2">
             <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-              i === step ? 'bg-brand text-white' : i < step ? 'bg-green-500 text-white' : 'bg-slate-200 text-slate-500'
+              i === step ? 'choice-solid' : i < step ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-500'
             }`}>
               {i < step ? '✓' : i + 1}
             </div>
             <span className={`text-sm hidden sm:inline ${i === step ? 'text-slate-900 font-medium' : 'text-slate-500'}`}>{label}</span>
-            {i < STEPS.length - 1 && <div className="w-8 h-px bg-slate-300" />}
+            {i < STEPS.length - 1 && <div className="w-3 sm:w-8 h-px bg-slate-300" />}
           </div>
         ))}
       </div>

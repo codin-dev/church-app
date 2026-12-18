@@ -59,7 +59,7 @@ export default function TakeNumberForm({ nextNumber, onTaken, onClose }: TakeNum
               onClick={() => setDirection(d.value)}
               aria-pressed={direction === d.value}
               className={`min-h-12 rounded-xl border px-4 text-base font-semibold transition ${
-                direction === d.value ? 'border-brand bg-brand-50 text-brand-ink' : 'border-line-strong bg-white text-slate-800 hover:bg-slate-50'
+                direction === d.value ? 'choice-selected text-brand-ink' : 'border-line-strong bg-white text-slate-800 hover:bg-slate-50'
               }`}
             >
               {d.label}

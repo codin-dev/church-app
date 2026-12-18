@@ -93,8 +93,8 @@ export function ChoiceCards<T extends string>({ legend, options, value, onChange
           const selected = value === option.value;
           return (
             <button key={option.value} type="button" onClick={() => onChange(option.value)} aria-pressed={selected}
-              className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-semibold transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${selected ? 'border-brand bg-brand-50 text-brand-deep' : 'border-slate-200 text-slate-700 hover:border-brand-300 hover:bg-slate-50'}`}>
-              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-sm ${selected ? 'border-brand bg-brand text-white' : 'border-slate-300'}`}>
+              className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-semibold transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${selected ? 'choice-selected text-brand-deep' : 'border-slate-200 text-slate-700 hover:border-brand-300 hover:bg-slate-50'}`}>
+              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-sm ${selected ? 'choice-solid' : 'border-slate-300'}`}>
                 {selected ? '✓' : ''}
               </span>
               <span>
@@ -120,7 +120,7 @@ export function Hint({ children }: { children: ReactNode }) {
 export function TickBox({ id, checked, onChange, children }: { id: string; checked: boolean; onChange: (checked: boolean) => void; children: ReactNode }) {
   return (
     <label htmlFor={id}
-      className={`flex cursor-pointer items-start gap-4 rounded-2xl border-2 p-5 leading-6 transition ${checked ? 'border-brand bg-brand-50 text-brand-deep' : 'border-slate-200 text-slate-800 hover:bg-slate-50'}`}>
+      className={`flex cursor-pointer items-start gap-4 rounded-2xl border-2 p-5 leading-6 transition ${checked ? 'choice-selected text-brand-deep' : 'border-slate-200 text-slate-800 hover:bg-slate-50'}`}>
       <input id={id} type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)}
         className="mt-0.5 h-6 w-6 shrink-0 accent-focus" />
       <span className="font-semibold">{children}</span>

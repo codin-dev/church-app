@@ -105,7 +105,7 @@ function NewLetterForm() {
                   role="radio"
                   aria-checked={typeId === t.id}
                   onClick={() => setTypeId(t.id)}
-                  className={`rounded-xl border p-4 text-left ${typeId === t.id ? 'border-brand bg-brand-50 ring-1 ring-brand' : 'border-line-strong hover:bg-slate-50'}`}
+                  className={`rounded-xl border p-4 text-left ${typeId === t.id ? 'choice-selected' : 'border-line-strong hover:bg-slate-50'}`}
                 >
                   <span className="block font-semibold text-slate-900">{t.name}</span>
                   <span className="mt-1 block text-sm text-slate-600">{firstLine(t.bodyMale)}</span>

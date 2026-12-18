@@ -22,7 +22,7 @@ export default function TargetModePicker({ value, onChange }: { value: TargetMod
               aria-pressed={on}
               onClick={() => onChange(o.id)}
               className={`flex min-h-28 flex-col gap-1.5 rounded-2xl p-4 text-left ${
-                on ? 'border-2 border-brand bg-brand-50' : 'border border-line bg-white hover:bg-ground'
+                on ? 'border-2 choice-selected' : 'border border-line bg-white hover:bg-ground'
               }`}
             >
               {o.art}

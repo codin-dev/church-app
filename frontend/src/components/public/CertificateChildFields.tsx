@@ -168,7 +168,7 @@ export default function CertificateChildFields({
                       aria-selected={optionIndex === highlighted}
                       onMouseDown={event => event.preventDefault()}
                       onClick={() => choose(name)}
-                      className={`w-full px-4 py-3 text-left text-slate-900 hover:bg-brand-50 ${optionIndex === highlighted ? 'bg-brand-50' : ''}`}
+                      className={`w-full px-4 py-3 text-left text-slate-900 hover:bg-slate-100 ${optionIndex === highlighted ? 'choice-selected' : ''}`}
                     >
                       {name}
                     </button>
@@ -194,7 +194,7 @@ export default function CertificateChildFields({
             {([['M', 'Băiat'], ['F', 'Fată']] as const).map(([value, text]) => (
               <label key={value}
                 className={`flex min-h-12 cursor-pointer items-center justify-center rounded-xl border px-4 font-semibold transition focus-within:ring-4 focus-within:ring-brand-100 ${
-                  child.childGender === value ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                  child.childGender === value ? 'choice-solid' : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
                 }`}>
                 <input type="radio" name={id('gender')} value={value} checked={child.childGender === value}
                   onChange={() => onChange({ childGender: value })} required className="sr-only" />

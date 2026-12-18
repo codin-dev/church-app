@@ -209,7 +209,7 @@ export default function ClaimAccountPage() {
             <div className="mt-8 grid grid-cols-2 gap-3" aria-label={`Pasul ${step + 1} din 2`}>
               {steps.map((label, index) => (
                 <div key={label} aria-current={index === step ? 'step' : undefined}>
-                  <div className={`h-1.5 rounded-full ${index <= step ? 'bg-brand-300' : 'bg-slate-700'}`} />
+                  <div className={`h-1.5 rounded-full ${index <= step ? 'wizard-progress' : 'bg-slate-700'}`} />
                   <p className={`mt-2 text-xs sm:text-sm ${index <= step ? 'font-semibold text-white' : 'text-slate-400'}`}>
                     <span className="hidden sm:inline">{index + 1}. </span>{label}
                   </p>
@@ -243,7 +243,7 @@ export default function ClaimAccountPage() {
                       type="button"
                       onClick={() => resetContactVerification(method)}
                       aria-pressed={channel === method}
-                      className={`min-h-12 rounded-xl border-2 px-4 font-semibold transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${channel === method ? 'border-brand bg-brand-50 text-brand-ink' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+                      className={`min-h-12 rounded-xl border-2 px-4 font-semibold transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${channel === method ? 'choice-solid' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
                     >
                       {method === 'phone' ? '☎ Telefon' : '✉ Email'}
                     </button>

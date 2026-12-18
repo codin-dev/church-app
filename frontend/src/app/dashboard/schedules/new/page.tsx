@@ -39,7 +39,7 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
               return (
                 <div
                   key={step}
-                  className={`h-2 rounded-full transition-all ${isActive ? 'w-6 bg-brand' : isCompleted ? 'w-2 bg-brand-300' : 'w-2 bg-slate-300'
+                  className={`h-2 rounded-full transition-all ${isActive ? 'w-6 choice-solid' : isCompleted ? 'w-2 bg-brand-ink' : 'w-2 bg-slate-300'
                     }`}
                 />
               );
@@ -64,23 +64,23 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
                 <div className="flex items-center w-full">
                   {i > 0 && (
                     <div
-                      className={`flex-1 h-0.5 ${isCompleted || isActive ? 'bg-brand' : 'bg-slate-300'
+                      className={`flex-1 h-0.5 ${isCompleted || isActive ? 'bg-brand-ink' : 'bg-slate-300'
                         }`}
                     />
                   )}
                   <div
                     className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 ${isActive
-                      ? 'bg-brand text-white'
+                      ? 'choice-solid'
                       : isCompleted
-                        ? 'bg-brand text-white'
-                        : 'bg-slate-300 text-slate-600'
+                        ? 'choice-selected text-ink'
+                        : 'bg-slate-200 text-slate-600'
                       }`}
                   >
                     {isCompleted ? '\u2713' : step}
                   </div>
                   {i < STEP_LABELS.length - 1 && (
                     <div
-                      className={`flex-1 h-0.5 ${isCompleted ? 'bg-brand' : 'bg-slate-300'
+                      className={`flex-1 h-0.5 ${isCompleted ? 'bg-brand-ink' : 'bg-slate-300'
                         }`}
                     />
                   )}

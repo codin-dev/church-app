@@ -43,7 +43,7 @@ export default function StatusDetailsStep({ form, today, onChange }: Props) {
                 <button key={reason} type="button" onClick={() => onChange({ reason })}
                   aria-pressed={form.reason === reason}
                   className={`min-h-10 rounded-full border px-3 text-sm ${
-                    form.reason === reason ? 'border-brand bg-brand-50 text-brand-ink' : 'border-line-strong bg-surface text-slate-700 hover:bg-slate-50'
+                    form.reason === reason ? 'choice-selected text-brand-ink' : 'border-line-strong bg-surface text-slate-700 hover:bg-slate-50'
                   }`}>
                   {reason}
                 </button>

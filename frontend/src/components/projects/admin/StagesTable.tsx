@@ -28,7 +28,7 @@ type Props = {
 export default function StagesTable({ projectId, stages, canManage, busyStageId, onTogglePublic, onMove }: Props) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
-      <table className="w-full min-w-[40rem] text-left text-sm">
+      <table className="record-table w-full min-w-[40rem] text-left text-sm">
         <caption className="sr-only">Etapele proiectului</caption>
         <thead className="border-b border-line bg-ground text-xs uppercase tracking-wide text-ink-soft">
           <tr>
@@ -51,10 +51,10 @@ export default function StagesTable({ projectId, stages, canManage, busyStageId,
                   {stage.title}
                 </Link>
               </td>
-              <td className="px-4 py-3 text-ink">{STATUS_LABEL[stage.status]}</td>
-              <td className="px-4 py-3 text-ink">{targetText(stage)}</td>
-              <td className="px-4 py-3 text-ink">{formatLei(stage.raised)}</td>
-              <td className="px-4 py-3">
+              <td data-field="Stare" className="px-4 py-3 text-ink">{STATUS_LABEL[stage.status]}</td>
+              <td data-field="Obiectiv" className="px-4 py-3 text-ink">{targetText(stage)}</td>
+              <td data-field="Strâns" className="px-4 py-3 text-ink">{formatLei(stage.raised)}</td>
+              <td data-field="Pe pagina publică" className="px-4 py-3">
                 <button
                   type="button"
                   role="switch"
@@ -66,11 +66,11 @@ export default function StagesTable({ projectId, stages, canManage, busyStageId,
                 >
                   <span
                     className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition ${
-                      stage.isPublic ? 'bg-brand' : 'bg-slate-300'
+                      stage.isPublic ? 'switch-on' : 'bg-slate-300'
                     }`}
                   >
                     <span
-                      className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                      className={`inline-block h-5 w-5 rounded-full switch-thumb shadow transition-transform ${
                         stage.isPublic ? 'translate-x-6' : 'translate-x-1'
                       }`}
                     />
@@ -79,7 +79,7 @@ export default function StagesTable({ projectId, stages, canManage, busyStageId,
                 <span className="ml-2 align-middle text-xs text-ink-soft">{stage.isPublic ? 'Da' : 'Nu'}</span>
               </td>
               {canManage && (
-                <td className="px-4 py-3">
+                <td data-field="Ordine" className="px-4 py-3">
                   <div className="flex gap-1">
                     <button
                       type="button"

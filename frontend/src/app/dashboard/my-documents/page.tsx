@@ -1,5 +1,6 @@
 'use client';
 
+import ListStatus from '@/components/ui/ListStatus';
 import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { documentApi, Document } from '@/lib/documentApi';
@@ -16,6 +17,7 @@ const CATEGORIES = [
 export default function MyDocumentsPage() {
   const { loading: authLoading } = useAuth();
   const [documents, setDocuments] = useState<Document[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
 
@@ -28,14 +30,16 @@ export default function MyDocumentsPage() {
 
   const loadDocuments = async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const response = await documentApi.getMyDocuments();
       if (response.success) {
         setDocuments(response.data);
+      } else {
+        setLoadFailed(true);
       }
-    } catch (error) {
-      console.error('Failed to load documents:', error);
-      notify.error('Eroare la încărcarea documentelor');
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -119,15 +123,13 @@ export default function MyDocumentsPage() {
 
       {/* Documents List */}
       <div className="bg-white rounded-2xl shadow-sm border border-line">
-        {loading ? (
-          <div className="text-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand mx-auto"></div>
-          </div>
+        {loading || loadFailed ? (
+          <ListStatus loading={loading} message="Nu am putut încărca documentele." retry={loadDocuments} />
         ) : filteredDocuments.length === 0 ? (
           <div className="text-center py-12">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-ink"><FileText className="h-7 w-7" aria-hidden="true" /></div>
             <p className="text-slate-600 text-lg">
-              {selectedCategory ? 'Nu există documente în această categorie' : 'Nu aveți documente încărcate'}
+              {selectedCategory ? 'Nu există documente în această categorie' : 'Nu ai documente încărcate'}
             </p>
             <p className="text-slate-500 text-sm mt-2">
               Documentele vor fi încărcate de către administratorul bisericii
@@ -135,7 +137,7 @@ export default function MyDocumentsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="record-table w-full">
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.08em]">Nume Fișier</th>
@@ -152,21 +154,21 @@ export default function MyDocumentsPage() {
                     <td className="px-6 py-4 text-sm text-slate-900">
                       {doc.original_name}
                     </td>
-                    <td className="px-6 py-4 text-sm">
+                    <td data-field="Categorie" className="px-6 py-4 text-sm">
                       <span className="px-2 py-1 bg-brand-100 text-brand-ink rounded-full text-xs">
                         {getCategoryLabel(doc.category)}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-sm text-slate-600">
+                    <td data-field="Descriere" className="px-6 py-4 text-sm text-slate-600">
                       {doc.description || '-'}
                     </td>
-                    <td className="px-6 py-4 text-sm text-slate-600">
+                    <td data-field="Mărime" className="px-6 py-4 text-sm text-slate-600">
                       {formatFileSize(doc.file_size)}
                     </td>
-                    <td className="px-6 py-4 text-sm text-slate-600">
+                    <td data-field="Încărcat la" className="px-6 py-4 text-sm text-slate-600">
                       {formatDate(doc.uploaded_at)}
                     </td>
-                    <td className="px-6 py-4 text-sm">
+                    <td className="actions px-6 py-4 text-sm">
                       <button
                         onClick={() => handleDownload(doc.id, doc.original_name)}
                         className="text-brand-ink hover:text-brand-deep font-medium inline-flex items-center gap-1"

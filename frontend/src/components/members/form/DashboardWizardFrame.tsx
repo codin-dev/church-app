@@ -50,7 +50,7 @@ export default function DashboardWizardFrame({
               const reachable = index <= maxVisited && index !== step && !loading;
               const content = (
                 <>
-                  <span className={`block h-1.5 rounded-full ${index <= step ? 'bg-brand-300' : 'bg-slate-700'}`} />
+                  <span className={`block h-1.5 rounded-full ${index <= step ? 'wizard-progress' : 'bg-slate-700'}`} />
                   <span className={`mt-2 block text-xs sm:text-sm ${index <= step ? 'font-semibold text-white' : 'text-slate-400'}`}>
                     <span className="hidden sm:inline">{index + 1}. </span>{label}
                   </span>

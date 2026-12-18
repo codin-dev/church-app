@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "./appearance.css";
 @import "./dialogs.css";
+@import "./choices.css";
+@import "./responsive-tables.css";
 
 /* Design system: semantic tokens on top of Tailwind's palette */
 @theme inline {

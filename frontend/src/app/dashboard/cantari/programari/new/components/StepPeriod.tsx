@@ -117,8 +117,8 @@ export default function StepPeriod({
           {DAY_NAMES.map((name, i) => {
             const isSelected = days.some((d) => d.dayOfWeek === i);
             return (
-              <button key={i} type="button" onClick={() => toggleDay(i)}
-                className={`px-4 py-2 rounded-xl text-sm font-medium border transition ${isSelected ? 'bg-brand text-white border-brand' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'} min-h-12`}>
+              <button key={i} type="button" aria-pressed={isSelected} onClick={() => toggleDay(i)}
+                className={`px-4 py-2 rounded-xl text-sm font-medium border transition ${isSelected ? 'choice-solid' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'} min-h-12`}>
                 {name}
               </button>
             );

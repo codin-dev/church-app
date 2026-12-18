@@ -100,7 +100,7 @@ export default function ProjectPage() {
   const isPublic = project.visibility === 'public';
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
       <nav aria-label="Navigare" className="text-sm text-ink-soft">
         <Link href="/dashboard/projects" className="hover:underline">Proiecte</Link> / {project.title}
       </nav>
@@ -179,7 +179,7 @@ export default function ProjectPage() {
       </div>
 
       <section aria-labelledby="stages-heading" className="space-y-3">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 id="stages-heading" className="font-display text-xl font-semibold text-ink">Etapele proiectului</h2>
           {canManage && (
             <Link href={`/dashboard/projects/${id}/etape/noua`} className={btn}>Etapă nouă</Link>

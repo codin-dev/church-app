@@ -39,7 +39,7 @@ export default function TemplateChoice({ selected, applied, hasContent, busy, on
       <legend className="text-lg font-semibold text-stone-900">De unde pornim?</legend>
       <p id="template-help" className="text-base text-stone-600">Șablonul alege tipurile de slujitori și textele documentelor. Le poți schimba pe toate mai târziu.</p>
       {TEMPLATES.map(({ key, title, text }) => (
-        <div key={key} className={`flex min-h-12 items-start gap-3 rounded-2xl border p-4 ${selected === key ? 'border-brand bg-brand-50' : 'border-stone-300 bg-white'}`}>
+        <div key={key} className={`flex min-h-12 items-start gap-3 rounded-2xl border p-4 ${selected === key ? 'choice-selected' : 'border-stone-300 bg-white'}`}>
           <input id={`template-${key}`} type="radio" name="template" checked={selected === key} onChange={() => onSelect(key)} aria-describedby={`template-${key}-text`} className="mt-1 h-6 w-6 shrink-0 accent-brand" />
           <div>
             <label htmlFor={`template-${key}`} className="block cursor-pointer text-lg font-semibold text-stone-900">{title}{applied === key ? ' (ales)' : ''}</label>

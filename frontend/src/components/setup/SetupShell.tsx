@@ -40,7 +40,7 @@ export default function SetupShell({
   const order = visibleSteps(useProxyManaged());
   const index = order.indexOf(step) + 1;
   return (
-    <div className="min-h-screen bg-[#faf5ea] text-stone-900">
+    <div className="min-h-screen setup-ground text-stone-900">
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
         <p className="text-base font-semibold text-stone-600">{closing ? 'Ultima pagină' : `Pasul ${index} din ${order.length}`}</p>
         <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[170px_minmax(0,1fr)_250px] md:gap-8 lg:grid-cols-[200px_minmax(0,1fr)_320px] lg:gap-10">

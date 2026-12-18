@@ -7,10 +7,11 @@ import { LogOut, Menu } from 'lucide-react';
 import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 
 interface HeaderProps {
+  menuOpen?: boolean;
   onToggleMobileMenu?: () => void;
 }
 
-export default function Header({ onToggleMobileMenu }: HeaderProps) {
+export default function Header({ onToggleMobileMenu, menuOpen }: HeaderProps) {
   const { user, logout } = useAuth();
   const router = useRouter();
 
@@ -25,8 +26,9 @@ export default function Header({ onToggleMobileMenu }: HeaderProps) {
         <div className="flex items-center gap-2 sm:gap-4">
           {/* Mobile hamburger menu */}
           <button
+            id="menu-trigger" aria-expanded={menuOpen} aria-controls="app-sidebar"
             onClick={onToggleMobileMenu}
-            className="lg:hidden flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="lg:hidden flex h-12 w-12 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             aria-label="Deschide meniul"
           >
             <Menu className="h-6 w-6" aria-hidden="true" />
