@@ -350,7 +350,7 @@ export default function RequestCertificatePage() {
             <div className="mt-8 grid grid-cols-3 gap-2" aria-label={`Pasul ${step + 1} din 3`}>
               {steps.map((label, index) => (
                 <div key={label} aria-current={index === step ? 'step' : undefined}>
-                  <div className={`h-1.5 rounded-full ${index <= step ? 'bg-brand-300' : 'bg-slate-700'}`} />
+                  <div className={`h-1.5 rounded-full ${index <= step ? 'wizard-progress' : 'bg-slate-700'}`} />
                   <p className={`mt-2 text-xs sm:text-sm ${index <= step ? 'font-semibold text-white' : 'text-slate-400'}`}>
                     <span className="hidden sm:inline">{index + 1}. </span>{label}
                   </p>
@@ -401,7 +401,7 @@ export default function RequestCertificatePage() {
                               setSearchTerm(member.full_name);
                               setMemberSuggestionsOpen(false);
                             }}
-                            className="w-full border-b px-4 py-3 text-left last:border-b-0 hover:bg-brand-50"
+                            className="w-full border-b px-4 py-3 text-left last:border-b-0 hover:bg-slate-100"
                           >
                             <span className="block font-medium text-slate-900">{member.full_name}</span>
                             <span className="text-sm text-slate-500">{member.email || member.phone_number || 'Fără email/telefon'}</span>
@@ -439,7 +439,7 @@ export default function RequestCertificatePage() {
                       type="button"
                       onClick={() => setFormData(previous => ({ ...previous, certificateType: option.type }))}
                       aria-pressed={formData.certificateType === option.type}
-                      className={`flex min-h-24 w-full items-start gap-4 rounded-2xl border-2 p-5 text-left transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${formData.certificateType === option.type ? 'border-brand bg-brand-50' : 'border-slate-200 hover:border-brand-300 hover:bg-slate-50'}`}
+                      className={`choice-card flex min-h-24 w-full items-start gap-4 rounded-2xl border-2 p-5 text-left transition focus:outline-none focus:ring-4 focus:ring-brand-100 ${formData.certificateType === option.type ? 'choice-selected' : 'border-slate-200 hover:border-brand-300 hover:bg-slate-50'}`}
                     >
                       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-ink" aria-hidden="true"><option.icon className="h-6 w-6" /></span>
                       <span>
@@ -581,8 +581,8 @@ export default function RequestCertificatePage() {
                                     aria-selected={index === highlightedChildIndex}
                                     onMouseDown={event => event.preventDefault()}
                                     onClick={() => selectChildName(childName)}
-                                    className={`w-full px-4 py-3 text-left text-slate-900 hover:bg-brand-50 ${
-                                      index === highlightedChildIndex ? 'bg-brand-50' : ''
+                                    className={`w-full px-4 py-3 text-left text-slate-900 hover:bg-slate-100 ${
+                                      index === highlightedChildIndex ? 'choice-selected' : ''
                                     }`}
                                   >
                                     {childName}
@@ -615,7 +615,7 @@ export default function RequestCertificatePage() {
                           {([['M', 'Băiat'], ['F', 'Fată']] as const).map(([value, text]) => (
                             <label key={value}
                               className={`flex min-h-12 cursor-pointer items-center justify-center rounded-xl border px-4 font-semibold transition focus-within:ring-4 focus-within:ring-brand-100 ${
-                                formData.childGender === value ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                                formData.childGender === value ? 'choice-solid' : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
                               }`}>
                               <input type="radio" name="child-gender" value={value} checked={formData.childGender === value}
                                 onChange={() => setFormData(previous => ({ ...previous, childGender: value }))} required className="sr-only" />

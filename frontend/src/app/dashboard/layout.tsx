@@ -7,7 +7,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import RecoveryKitBanner from '@/components/settings/RecoveryKitBanner';
 import ReleaseNoticeModal from '@/components/releaseNotice/ReleaseNoticeModal';
 import NotificationPrompt from '@/components/notifications/NotificationPrompt';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 export default function DashboardLayout({
   children,
@@ -36,9 +36,7 @@ export default function DashboardLayout({
     setIsMobileOpen(!isMobileOpen);
   };
 
-  const handleCloseMobile = () => {
-    setIsMobileOpen(false);
-  };
+  const handleCloseMobile = useCallback(() => setIsMobileOpen(false), []);
 
   return (
     <ProtectedRoute>
@@ -49,8 +47,8 @@ export default function DashboardLayout({
           onToggleCollapse={handleToggleCollapse}
           onCloseMobile={handleCloseMobile}
         />
-        <div className="flex-1 flex flex-col min-w-0">
-          <Header onToggleMobileMenu={handleToggleMobileMenu} />
+        <div inert={isMobileOpen} className="flex-1 flex flex-col min-w-0">
+          <Header menuOpen={isMobileOpen} onToggleMobileMenu={handleToggleMobileMenu} />
           <main className="flex-1 p-4 lg:p-8 bg-ground"><RecoveryKitBanner /><ReleaseNoticeModal /><ModuleGate homeHref="/dashboard">{children}</ModuleGate></main>
           <NotificationPrompt />
         </div>

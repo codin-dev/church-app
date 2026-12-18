@@ -8,6 +8,9 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Added searchable, permission-aware navigation with clearer active sections, a sticky desktop sidebar and an accessible mobile drawer.
+- Made wizard selections clearer in both themes, adapted project, report and document lists for phones, and added retry options for failed list loads.
+
 ## [1.7.1] - 2026-12-18
 
 - Moved member and certificate filters to POST bodies, tightened document upload checks and protected sign-in redirects and logs. Update custom API clients that send personal filters in URLs.

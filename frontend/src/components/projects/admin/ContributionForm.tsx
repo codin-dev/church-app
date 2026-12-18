@@ -152,7 +152,7 @@ export default function ContributionForm({ initial, stages, existing, onSave, on
             <legend className="font-semibold text-ink">Cum a fost dată</legend>
             <div className="mt-2 flex flex-wrap gap-3">
               {METHODS.map(m => (
-                <label key={m.id} className={`inline-flex min-h-12 items-center gap-3 rounded-xl px-4 font-semibold text-ink ${form.method === m.id ? 'border-2 border-brand bg-brand-50' : 'border border-line'}`}>
+                <label key={m.id} className={`inline-flex min-h-12 items-center gap-3 rounded-xl px-4 font-semibold text-ink ${form.method === m.id ? 'border-2 choice-selected' : 'border border-line'}`}>
                   <input type="radio" name="method" checked={form.method === m.id} onChange={() => set('method', m.id)} className="h-[18px] w-[18px] accent-brand" />
                   {m.label}
                 </label>

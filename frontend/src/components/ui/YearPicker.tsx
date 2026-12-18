@@ -18,7 +18,7 @@ export default function YearPicker({ years, currentYear, selectedYear, onSelect 
             onClick={() => onSelect(year)}
             aria-pressed={selected}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-4 text-base font-semibold transition ${
-              selected ? 'border-brand bg-brand-50 text-brand-ink' : 'border-line-strong bg-white text-slate-800 hover:bg-slate-50'
+              selected ? 'choice-selected text-brand-ink' : 'border-line-strong bg-white text-slate-800 hover:bg-slate-50'
             }`}
           >
             {year === currentYear ? `${year} · curent` : year}

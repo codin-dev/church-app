@@ -92,3 +92,10 @@
   .bg-lime-100 { background-color: light-dark(#ecfccb, #2e401c); }
   .text-lime-800 { color: light-dark(#3f6212, #bef264); }
 }
+
+.sidebar-surface {
+  background-color: light-dark(
+    color-mix(in oklab, var(--church-primary) 80%, black),
+    color-mix(in oklab, var(--church-primary) 48%, #080f1c)
+  );
+}

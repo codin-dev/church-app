@@ -168,3 +168,27 @@ test('membership, transfer, and graded school requests all use the wizard', asyn
     ...(scenario.details ? { additionalData: scenario.details } : {}),
   })));
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of [375, 1280]) {
+    test(`certificate choices show the new selection in ${colorScheme} mode at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      await setupAuthenticatedMember(page);
+      await page.goto('/dashboard/certificates/request');
+      const options = page.getByRole('group', { name: 'Tipul adeverinței' }).getByRole('button');
+      await expect(options.first()).toHaveAttribute('aria-pressed', 'true');
+      await options.nth(1).click();
+      await page.mouse.move(0, 0);
+      await expect(options.first()).toHaveAttribute('aria-pressed', 'false');
+      await expect(options.nth(1)).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(() => options.evaluateAll(items => items.flatMap((item, index) =>
+        getComputedStyle(item, '::before').content === 'none' ? [] : [index]
+      ))).toEqual([1]);
+      await expect.poll(() => options.evaluateAll(items =>
+        new Set(items.slice(0, 2).map(item => getComputedStyle(item).borderColor)).size
+      )).toBe(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+}

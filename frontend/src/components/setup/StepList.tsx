@@ -10,7 +10,7 @@ type StepListProps = {
 };
 
 function dotClass(step: SetupStep, steps: SetupSteps, current: SetupStep | null): string {
-  if (step === current) return 'bg-brand ring-4 ring-brand/20';
+  if (step === current) return 'choice-solid ring-4 ring-focus/20';
   if (steps[step] === 'done') return 'bg-stone-500';
   if (steps[step] === 'skipped') return 'border-2 border-stone-400 bg-transparent';
   return 'border-2 border-stone-300 bg-transparent';
