@@ -297,7 +297,9 @@ esac
 `, { mode: 0o755 });
   const result = await box.run(['--from-source', '--ip', SERVER_IP]);
   assert.equal(result.status, 0, result.out);
-  assert.match(readFileSync(join(box.root, 'curl.log'), 'utf8'), /get\.docker\.com/);
+  const calls = readFileSync(join(box.root, 'curl.log'), 'utf8').trim().split(/\r?\n/);
+  const installer = calls.find(line => line.startsWith('-fsSL '));
+  assert.equal(installer?.split(/\s+/)[1], 'https://get.docker.com');
   assert.match(result.out, /Deschideți: /);
 }));
 
@@ -391,7 +393,7 @@ test('says so when the backend cannot report its address', () => withSandbox(asy
   assert.equal((await box.run(['--from-source', '--ip', SERVER_IP])).status, 0);
   const again = await box.run([], { FAKE_SETUP: 'complete' });
   assert.match(again.out, /Nu am putut afla adresa curentă/);
-  assert.match(again.out, new RegExp(`http://${SERVER_IP.replace(/\./g, '\\.')}`));
+  assert.ok(again.out.split(/\s+/).includes(`http://${SERVER_IP}`));
 }));
 
 test('a placeholder release.env counts as missing', () => withSandbox(async box => {

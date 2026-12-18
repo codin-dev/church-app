@@ -202,14 +202,13 @@ export class ProjectRepository {
   }
 
   async reorderStages(projectId: number, stageIds: number[]): Promise<void> {
-    await this.inTransaction(async (client) => {
-      for (let i = 0; i < stageIds.length; i++) {
-        await client.query(
-          'UPDATE project_stages SET position = $1, updated_at = NOW() WHERE id = $2 AND project_id = $3',
-          [i + 1, stageIds[i], projectId]
-        );
-      }
-    });
+    await pool.query(
+      `UPDATE project_stages AS stage
+       SET position = requested.ordinality::integer, updated_at = NOW()
+       FROM unnest($1::integer[]) WITH ORDINALITY AS requested(id, ordinality)
+       WHERE stage.id = requested.id AND stage.project_id = $2`,
+      [stageIds, projectId]
+    );
   }
 
   /**

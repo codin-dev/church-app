@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EMAIL_TAKEN_MESSAGE, setupRedirect, codeFromSearch, SETUP_STEPS, canFinish, canSkip, skippedSteps, splitSkipped, classifyAdminFailure, nextStep, normalizeSetupCode, visibleSteps, settleStep, moveStep } from './setup.ts';
 import { DEFAULT_ACCENT_COLOR, DEFAULT_PRIMARY_COLOR } from './theme.ts';
-import { NEUTRAL_ACCENT, NEUTRAL_PRIMARY, friendlyError, looksLikeEmail, previewFromSettings, canApplyDomain, domainMessage, leaderGender, leaderProblem, previewValues, primaryColorWarning, cleanDomain, formatSize, classifyDomainApply, todayIso, leaderAddedText } from './setupSteps.ts';
+import { NEUTRAL_ACCENT, NEUTRAL_PRIMARY, friendlyError, looksLikeEmail, previewFromSettings, canApplyDomain, domainMessage, leaderGender, leaderProblem, previewValues, primaryColorWarning, cleanDomain, confirmedSetupTarget, validSetupHost, formatSize, classifyDomainApply, todayIso, leaderAddedText } from './setupSteps.ts';
 
 test('nextStep skips done and skipped steps', () => {
   assert.equal(nextStep({}), 'admin');
@@ -192,4 +192,21 @@ test('moving from a step that is not shown goes from the step that is shown inst
   assert.equal(moveStep('church', 'back', false, true), 'church');
   assert.equal(moveStep('church', 'back', false, false), 'admin');
   assert.equal(moveStep('documents', 'next', true, true), 'documents');
+});
+
+test('the setup redirect accepts only a bare hostname', () => {
+  assert.ok(validSetupHost('app.exemplu.ro'));
+  for (const host of ['exemplu.ro@example.com', 'exemplu.ro:443', '127.0.0.1', 'exemplu.ro/path', 'exemplu.ro?x', 'exemplu.ro#x']) {
+    assert.equal(validSetupHost(host), false);
+  }
+});
+
+test('the setup destination requires the exact HTTPS origin with a confirmed certificate', () => {
+  const host = 'app.exemplu.ro';
+  const url = `https://${host}`;
+  assert.equal(confirmedSetupTarget(host, { url, certificate: true })?.href, url + '/setup');
+  assert.equal(confirmedSetupTarget(host, { url, certificate: false }), null);
+  for (const other of [url + '.example.com', url + '@example.com', url + '/elsewhere', 'http://' + host, 'javascript:void(0)']) {
+    assert.equal(confirmedSetupTarget(host, { url: other, certificate: true }), null);
+  }
 });

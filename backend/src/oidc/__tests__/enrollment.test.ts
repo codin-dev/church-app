@@ -15,7 +15,8 @@ import { insertUser } from '../../test/pgFixtures';
 import { invalidateAccess } from '../../access/accessCache';
 import { AppError } from '../../utils/errors';
 import songsHubRoutes from '../../routes/songsHub.routes';
-import { connectHub, localHubsAllowed, parseEnrollmentCode } from '../enrollment';
+import { isBlockedAddress } from '../hubAddress';
+import { connectHub, localHubsAllowed, parseEnrollmentCode, createHubClient } from '../enrollment';
 import { OidcClientRepository } from '../OidcClientRepository';
 import { resetOidcKeysCache } from '../oidcKeys';
 import { signToken, startOidcApp } from './oidcTestKit';
@@ -28,6 +29,14 @@ const ALREADY = 'Biserica este deja conectată la o bibliotecă de cântări.';
 const SECRET = 'Secret_code-0123456789';
 
 describe('parseEnrollmentCode', () => {
+  it('accepts native public addresses and rejects special-purpose ranges', () => {
+    for (const address of ['93.184.216.34', '2606:4700:4700::1111']) expect(isBlockedAddress(address)).toBe(false);
+    for (const address of [
+      '192.0.2.1', '198.51.100.1', '203.0.113.1', '192.88.99.1', '0.0.0.0', '255.255.255.255',
+      '::ffff:7f00:1', '::127.0.0.1', '64:ff9b::a00:1', 'fe80::1%lo0', '2001:db8::1', '3fff::1', 'ff02::1',
+    ]) expect(isBlockedAddress(address), address).toBe(true);
+  });
+
   it('refuses http, private addresses and a malformed path', () => {
     expect(parseEnrollmentCode(` https://cantari.exemplu.ro/e/${SECRET} `))
       .toEqual({ hubOrigin: 'https://cantari.exemplu.ro', secret: SECRET });
@@ -90,11 +99,13 @@ async function expectError(res: Response, status: number, message: string) {
 
 describe.skipIf(!binDir)('connecting a songs hub', () => {
   beforeAll(async () => {
+    vi.stubEnv('OIDC_ISSUER', undefined);
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
     process.env.SONGS_HUB_ALLOW_LOCAL = '1';
     await hub.start();
     return pg.start('091');
   }, 120000);
+  afterAll(() => { vi.unstubAllEnvs(); });
   afterAll(async () => {
     delete process.env.SONGS_HUB_ALLOW_LOCAL;
     await hub.stop();
@@ -148,7 +159,8 @@ describe.skipIf(!binDir)('connecting a songs hub', () => {
   it('serves discovery to the hub during the enrollment call', async () => {
     let discovered: { issuer?: string } = {};
     hub.handler = async (body, res) => {
-      const d = await fetch(`${body.issuer}/.well-known/openid-configuration`);
+      expect(body.issuer).toBe(`${base}/api/v1/oidc`);
+      const d = await fetch(`${base}/api/v1/oidc/.well-known/openid-configuration`, { redirect: 'error' });
       discovered = d.ok ? await d.json() : { issuer: `status ${d.status}` };
       json(res, 200, { hub_name: 'Cântări Exemplu' });
     };
@@ -193,17 +205,35 @@ describe.skipIf(!binDir)('connecting a songs hub', () => {
 
   it('refuses an invalid code and a hostname that resolves to a private address', async () => {
     await expectError(await connect('https://cantari.exemplu.ro/e/short'), 400, INVALID);
-    const fetchSpy = vi.fn();
-    for (const address of ['10.1.2.3', '::ffff:10.1.2.3', 'fd12::1']) {
+    const clientSpy = vi.fn();
+    for (const address of ['10.1.2.3', '::ffff:10.1.2.3', 'fd12::1', '64:ff9b::a00:1', '2002:7f00:1::1']) {
       const attempt = connectHub(`https://cantari.exemplu.ro/e/${SECRET}`, admin.id, {
         allowLocal: false,
         lookup: async () => [{ address: '93.184.216.34', family: 4 }, { address, family: address.includes(':') ? 6 : 4 }],
-        fetch: fetchSpy as unknown as typeof fetch,
+        createClient: clientSpy,
       });
       await expect(attempt).rejects.toMatchObject({ statusCode: 400, message: INVALID });
     }
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(clientSpy).not.toHaveBeenCalled();
     expect(await clientCount()).toBe(0);
+  });
+
+  it('passes only the first DNS snapshot to a single-origin client and preserves the Host header', async () => {
+    const addresses = [{ address: '93.184.216.34', family: 4 }];
+    const lookup = vi.fn().mockResolvedValueOnce(addresses).mockResolvedValue([{ address: '127.0.0.1', family: 4 }]);
+    // Use the fake hub as a local transport. The reserved .invalid hostname cannot resolve through system DNS.
+    const host = `hub.invalid:${new URL(hub.base).port}`;
+    const createClient = vi.fn(() => createHubClient(`http://${host}`, [{ address: '127.0.0.1', family: 4 }]));
+    let receivedHost: string | undefined;
+    hub.handler = (_body, res, req) => {
+      receivedHost = req.headers.host;
+      json(res, 200, { hub_name: 'Exemplu' });
+    };
+    await connectHub(`https://hub.example.com/e/${SECRET}`, admin.id, { allowLocal: false, lookup, createClient });
+    expect(lookup).toHaveBeenCalledExactlyOnceWith('hub.example.com');
+    expect(createClient).toHaveBeenCalledExactlyOnceWith('https://hub.example.com', addresses);
+    expect(receivedHost).toBe(host);
+    expect(hub.calls).toHaveLength(1);
   });
 
   it('refuses a second connection while one is active', async () => {

@@ -95,17 +95,18 @@ describe.skipIf(!binDir)('domain step rollback, probe and recovery', () => {
   });
 
   it('the certificate probe accepts only this server answering ok, without redirects', async () => {
-    const answers: Record<string, () => { status: number; headers?: Record<string, string>; body: string }> = {
-      '/ok': () => ({ status: 200, body: JSON.stringify({ status: 'ok', instanceId: INSTANCE_ID }) }),
-      '/other': () => ({ status: 200, body: JSON.stringify({ status: 'ok', instanceId: 'someone-else' }) }),
-      '/noid': () => ({ status: 200, body: JSON.stringify({ status: 'ok' }) }),
-      '/html': () => ({ status: 200, body: '<html>hi</html>' }),
-      '/notfound': () => ({ status: 404, body: '{}' }),
-      '/redirect': () => ({ status: 302, headers: { Location: '/ok/health' }, body: '' }),
+    const answers: Record<string, { status: number; headers?: Record<string, string>; body: string }> = {
+      '/ok': { status: 200, body: JSON.stringify({ status: 'ok', instanceId: INSTANCE_ID }) },
+      '/other': { status: 200, body: JSON.stringify({ status: 'ok', instanceId: 'someone-else' }) },
+      '/noid': { status: 200, body: JSON.stringify({ status: 'ok' }) },
+      '/html': { status: 200, body: '<html>hi</html>' },
+      '/notfound': { status: 404, body: '{}' },
+      '/redirect': { status: 302, headers: { Location: '/ok/health' }, body: '' },
     };
+    const replies = new Map(Object.entries(answers));
     const probeServer = http.createServer((req, res) => {
       const prefix = '/' + (req.url ?? '').split('/')[1];
-      const a = answers[prefix]?.() ?? { status: 404, body: '' };
+      const a = replies.get(prefix) ?? { status: 404, body: '' };
       res.writeHead(a.status, { 'Content-Type': 'application/json', ...(a.headers ?? {}) });
       res.end(a.body);
     });

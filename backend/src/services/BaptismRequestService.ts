@@ -1,3 +1,4 @@
+import { hasEmailFormat } from '../utils/emailFormat';
 import { BaptismRequestRepository } from '../repositories/BaptismRequestRepository';
 import { RegistryRepository } from '../repositories/RegistryRepository';
 import { inTransaction } from '../access/transaction';
@@ -305,7 +306,7 @@ export class BaptismRequestService {
       throw new ValidationError('Numărul de telefon este obligatoriu');
     }
 
-    if (data.email && data.email.trim().length > 0 && !this.isValidEmail(data.email)) {
+    if (data.email && data.email.trim().length > 0 && !hasEmailFormat(data.email)) {
       throw new ValidationError('Email invalid');
     }
 
@@ -314,9 +315,5 @@ export class BaptismRequestService {
     }
   }
 
-  private isValidEmail(email: string): boolean {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  }
 
 }

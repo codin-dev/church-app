@@ -32,6 +32,7 @@ describe('password reset tokens', () => {
     await new AuthService().requestPasswordReset('dan.lupu@example.ro');
     const emailed = sendPasswordResetEmail.mock.calls[0][1] as string;
     const stored = callsTo('INSERT INTO password_reset_tokens')[0][1][1];
+    expect(emailed).toMatch(/^[a-f0-9]{64}$/);
     expect(stored).toBe(sha256(emailed));
     expect(stored).not.toBe(emailed);
   });

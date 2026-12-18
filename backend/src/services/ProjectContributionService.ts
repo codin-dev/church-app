@@ -36,7 +36,9 @@ export class ProjectContributionService {
       description: existing.description, envelopeCount: existing.envelopeCount,
       internalNote: existing.internalNote,
     };
-    for (const [key, value] of Object.entries(raw)) {
+    for (const key of Object.keys(merged) as Array<keyof Raw>) {
+      if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
+      const value = raw[key];
       if (value !== undefined) (merged as Record<string, unknown>)[key] = value;
     }
     const input = await this.normalize(projectId, merged);

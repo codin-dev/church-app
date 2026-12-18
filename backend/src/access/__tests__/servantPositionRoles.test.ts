@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
-import { tmpdir } from 'os';
+import { readFileSync } from 'fs';
 import { join } from 'path';
 import type { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -24,8 +23,6 @@ import { ROLE_MISMATCHES, addAccount, addMember } from './servantFixtures';
 
 const MIGRATION_078 = readFileSync(join(MIGRATIONS, '078_servant_types.sql'), 'utf8');
 const pg = new ThrowawayPostgres();
-const importDir = mkdtempSync(join(tmpdir(), 'servant-import-'));
-let importCounter = 0;
 
 /** A copy of the database with every migration before 078; the code under test uses it too */
 async function freshDb(): Promise<Client> {
@@ -40,7 +37,6 @@ describe.skipIf(!binDir)('migration 078_servant_types: position and Pastor role'
   beforeAll(() => pg.start('078'), 120000);
   afterAll(async () => {
     await pg.stop();
-    rmSync(importDir, { recursive: true, force: true });
   });
 
     const roleOf = async (db: Client, userId: number) =>
@@ -144,8 +140,7 @@ describe.skipIf(!binDir)('migration 078_servant_types: position and Pastor role'
 
     /** Imports the rows (CSV text) as the actor; each row is `first,last,phone,registered` for a person born 1970-01-01 */
     async function runImport(actor: { id: number; roles: string[]; isAdmin: boolean }, rows: string[][]) {
-      const file = join(importDir, `import-${++importCounter}.csv`);
-      writeFileSync(file, ['prenume,nume,data_nasterii,gen,telefon,membru_inregistrat',
+      const file = Buffer.from(['prenume,nume,data_nasterii,gen,telefon,membru_inregistrat',
         ...rows.map(r => `${r[0]},${r[1]},1970-01-01,M,${r[2]},${r[3]}`)].join('\n'));
       return new MemberImportService().executeImport(file, actor.id, undefined, actor);
     }

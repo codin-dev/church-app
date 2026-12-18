@@ -25,6 +25,7 @@ vi.mock('../../access/accessCache', () => ({
 import { ThrowawayPostgres, binDir, mustRun } from '../../test/throwawayPostgres';
 import { buildRecoveryKit, COOLIFY_VARIABLES } from '../recoveryKit';
 import { createRecoveryKitRouter } from '../../routes/recoveryKit.routes';
+import { formatSecretValue, secretNames } from '../backupSecrets';
 import { config } from '../../config/env';
 
 const SECRETS = {
@@ -49,6 +50,16 @@ function parsedByRestore(line: string): string {
   expect(result.status).toBe(0);
   return result.stdout;
 }
+
+it('round trips literal backslashes and quotes and rejects extra records', () => {
+  for (const value of ["a\\'b", "a\\\\'b", "a'b", 'a\\']) {
+    expect(parsedByRestore('JWT_SECRET=' + formatSecretValue(value))).toBe(value);
+  }
+  for (const delimiter of ['\r', '\n', '\0']) {
+    expect(() => formatSecretValue('first' + delimiter + 'JWT_SECRET=second')).toThrow();
+  }
+  expect(secretNames({ 'JWT_invalid\nKEY': 'value', JWT_extra: 'example' })).toEqual(['JWT_extra']);
+});
 
 describe('buildRecoveryKit', () => {
   const kit = buildRecoveryKit(ENV(), VAPID, NOW);

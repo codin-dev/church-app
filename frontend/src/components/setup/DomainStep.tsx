@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { canSkip } from '@/lib/setup';
 import { setupAdminApi } from '@/lib/setupAdminApi';
 import {
-  canApplyDomain, classifyDomainApply, cleanDomain, domainMessage, domainTarget, isIpHost, lostDomainResponse, type DomainCheck,
+  canApplyDomain, classifyDomainApply, cleanDomain, confirmedSetupTarget, domainMessage, domainTarget, validSetupHost, isIpHost, lostDomainResponse, type DomainCheck,
 } from '@/lib/setupSteps';
 import { actionButtonClass, linkButtonClass, TextField } from './Field';
 import SetupShell from './SetupShell';
@@ -55,6 +55,10 @@ export default function DomainStep({ steps, onNavigate, settings, preview }: Ste
 
   function onApply() {
     void run(async () => {
+      if (!validSetupHost(host)) {
+        setError('Adresa domeniului nu este validă.');
+        return;
+      }
       setApplying(true);
       let leaving = false;
       try {
@@ -63,15 +67,20 @@ export default function DomainStep({ steps, onNavigate, settings, preview }: Ste
           setError(classifyDomainApply(result.status, result.message).message);
           return;
         }
+        const target = confirmedSetupTarget(host, result.data);
+        if (result.data.proxy === 'applied' && !target) {
+          setError('Nu am putut confirma adresa nouă.');
+          return;
+        }
         // Done on the server before leaving: the other address has no session, the server's state is shared
         try {
           await setupAdminApi.setStep('domain', 'done');
         } catch {
           // The old address may already be gone; the new one resumes from the server's state either way
         }
-        if (result.data.proxy === 'applied') {
+        if (result.data.proxy === 'applied' && target) {
+          window.location.assign(target);
           leaving = true;
-          window.location.assign(domainTarget(host));
           return;
         }
         setUnverified(host);

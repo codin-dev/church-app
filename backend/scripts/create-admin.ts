@@ -33,20 +33,7 @@ const seedAdmin = async (email: string, password: string) => {
     await assignAdminRole(userId);
 
     console.log('\n✓ Seeding completed successfully!');
-    console.log('\nAdmin credentials:');
-    const maskedEmail = email && email.length > 6
-      ? `${email.slice(0, 3)}****${email.slice(-3)}`
-      : 'N/A';
-    console.log(`Email: ${maskedEmail} (from ADMIN_EMAIL env)`);
-  
-    // Avoid printing the plain password in logs. Print a masked version instead.
-    const maskedPassword = password ? `${password[0]}****${password[password.length - 1]}` : 'N/A';
-    console.log(`Password: ${maskedPassword} (from ADMIN_PASSWORD env)`);
-
     console.log('\n⚠️  IMPORTANT: Change the password after first login!');
-  } catch (error) {
-    console.error('Seeding failed:', error);
-    throw error;
   } finally {
     await pool.end();
   }
@@ -88,7 +75,8 @@ if (!envPassword) {
   process.exit(1);
 }
 
-seedAdmin(envAdminEmail, envPassword).catch(error => {
-  console.error('Seed script failed:', error);
+seedAdmin(envAdminEmail, envPassword).catch(() => {
+  // A database error can contain the failed row, including the credential hash.
+  console.error('Nu am putut crea administratorul. Verificați conexiunea la baza de date și migrările.');
   process.exit(1);
 });
