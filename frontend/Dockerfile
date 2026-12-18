@@ -39,6 +39,12 @@ RUN npm run build && rm -rf .next/cache
 # dependencies are not included in the final image.
 # ------------------------------------------------------------
 FROM node:24-alpine
+
+# The Node image can lag behind Alpine security fixes for the BusyBox packages.
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
+    || (sleep 5 && apk upgrade --no-cache busybox busybox-binsh ssl_client) \
+    || (sleep 10 && apk upgrade --no-cache busybox busybox-binsh ssl_client)
+
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 LABEL org.opencontainers.image.description="Church management app: web frontend (Next.js)"
