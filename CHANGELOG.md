@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-18
+
 - Added searchable, permission-aware navigation with clearer active sections, a sticky desktop sidebar and an accessible mobile drawer.
 - Made wizard selections clearer in both themes, adapted project, report and document lists for phones, and added retry options for failed list loads.
 
