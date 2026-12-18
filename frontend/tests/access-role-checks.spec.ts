@@ -97,7 +97,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
     const drawer = page.getByRole('dialog', { name: 'Meniu principal' });
     await expect(drawer.getByRole('button', { name: 'Închide meniul' })).toBeFocused();
     await page.keyboard.press('Shift+Tab');
-    await expect(drawer.getByRole('button', { name: 'Setări' })).toBeFocused();
+    await expect(drawer.getByRole('button').last()).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(drawer.getByRole('button', { name: 'Închide meniul' })).toBeFocused();
     const input = drawer.getByRole('textbox');
@@ -110,3 +110,25 @@ for (const colorScheme of ['dark', 'light'] as const) {
     await expect(trigger).toBeFocused();
   });
 }
+
+test('long menus scroll independently and keep the search field in view', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await signInAs(page, ['admin'], []);
+  const menu = sidebar(page);
+  const links = menu.getByRole('navigation', { name: 'Pagini' });
+  const down = menu.getByRole('button', { name: 'Derulează meniul în jos' });
+  await expect(down).toBeVisible();
+  const top = await page.evaluate(() => window.scrollY);
+  await down.click();
+  await expect.poll(() => links.evaluate(nav => nav.scrollTop)).toBeGreaterThan(0);
+  await links.hover();
+  await page.mouse.wheel(0, 1500);
+  await expect(down).toBeHidden();
+  await expect(menu.getByRole('button', { name: 'Setări' })).toBeInViewport();
+  await expect(menu.getByRole('textbox')).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(top);
+  await menu.getByRole('textbox').fill('utilizatori');
+  await expect(menu.getByRole('link', { name: 'Utilizatori și acces' })).toBeInViewport();
+  await expect(menu.getByRole('button', { name: /Derulează meniul/ })).toHaveCount(0);
+});

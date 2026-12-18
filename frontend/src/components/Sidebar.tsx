@@ -1,5 +1,6 @@
 'use client';
 
+import ScrollableMenu from './sidebar/ScrollableMenu';
 import MenuSearch from './sidebar/MenuSearch';
 import { currentMenuHref, normalizeMenuText, searchMenu } from './sidebar/menuNavigation';
 import { useDrawer } from './sidebar/useDrawer';
@@ -136,7 +137,7 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
     if (!current || !current.getClientRects().length) return;
     const row = current.getBoundingClientRect();
     const bounds = nav.getBoundingClientRect();
-    if (row.bottom > bounds.bottom || row.top < bounds.top) {
+    if (row.bottom > bounds.bottom - 44 || row.top < bounds.top + 44) {
       nav.scrollTop += row.top - bounds.top - nav.clientHeight / 2;
     }
   }, [drawer, pathname, query, searching, activeId, isMobileOpen, isRail, activeExpanded]);
@@ -254,7 +255,7 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
 
         {/* Navigation */}
         <MenuSearch rail={isRail} expand={onToggleCollapse} query={query} update={setQuery} />
-        <nav id="sidebar-links" aria-label="Pagini" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3"
+        <ScrollableMenu
           onScroll={() => flyout && setFlyout(null)}
           onKeyDown={event => {
             if (!searching || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
@@ -378,7 +379,7 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
               </div>
             );
           })}
-        </nav>
+        </ScrollableMenu>
       </aside>
     </>
   );
