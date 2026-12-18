@@ -12,6 +12,8 @@ const OTHER_MEMBER = 9;
 const mocks = vi.hoisted(() => ({
   currentUser: { value: null as null | { id: number; email: string; roles: string[]; permissions: string[] } },
   ownMember: (memberId: number, userId: number) => Promise.resolve(userId === 7 && memberId === 5),
+  getMembers: vi.fn(),
+  getRequestsByUserId: vi.fn(),
   requestCertificate: vi.fn(),
   generateMemberReport: vi.fn(),
 }));
@@ -28,6 +30,7 @@ vi.mock('../../services/DocumentService', () => ({
 }));
 vi.mock('../../services/CertificateService', () => ({
   CertificateService: class {
+    getRequestsByUserId = mocks.getRequestsByUserId;
     requestCertificate = mocks.requestCertificate;
     isOwnMember = mocks.ownMember;
     getCertificateById = async (id: number) => ({ id, request_id: id });
@@ -36,8 +39,14 @@ vi.mock('../../services/CertificateService', () => ({
   },
 }));
 vi.mock('../../services/CertificateReissueService', () => ({ CertificateReissueService: class {} }));
+vi.mock('../../services/MemberService', () => ({
+  MemberService: class { getMembers = mocks.getMembers; },
+}));
 vi.mock('../../services/ReportService', () => ({
-  ReportService: class { generateMemberReport = mocks.generateMemberReport; },
+  ReportService: class {
+    generateMemberReport = mocks.generateMemberReport;
+    generateEnhancedMemberExport = mocks.generateMemberReport;
+  },
 }));
 vi.mock('../../middleware/auth', async () => {
   const actual = await vi.importActual<typeof import('../../middleware/auth')>('../../middleware/auth');
@@ -52,12 +61,14 @@ vi.mock('../../middleware/auth', async () => {
 
 import documentRoutes from '../document.routes';
 import certificateRoutes from '../certificate.routes';
+import memberRoutes from '../member.routes';
 import reportRoutes from '../report.routes';
 
 const app = express();
 app.use(express.json());
 app.use('/api', documentRoutes);
 app.use('/certificates', certificateRoutes);
+app.use('/members', memberRoutes);
 app.use('/reports', reportRoutes);
 app.use((error: { statusCode?: number; message: string }, _req: Request, res: Response, _next: NextFunction) => {
   res.status(error.statusCode || 500).json({ success: false, message: error.message });
@@ -151,6 +162,51 @@ describe('report files', () => {
     const response = await get('/reports/members?format=csv');
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('Test');
+    await vi.waitFor(() => expect(existsSync(file)).toBe(false));
+  });
+});
+
+describe('private filters', () => {
+  it('keeps certificate searches scoped to the signed-in member', async () => {
+    asUser([]);
+    expect((await get('/certificates/requests?certificateType=membership')).status).toBe(400);
+    expect((await post('/certificates/requests/search', { certificateType: 'invalid' })).status).toBe(400);
+    expect((await post('/certificates/requests/search', { certificateType: 'membership', status: 'pending' })).status).toBe(200);
+    expect(mocks.getRequestsByUserId).toHaveBeenCalledWith(7, 'pending', 'membership');
+  });
+
+  it('preserves member access checks, pagination and typed filters', async () => {
+    asUser([]);
+    expect((await post('/members/search', {})).status).toBe(403);
+    asUser(['view_members']);
+    expect((await get('/members?limit=500')).status).toBe(200);
+    expect((await get('/members?search=Test')).status).toBe(400);
+    expect((await post('/members/search', { gender: 'invalid' })).status).toBe(400);
+    expect((await post('/members/search', { search: ['Test'] })).status).toBe(400);
+    expect((await post('/members/search', {
+      search: 'Test', gender: 'F', tags: '1,2', isRegistered: false, page: 2, limit: 10, includeRoles: true,
+    })).status).toBe(200);
+    expect(mocks.getMembers).toHaveBeenLastCalledWith(expect.objectContaining({
+      search: 'Test', gender: 'F', tagIds: [1, 2], isRegistered: false,
+    }), 2, 10, 'full_name', 'ASC', true);
+  });
+
+  it.each(['/reports/members', '/reports/members/enhanced-export'])('protects filtered exports at %s', async path => {
+    asUser(['generate_reports']);
+    expect((await post(path, {})).status).toBe(403);
+    asUser(['export_data']);
+    expect((await get(path + '?gender=M')).status).toBe(400);
+    expect((await post(path + '?search=Test', {})).status).toBe(400);
+    expect((await post(path, { format: 'invalid' })).status).toBe(400);
+    const file = join(mkdtempSync(join(tmpdir(), 'report-')), 'members.csv');
+    writeFileSync(file, 'name\nTest\n');
+    mocks.generateMemberReport.mockResolvedValue(file);
+    const res = await post(path, { format: 'csv', gender: 'M', search: 'Test', tags: '1,2' });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('Test');
+    expect(mocks.generateMemberReport).toHaveBeenLastCalledWith(expect.objectContaining({
+      gender: 'M', search: 'Test', ...(path.endsWith('enhanced-export') ? { tagIds: [1, 2] } : {}),
+    }), 'csv');
     await vi.waitFor(() => expect(existsSync(file)).toBe(false));
   });
 });

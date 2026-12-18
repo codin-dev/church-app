@@ -16,7 +16,6 @@ interface StepPreviewProps {
 export default function StepPreview({ scheduleId, title, startDate, endDate, config, onScheduleCreated }: StepPreviewProps) {
   const [result, setResult] = useState<GenerationResult | null>(null);
   const [generating, setGenerating] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleGenerate = async () => {

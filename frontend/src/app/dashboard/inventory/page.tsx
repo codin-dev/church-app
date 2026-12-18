@@ -2,7 +2,6 @@
 
 import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   inventoryApi,
@@ -23,7 +22,6 @@ import { NewRecordBadge } from '@/components/ui/NewRecordBadge';
 import { ChartColumn } from 'lucide-react';
 
 export default function InventoryPage() {
-  const router = useRouter();
   const { isNew: isNewItem } = useNewRecordCheck('inventory');
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,8 +35,6 @@ export default function InventoryPage() {
   const [filterCategory, setFilterCategory] = useState<InventoryCategory | ''>('');
   const [filterStatus, setFilterStatus] = useState<InventoryStatus | ''>('active');
   const [filterCondition, setFilterCondition] = useState<InventoryCondition | ''>('');
-  const [sortField, setSortField] = useState('created_at');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
   // Debounce search
   useEffect(() => {
@@ -52,7 +48,7 @@ export default function InventoryPage() {
   // Load items
   useEffect(() => {
     loadItems();
-  }, [page, debouncedSearch, filterCategory, filterStatus, filterCondition, sortField, sortDirection]);
+  }, [page, debouncedSearch, filterCategory, filterStatus, filterCondition]);
 
   const loadItems = async () => {
     setLoading(true);
@@ -64,8 +60,8 @@ export default function InventoryPage() {
         category: filterCategory || undefined,
         status: filterStatus || undefined,
         condition: filterCondition || undefined,
-        sortField,
-        sortDirection,
+        sortField: 'created_at',
+        sortDirection: 'desc',
       });
       setItems(response.items);
       setTotal(response.total);
@@ -98,11 +94,6 @@ export default function InventoryPage() {
   const formatCurrency = (value: number | null) => {
     if (!value) return '-';
     return new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' }).format(value);
-  };
-
-  const formatDate = (date: string | null) => {
-    if (!date) return '-';
-    return new Date(date).toLocaleDateString('ro-RO');
   };
 
   const totalPages = Math.ceil(total / limit);

@@ -188,16 +188,6 @@ export default function ProfilePage() {
     return translations[status] || status;
   };
 
-  const translateFamilyRole = (role: string) => {
-    const translations: Record<string, string> = {
-      head: 'Cap de familie',
-      spouse: 'Soț/Soție',
-      child: 'Copil',
-      other: 'Altul',
-    };
-    return translations[role] || role;
-  };
-
   const validatePassword = (password: string): string | null => {
     if (password.length < 8) {
       return 'Parola trebuie să aibă minim 8 caractere';

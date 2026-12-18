@@ -22,15 +22,17 @@ export class ConsoleProvider implements ISMSProvider {
   /**
    * Log verification code to console instead of sending SMS
    */
-  async sendVerificationCode(phoneNumber: string, code: string, body?: string): Promise<boolean> {
-    logger.info('CONSOLE MODE: SMS verification code', { phoneNumber, code, body });
-    console.log(`\n📱 SMS VERIFICATION CODE for ${phoneNumber}: ${code}\n`);
+  async sendVerificationCode(_phoneNumber: string, code: string, _body?: string): Promise<boolean> {
+    if (process.env.NODE_ENV !== 'development') return false;
+    logger.info('CONSOLE MODE: SMS verification code');
+    console.log('SMS verification %s', JSON.stringify({ code }));
     return true;
   }
 
-  async sendMessage(phoneNumber: string, message: string): Promise<boolean> {
-    logger.info('CONSOLE MODE: SMS message', { phoneNumber, message });
-    console.log(`\n📱 SMS for ${phoneNumber}: ${message}\n`);
+  async sendMessage(_phoneNumber: string, message: string): Promise<boolean> {
+    if (process.env.NODE_ENV !== 'development') return false;
+    logger.info('CONSOLE MODE: SMS message');
+    console.log('SMS %s', JSON.stringify({ message }).replace(/[\u2028\u2029]/g, ' '));
     return true;
   }
 

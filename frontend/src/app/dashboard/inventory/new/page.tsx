@@ -7,9 +7,6 @@ import Link from 'next/link';
 import {
   inventoryApi,
   CreateInventoryItemData,
-  InventoryCategory,
-  InventoryStatus,
-  InventoryCondition,
 } from '@/lib/api/inventory';
 import styles from './form.module.css';
 

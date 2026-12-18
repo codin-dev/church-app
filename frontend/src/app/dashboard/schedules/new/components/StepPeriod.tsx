@@ -89,7 +89,7 @@ export default function StepPeriod({
     setStartDate(newStartDate);
     // Auto-fill end date with end-of-month if end date is empty
     if (newStartDate) {
-      const [year, month, day] = newStartDate.split('-').map(Number);
+      const [year, month] = newStartDate.split('-').map(Number);
       const endOfMonth = new Date(year, month, 0);
       const endOfMonthStr = formatDateISO(endOfMonth);
       setEndDate(endOfMonthStr);

@@ -97,3 +97,11 @@ export function assertPublicUrlConfigured(env: Env = process.env): void {
     ? `Coolify nu a dat adresa site-ului: serviciul Frontend nu are domeniu. ${COOLIFY_DOMAINS}`
     : 'PUBLIC_URL nu este setat. În producție, scrieți în PUBLIC_URL (sau cel puțin în FRONTEND_URL) adresa la care oamenii deschid site-ul, de exemplu https://biserica.exemplu.ro.');
 }
+
+/** Only the configured HTTP(S) origin may receive an OIDC interaction. */
+export function frontendOrigin(value = publicUrlConfig().frontendUrl): string {
+  if (!/^https?:\/\/[^\s/@?#\\]+\/?$/i.test(value)) {
+    throw new Error('Adresa aplicației nu este validă.');
+  }
+  return new URL(value).origin;
+}

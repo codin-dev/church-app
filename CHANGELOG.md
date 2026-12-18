@@ -8,6 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Moved member and certificate filters to POST bodies, tightened document upload checks and protected sign-in redirects and logs. Update custom API clients that send personal filters in URLs.
 - Updated BusyBox packages in both production Docker images to fix CVE-2026-124747.
 - Hardened songs hub connections and input validation, kept member CSV imports off disk and removed administrator credentials from setup logs.
 

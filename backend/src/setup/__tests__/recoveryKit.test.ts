@@ -46,7 +46,7 @@ const NOW = new Date('2026-11-10T09:30:00Z');
 function parsedByRestore(line: string): string {
   const raw = line.slice(line.indexOf('=') + 1);
   const script = join(__dirname, '../../../../deploy/restore-secrets.sh');
-  const result = spawnSync('bash', ['-c', 'source "$1"; parse_secret_value "$2" && printf %s "$PARSED"', 'bash', script, raw], { encoding: 'utf8' });
+  const result = spawnSync('bash', ['-c', 'source "$1"; IFS= read -r raw; parse_secret_value "$raw" && printf %s "$PARSED"', 'bash', script], { encoding: 'utf8', input: raw + '\n' });
   expect(result.status).toBe(0);
   return result.stdout;
 }
