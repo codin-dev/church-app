@@ -8,6 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Updated BusyBox packages in both production Docker images to fix CVE-2026-124747.
 - Hardened songs hub connections and input validation, kept member CSV imports off disk and removed administrator credentials from setup logs.
 
 ## [1.7.0] - 2026-12-17
