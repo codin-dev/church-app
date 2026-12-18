@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, fstatSync, readSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -92,11 +92,22 @@ function sandbox() {
     const script = [join(deploy, 'coolify-bootstrap.sh'), ...args];
     // A first run with stdout and stderr on one file shows the order in which the person sees things
     const combined = join(root, 'combined.txt');
-    const fd = openSync(combined, 'w');
-    try { spawnSync('bash', script, { env: { ...baseEnv, ...env }, stdio: ['ignore', fd, fd] }); } finally { closeSync(fd); }
+    const fd = openSync(combined, 'w+');
+    let seen;
+    try {
+      spawnSync('bash', script, { env: { ...baseEnv, ...env }, stdio: ['ignore', fd, fd] });
+      const data = Buffer.alloc(fstatSync(fd).size);
+      let offset = 0;
+      while (offset < data.length) {
+        const bytes = readSync(fd, data, offset, data.length - offset, offset);
+        if (!bytes) throw new Error('Incomplete bootstrap output');
+        offset += bytes;
+      }
+      seen = data.toString('utf8');
+    } finally { closeSync(fd); }
     resetState();
     const r = spawnSync('bash', script, { encoding: 'utf8', env: { ...baseEnv, ...env } });
-    return { status: r.status, stdout: r.stdout, stderr: r.stderr, out: r.stdout + r.stderr, seen: readFileSync(combined, 'utf8') };
+    return { status: r.status, stdout: r.stdout, stderr: r.stderr, out: r.stdout + r.stderr, seen };
   };
   const read = name => (existsSync(join(state, name)) ? readFileSync(join(state, name), 'utf8') : '');
   return {

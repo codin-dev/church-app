@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { spawn, spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONFIRM, touchedNothing, withSandbox } from './restore-kit.mjs';
+import { touchedNothing, withSandbox } from './restore-kit.mjs';
 
 
 

@@ -13,8 +13,12 @@ const SECRET_KEYS = [
 ];
 const SECRET_PREFIXES = ['JWT_', 'VAPID_'];
 
-/** Single quotes keep $ and \ literal when the file is read as a compose env_file; an embedded quote is escaped as \' */
-export const formatSecretValue = (value: string): string => (/^[A-Za-z0-9_@%+=:,./-]*$/.test(value) ? value : `'${value.replace(/'/g, "\\'")}'`);
+/** One record per line. The restore parser treats backslashes literally except before a quote. */
+export function formatSecretValue(value: string): string {
+  if (/[\r\n\0]/.test(value)) throw new Error('Valoarea nu poate fi salvată pe o singură linie.');
+  if (/^[A-Za-z0-9_@%+=:,./-]*$/.test(value)) return value;
+  return "'" + value.split("'").join("\\'") + "'";
+}
 
 export interface SecretsFile {
   path: string;
@@ -23,7 +27,10 @@ export interface SecretsFile {
 
 /** The names of the secrets set (non-empty) in `source`, sorted */
 export function secretNames(source: NodeJS.ProcessEnv): string[] {
-  return Object.keys(source).filter(name => source[name] && (SECRET_KEYS.includes(name) || SECRET_PREFIXES.some(p => name.startsWith(p)))).sort();
+  return Object.keys(source).filter(name =>
+    source[name] && /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) &&
+    (SECRET_KEYS.includes(name) || SECRET_PREFIXES.some(prefix => name.startsWith(prefix)))
+  ).sort();
 }
 
 /** Writes the secrets to a private (mode 600) file in a private folder; the caller removes it on every path */

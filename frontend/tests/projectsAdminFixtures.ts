@@ -63,8 +63,8 @@ export async function setup(
       }
       if (req.method() === 'GET' && path === '/projects/1') return json(state);
       const search = new URL(req.url()).search;
-      if (path === '/members') {
-        calls.push({ method: 'GET', path, body: null, search });
+      if (path === '/members/search' && req.method() === 'POST') {
+        calls.push({ method: 'POST', path, body: req.postDataJSON(), search });
         return json({ members: [{ id: 12, first_name: 'Ion', last_name: 'Popescu', full_name: 'Popescu Ion' }],
           pagination: { total: 1, page: 1, totalPages: 1, limit: 8 } });
       }

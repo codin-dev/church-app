@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express, { NextFunction, Request, Response, Router } from 'express';
 import type Provider from 'oidc-provider';
-import { publicUrlConfig } from '../config/publicUrl';
+import { frontendOrigin } from '../config/publicUrl';
 import { authenticate } from '../middleware/auth';
 import { AuthenticatedRequest } from '../types';
 import { getProvider } from './provider';
@@ -56,7 +56,7 @@ export function createInteractionRouter(): Router {
   // Same-origin in production. When the frontend runs on another origin (local development) the browser sends the
   // interaction cookie only to this one origin, never a wildcard
   router.use(cors((_req, callback) => callback(null, {
-    origin: new URL(publicUrlConfig().frontendUrl).origin,
+    origin: frontendOrigin(),
     credentials: true,
     methods: ['GET', 'POST'],
     allowedHeaders: ['Authorization', 'Content-Type'],
@@ -65,7 +65,11 @@ export function createInteractionRouter(): Router {
   router.use(express.json());
 
   router.get('/:uid', (req: Request<Params>, res: Response) => {
-    res.redirect(303, `${publicUrlConfig().frontendUrl}/oidc/continue/${encodeURIComponent(req.params.uid)}`);
+    if (!/^[A-Za-z0-9_-]+$/.test(req.params.uid)) {
+      res.status(400).json({ error: INTERACTION_EXPIRED });
+      return;
+    }
+    res.redirect(303, `${frontendOrigin()}/oidc/continue/${encodeURIComponent(req.params.uid)}`);
   });
 
   router.post('/:uid/confirm', authenticate, async (req: Request<Params>, res: Response, next: NextFunction) => {

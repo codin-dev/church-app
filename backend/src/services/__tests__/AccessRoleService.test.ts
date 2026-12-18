@@ -50,6 +50,11 @@ beforeEach(() => {
 });
 
 describe('roleKeyFrom', () => {
+  it('collapses long separators before trimming and keeps the fallback unique', () => {
+    const many = '_'.repeat(100_000);
+    expect(roleKeyFrom(many + 'A' + many + 'B' + many, new Set())).toBe('a_b');
+    expect(roleKeyFrom(many, new Set(['role']))).toBe('role_2');
+  });
   it('builds an ASCII key without diacritics', () => {
     expect(roleKeyFrom('Cântăreț – ajutor', new Set())).toBe('cantaret_ajutor');
   });

@@ -1,3 +1,4 @@
+import { hasEmailFormat } from '../utils/emailFormat';
 import { MemberLeaderGuard } from './MemberLeaderGuard';
 import type { ServantActor } from './ServantLeadership';
 import { pool } from '../config/database';
@@ -5,7 +6,6 @@ import { setAuditActor } from '../audit/actor';
 import { Logger } from '../utils/logger';
 import { Member } from '../types';
 import * as Papa from 'papaparse';
-import * as fs from 'fs';
 
 const logger = new Logger('MemberImportService');
 
@@ -103,8 +103,8 @@ export class MemberImportService {
   /**
    * Parse and validate CSV file
    */
-  async parseCSV(filePath: string): Promise<{ headers: string[]; rows: any[] }> {
-    const fileContent = fs.readFileSync(filePath, 'utf8');
+  async parseCSV(csv: Buffer): Promise<{ headers: string[]; rows: any[] }> {
+    const fileContent = csv.toString('utf8');
 
     return new Promise((resolve, reject) => {
       Papa.parse(fileContent, {
@@ -348,8 +348,7 @@ export class MemberImportService {
 
     // Validate email format if provided
     if (rowData.email) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(rowData.email)) {
+      if (!hasEmailFormat(rowData.email)) {
         errors.push({
           row: rowNumber,
           field: 'email',
@@ -393,10 +392,10 @@ export class MemberImportService {
   /**
    * Preview import - validate and show what will happen
    */
-  async previewImport(filePath: string): Promise<ImportResult> {
+  async previewImport(csv: Buffer): Promise<ImportResult> {
     try {
       // Parse CSV
-      const { headers, rows } = await this.parseCSV(filePath);
+      const { headers, rows } = await this.parseCSV(csv);
 
       // Validate row count (max 1000 rows)
       if (rows.length > 1000) {
@@ -460,7 +459,7 @@ export class MemberImportService {
         const rowErrors = this.validateRow(rowData, rowNumber);
 
         // Determine action
-        let action: 'create' | 'update' | 'skip' = 'skip';
+        let action: 'create' | 'update' | 'skip';
         let duplicate: Member | null = null;
         let isDuplicate = false;
 
@@ -539,7 +538,7 @@ export class MemberImportService {
    * @param selectedRows - Optional array of row numbers to import (if not provided, import all valid rows)
    */
   async executeImport(
-    filePath: string,
+    csv: Buffer,
     userId: number,
     selectedRows?: number[],
     actor: ServantActor = { id: userId, roles: [], isAdmin: false }
@@ -551,7 +550,7 @@ export class MemberImportService {
       await setAuditActor(client, { userId, source: 'import' });
 
       // Parse CSV
-      const { headers, rows } = await this.parseCSV(filePath);
+      const { headers, rows } = await this.parseCSV(csv);
 
       // Validate row count (max 1000 rows)
       if (rows.length > 1000) {

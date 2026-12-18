@@ -41,7 +41,7 @@ export class MemberController {
         sortBy = 'full_name',
         sortOrder = 'ASC',
         includeRoles,
-      } = req.query;
+      } = req.body;
 
       const filters = {
         search: search as string,
@@ -55,7 +55,7 @@ export class MemberController {
         memberStatus: memberStatus as 'active' | 'transfer' | 'excluded' | 'deceased' | 'manual' | 'all' | undefined,
         memberSinceFrom: memberSinceFrom as string,
         memberSinceTo: memberSinceTo as string,
-        tagIds: parseTagIds(req.query.tags),
+        tagIds: parseTagIds(req.body.tags),
       };
 
       const result = await this.memberService.getMembers(

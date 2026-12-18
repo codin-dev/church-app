@@ -80,27 +80,34 @@ Get current user information (requires authentication).
 ## Members
 
 ### GET /members
-List all members with filtering and pagination.
+List members with the `view_members` permission. GET accepts only these query parameters.
 
-**Query Parameters:**
-- `search` - Search by name, email, or phone
-- `page` - Page number (default: 1)
-- `limit` - Items per page (default: 20, max: 100)
-- `sortBy` - Sort field (default: full_name)
-- `sortOrder` - ASC or DESC (default: ASC)
-- `familyId` - Filter by family ID
-- `isRegistered` - Filter by registration status (true/false)
-- `gender` - Filter by gender (M/F)
-- `minAge` - Minimum age
-- `maxAge` - Maximum age
-- `maritalStatus` - Filter by marital status (S/M/W/D)
-- `memberMethod` - Filter by membership method (B/T)
-- `memberSinceFrom` - Member since start date (ISO 8601)
-- `memberSinceTo` - Member since end date (ISO 8601)
+- `page` defaults to 1.
+- `limit` defaults to 20 and accepts 1 through 1000.
+- `sortBy` defaults to `full_name`.
+- `sortOrder` accepts `ASC` (default) or `DESC`.
+- `includeRoles` includes roles when set to `true`.
 
-**Example:**
-```
-GET /members?search=Ion&isRegistered=true&page=1&limit=20
+### POST /members/search
+Search members with the same permission and response as GET. Send pagination, sorting and filters together in the JSON body.
+
+**Migrating from GET** — For member searches, certificate request searches and both member exports, move personal filters out of the URL. These POST endpoints require `Content-Type: application/json` and a flat object of strings, numbers or booleans. Use `{}` for defaults. Query parameters on POST and unsupported query parameters on GET return HTTP 400.
+
+Optional member filters include the following.
+
+- `search` searches by name, email or phone.
+- `familyId` selects a family.
+- `isRegistered` accepts `true` or `false`.
+- `gender` accepts `M` or `F`.
+- `minAge` and `maxAge` each accept 1 through 120.
+- `maritalStatus`, `memberMethod` and `memberStatus` filter by the corresponding member fields.
+- `memberSinceFrom` and `memberSinceTo` specify membership dates in ISO 8601 format.
+- `tags` is a comma-separated string of tag IDs. Members matching any selected tag qualify.
+
+**Example body**
+
+```json
+{"search":"Ion","isRegistered":true,"page":1,"limit":20,"tags":"1,2"}
 ```
 
 **Response:**
@@ -108,12 +115,12 @@ GET /members?search=Ion&isRegistered=true&page=1&limit=20
 {
   "success": true,
   "data": {
-    "members": [...],
+    "members": [],
     "pagination": {
       "page": 1,
       "limit": 20,
-      "total": 150,
-      "totalPages": 8
+      "total": 0,
+      "totalPages": 0
     }
   }
 }
@@ -305,7 +312,14 @@ Submit a school certificate request without an account. The contact-verification
 **Body:** Includes the verification token, `certificateType` (`sunday_school` or `sunday_school_initial`), applicant and child names, school, class, optional dated grades, and `privacyNoticeAccepted: true`.
 
 ### GET /certificates/requests
-List certificate requests. Authenticated members see their own requests; authorized staff see all requests.
+Authenticated members see their own requests. Authorized staff see all requests. The only optional query parameter is `status` (`pending`, `approved`, `rejected` or `issued`).
+
+### POST /certificates/requests/search
+Search with the same access rules. Send optional `status` and `certificateType` in a JSON body without query parameters. Valid types are `membership`, `transfer`, `sunday_school` and `sunday_school_initial`.
+
+```json
+{"status":"pending","certificateType":"membership"}
+```
 
 ### POST /certificates/requests
 Create an authenticated member's certificate request.
@@ -464,22 +478,18 @@ Cancel an entry. The number stays in the register, marked as cancelled.
 
 ## Reports
 
-### GET /reports/members
-Generate member list report.
+### GET /reports/members and GET /reports/members/enhanced-export
+Both exports require `export_data` and return a downloadable file. GET accepts only the optional `format` query parameter. Choose `excel` for XLSX or `csv` for CSV. The standard report defaults to Excel and the enhanced export defaults to CSV.
 
-**Query Parameters:**
-- `format` - Export format (excel/csv, default: excel)
-- All member filters (search, familyId, isRegistered, gender, etc.)
+### POST /reports/members and POST /reports/members/enhanced-export
+For filtered downloads, send `format` and the filters in a JSON body without query parameters. The permissions, file formats and defaults match GET.
 
-**Response:**
+Both accept `search`, `familyId`, `isRegistered`, `gender`, `minAge`, `maxAge`, `maritalStatus`, `memberMethod` and `memberStatus`. Only the enhanced export supports `tags`.
+
+**Example body for the enhanced export**
+
 ```json
-{
-  "success": true,
-  "message": "Raport generat cu succes",
-  "data": {
-    "filePath": "/uploads/exports/membri_1234567890.xlsx"
-  }
-}
+{"format":"csv","isRegistered":true,"tags":"1,2"}
 ```
 
 ### GET /reports/demographics
@@ -763,17 +773,19 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
   -d '{"email":"admin@church.ro","password":"Admin123!"}'
 ```
 
+Set the shell variable `ACCESS_TOKEN` to the access token returned by login before running the authenticated examples.
+
 ### Get Members
 ```bash
-curl http://localhost:3000/api/v1/members?page=1&limit=10 \
-  -H "Authorization: Bearer YOUR_TOKEN"
+curl "http://localhost:3000/api/v1/members?page=1&limit=10" \
+  --oauth2-bearer "$ACCESS_TOKEN"
 ```
 
 ### Create Member
 ```bash
 curl -X POST http://localhost:3000/api/v1/members \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer YOUR_TOKEN" \
+  --oauth2-bearer "$ACCESS_TOKEN" \
   -d '{
     "first_name":"Ion",
     "last_name":"Popescu",
@@ -783,13 +795,15 @@ curl -X POST http://localhost:3000/api/v1/members \
   }'
 ```
 
-### Generate Report
+### Download a filtered member report
 ```bash
-curl "http://localhost:3000/api/v1/reports/members?format=excel&isRegistered=true" \
-  -H "Authorization: Bearer YOUR_TOKEN"
+curl --fail --output members.xlsx http://localhost:3000/api/v1/reports/members \
+  --oauth2-bearer "$ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"format":"excel","isRegistered":true}'
 ```
 
 ---
 
 **Total Endpoints:** 40+
-**Last Updated:** 2025-10-03
+**Last Updated:** 2026-12-18

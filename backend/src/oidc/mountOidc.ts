@@ -16,10 +16,11 @@ export function oidcLimitFor(path: string): 'server' | 'browser' {
   return SERVER_PATHS.has(path) ? 'server' : 'browser';
 }
 
-function limiter(max: number): RequestHandler {
+function limiter(kind: 'browser' | 'server'): RequestHandler {
   return rateLimit({
     windowMs: 60_000,
-    max,
+    max: kind === 'browser' ? BROWSER_LIMIT : SERVER_LIMIT,
+    skip: req => oidcLimitFor(req.path) !== kind,
     handler: (_req, res) => {
       res.status(429).json({ error: 'Prea multe cereri. Încercați din nou peste un minut.' });
     },
@@ -29,12 +30,6 @@ function limiter(max: number): RequestHandler {
 /** Browser requests per minute and IP: a whole congregation on the church Wi-Fi shares one address */
 export const BROWSER_LIMIT = 60;
 const SERVER_LIMIT = 600;
-
-/** Fresh counters per app, so each mounted app (and each test) counts on its own */
-function oidcLimiter(): RequestHandler {
-  const limits = { browser: limiter(BROWSER_LIMIT), server: limiter(SERVER_LIMIT) };
-  return (req, res, next) => limits[oidcLimitFor(req.path)](req, res, next);
-}
 
 /**
  * Every OIDC route answers 404 until an administrator connects a hub; read per request, so disconnecting stops the
@@ -73,7 +68,8 @@ export const appCors: RequestHandler = (req, res, next) => {
  * oidc-provider reads the raw request bodies itself.
  */
 export function mountOidc(app: Express): void {
-  app.use(OIDC_MOUNT_PATH, oidcLimiter(), requireActiveClient);
+  // Exactly one counter applies per request. Both run before the client lookup and authentication.
+  app.use(OIDC_MOUNT_PATH, limiter('browser'), limiter('server'), requireActiveClient);
   app.use(OIDC_INTERACTION_PATH, createInteractionRouter());
   app.use(OIDC_MOUNT_PATH, providerHandler);
 }

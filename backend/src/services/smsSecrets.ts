@@ -5,14 +5,20 @@ export const SMS_SECRET_FIELDS = ['authToken', 'apiKey'] as const;
 
 type LooseConfig = Record<string, unknown>;
 
+function providerFields(config: LooseConfig): LooseConfig {
+  const fields: LooseConfig = {};
+  for (const key of ['accountSid', 'phoneNumber', 'senderId', ...SMS_SECRET_FIELDS]) {
+    if (Object.prototype.hasOwnProperty.call(config, key)) fields[key] = config[key];
+  }
+  return fields;
+}
+
 /** A provider as the API returns it: secrets removed, `<field>_set` booleans in their place. */
 export function redactSmsSettings(row: SMSSettings): Omit<SMSSettings, 'config'> & { config: LooseConfig } {
-  const config: LooseConfig = {};
-  for (const [key, value] of Object.entries(row.config as LooseConfig)) {
-    if (!(SMS_SECRET_FIELDS as readonly string[]).includes(key)) config[key] = value;
-  }
+  const config = providerFields(row.config as LooseConfig);
   for (const field of SMS_SECRET_FIELDS) {
-    if (field in (row.config as LooseConfig)) config[`${field}_set`] = Boolean((row.config as LooseConfig)[field]);
+    if (Object.prototype.hasOwnProperty.call(config, field)) config[`${field}_set`] = Boolean(config[field]);
+    delete config[field];
   }
   return { ...row, config };
 }
@@ -22,8 +28,7 @@ export function redactSmsSettings(row: SMSSettings): Omit<SMSSettings, 'config'>
  * The `<field>_set` flags the browser may send back are dropped.
  */
 export function mergeSmsSecrets(saved: SMSProviderConfig | null | undefined, incoming: SMSProviderConfig): SMSProviderConfig {
-  const merged: LooseConfig = { ...(incoming as LooseConfig) };
-  for (const key of Object.keys(merged)) if (key.endsWith('_set')) delete merged[key];
+  const merged = providerFields(incoming as LooseConfig);
   for (const field of SMS_SECRET_FIELDS) {
     const value = merged[field];
     const fresh = typeof value === 'string' ? value.trim() : '';

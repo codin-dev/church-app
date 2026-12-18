@@ -86,7 +86,7 @@ test('creates the release with the deploy folder of the tag and prints the asset
     const r = run(fx);
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.log, /^release create v1\.2\.3 \S+church-app-deploy-1\.2\.3\.tar\.gz --repo exemplu\/church-app --verify-tag --title 1\.2\.3 --notes-file /m);
-    assert.match(r.stdout, /https:\/\/api\.github\.com\/repos\/exemplu\/church-app\/releases\/assets\/42/);
+    assert.equal(r.stdout.trimEnd().split(/\r?\n/).at(-1), 'https://api.github.com/repos/exemplu/church-app/releases/assets/42');
     const out = join(fx.dir, 'unpacked');
     mkdirSync(out);
     assert.equal(spawnSync('tar', ['-xzf', join(fx.dir, 'asset.tar.gz'), '-C', out]).status, 0);

@@ -81,11 +81,14 @@ export default function ReportsPage() {
 
       // For file downloads, use direct fetch with blob response
       const token = localStorage.getItem('accessToken');
-      const response = await fetch(`${API_BASE}${endpoint}?${params.toString()}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const headers = { Authorization: `Bearer ${token}` };
+      const response = reportType === 'members'
+        ? await fetch(`${API_BASE}${endpoint}`, {
+            method: 'POST',
+            headers: { ...headers, 'Content-Type': 'application/json' },
+            body: JSON.stringify(Object.fromEntries(params)),
+          })
+        : await fetch(`${API_BASE}${endpoint}?${params.toString()}`, { headers });
 
       if (response.ok) {
         const blob = await response.blob();

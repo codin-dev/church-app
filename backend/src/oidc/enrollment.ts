@@ -1,5 +1,6 @@
+import { Client } from 'undici';
 import { randomBytes } from 'crypto';
-import { promises as dns } from 'dns';
+import { promises as dns, type LookupAddress } from 'dns';
 import { SettingsService } from '../services/SettingsService';
 import { AppError, ConflictError, ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
@@ -46,8 +47,8 @@ export function parseEnrollmentCode(code: string, opts: { allowLocal?: boolean }
 export interface ConnectDeps {
   allowLocal?: boolean;
   timeoutMs?: number;
-  lookup?: (hostname: string) => Promise<Array<{ address: string; family: number }>>;
-  fetch?: typeof fetch;
+  lookup?: (hostname: string) => Promise<LookupAddress[]>;
+  createClient?: typeof createHubClient;
   churchName?: () => Promise<string>;
   clients?: OidcClientRepository;
 }
@@ -58,12 +59,9 @@ async function defaultChurchName(): Promise<string> {
   return (await new SettingsService().getSetting('church_name').catch(() => null)) ?? '';
 }
 
-/**
- * Refuses a hub whose name resolves to a private, loopback or otherwise internal address. A DNS-rebinding window
- * remains (fetch resolves the name again); accepted, as only an administrator can start this with a hub's code.
- */
-async function assertPublicHost(hostname: string, lookup: NonNullable<ConnectDeps['lookup']>): Promise<void> {
-  let addresses: Array<{ address: string }>;
+/** Validate every answer and reuse exactly these addresses when opening the TLS connection. */
+async function publicAddresses(hostname: string, lookup: NonNullable<ConnectDeps['lookup']>) {
+  let addresses: LookupAddress[];
   try {
     addresses = await lookup(hostname.replace(/^\[|\]$/g, ''));
   } catch {
@@ -72,31 +70,26 @@ async function assertPublicHost(hostname: string, lookup: NonNullable<ConnectDep
   if (addresses.length === 0 || addresses.some(({ address }) => isBlockedAddress(address))) {
     throw new ValidationError(INVALID_CODE);
   }
+  return addresses;
 }
 
-/** The body as text, or null when it is longer than the limit */
-async function readLimited(res: Response, max: number): Promise<string | null> {
-  if (!res.body) return '';
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > max) {
-      await reader.cancel().catch(() => undefined);
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString('utf8');
+// Bind a fresh client to one origin and its checked addresses. TLS still uses the original hostname.
+export function createHubClient(origin: string, addresses: LookupAddress[] | undefined): Client {
+  return new Client(origin, {
+    maxResponseSize: MAX_RESPONSE_BYTES,
+    connect: addresses ? {
+      lookup: (_host, options, callback) => {
+        if (options.all) callback(null, addresses);
+        else callback(null, addresses[0].address, addresses[0].family);
+      },
+    } : undefined,
+  });
 }
 
-function hubNameFrom(text: string | null): string {
+function hubNameFrom(text: string): string {
   let body: unknown;
   try {
-    body = text === null ? null : JSON.parse(text);
+    body = JSON.parse(text);
   } catch {
     body = null;
   }
@@ -106,29 +99,33 @@ function hubNameFrom(text: string | null): string {
 }
 
 /** POSTs the enrollment request; returns the hub's name or throws the error the administrator sees */
-async function enroll(hubOrigin: string, payload: Record<string, string>, deps: ConnectDeps): Promise<string> {
+async function enroll(
+  hubOrigin: string, payload: Record<string, string>, deps: ConnectDeps, addresses: LookupAddress[] | undefined,
+): Promise<string> {
   const signal = AbortSignal.timeout(deps.timeoutMs ?? TIMEOUT_MS);
-  let res: Response;
-  let text: string | null;
+  const client = (deps.createClient ?? createHubClient)(hubOrigin, addresses);
   try {
-    res = await (deps.fetch ?? fetch)(`${hubOrigin}/api/v1/enroll`, {
+    const { statusCode, body } = await client.request({
+      path: '/api/v1/enroll',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      redirect: 'error',
+      maxRedirections: 0,
       signal,
     });
-    if (res.status !== 200) {
-      await res.body?.cancel().catch(() => undefined);
-      if (res.status >= 400 && res.status < 500) throw new ValidationError(CODE_REFUSED);
+    if (statusCode !== 200) {
+      await body.dump({ limit: 0 });
+      if (statusCode >= 400 && statusCode < 500) throw new ValidationError(CODE_REFUSED);
       throw new AppError(502, HUB_UNREACHABLE);
     }
-    text = await readLimited(res, MAX_RESPONSE_BYTES);
+    return hubNameFrom(await body.text());
   } catch (error) {
     if (error instanceof AppError) throw error;
+    if ((error as NodeJS.ErrnoException).code === 'UND_ERR_RES_EXCEEDED_MAX_SIZE') throw new ValidationError(CODE_REFUSED);
     throw new AppError(502, HUB_UNREACHABLE);
+  } finally {
+    await client.destroy();
   }
-  return hubNameFrom(text);
 }
 
 /** Connects the church to the songs hub that issued the code; the client exists only if the hub accepted it */
@@ -140,7 +137,7 @@ export async function connectHub(code: string, actorId: number, deps: ConnectDep
   if (await clients.hasActive()) throw new ConflictError(ALREADY_CONNECTED);
   const { hubOrigin, secret } = parsed;
   const hubHost = new URL(hubOrigin).hostname;
-  if (!allowLocal) await assertPublicHost(hubHost, deps.lookup ?? defaultLookup);
+  const addresses = allowLocal ? undefined : await publicAddresses(hubHost, deps.lookup ?? defaultLookup);
 
   const clientId = `hub_${randomBytes(16).toString('base64url')}`;
   const clientSecret = randomBytes(32).toString('base64url');
@@ -160,7 +157,7 @@ export async function connectHub(code: string, actorId: number, deps: ConnectDep
     const churchName = await (deps.churchName ?? defaultChurchName)();
     const hubName = await enroll(hubOrigin, {
       code: secret, issuer: oidcIssuer(), client_id: clientId, client_secret: clientSecret, church_name: churchName,
-    }, deps);
+    }, deps, addresses);
     await clients.updateHubName(clientId, hubName);
     logger.info('Songs hub connected', { actorId, hubOrigin });
     return { hubName, hubUrl: hubOrigin };

@@ -1,5 +1,6 @@
+import { filterBody } from '../middleware/filterBody';
 import { Router } from 'express';
-import { query } from 'express-validator';
+import { body, query } from 'express-validator';
 import { ReportController } from '../controllers/ReportController';
 import { validate } from '../middleware/validation';
 import { authenticate, authorize } from '../middleware/auth';
@@ -10,18 +11,20 @@ const reportController = new ReportController();
 // A file with members' data (names, birth dates, contacts) needs export_data, the full level of "Rapoarte și export";
 // generate_reports alone shows only the statistics on screen. The import template has no data.
 
-router.get(
-  '/members',
+const generateMemberReportHandlers = [
   authenticate,
   authorize('export_data'),
+  filterBody('format'),
   validate([
-    query('format')
+    body('format')
       .optional()
       .isIn(['excel', 'csv'])
       .withMessage('Format invalid'),
   ]),
   reportController.generateMemberReport
-);
+];
+router.get('/members', ...generateMemberReportHandlers);
+router.post('/members', ...generateMemberReportHandlers);
 
 router.get(
   '/demographics',
@@ -77,18 +80,20 @@ router.get(
   reportController.generateFamilyReport
 );
 
-router.get(
-  '/members/enhanced-export',
+const generateEnhancedMemberExportHandlers = [
   authenticate,
   authorize('export_data'),
+  filterBody('format'),
   validate([
-    query('format')
+    body('format')
       .optional()
       .isIn(['excel', 'csv'])
       .withMessage('Format invalid'),
   ]),
   reportController.generateEnhancedMemberExport
-);
+];
+router.get('/members/enhanced-export', ...generateEnhancedMemberExportHandlers);
+router.post('/members/enhanced-export', ...generateEnhancedMemberExportHandlers);
 
 router.get(
   '/members/import-template',

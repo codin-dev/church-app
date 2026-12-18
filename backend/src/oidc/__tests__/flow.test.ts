@@ -98,10 +98,12 @@ const goodParams = {
 
 describe.skipIf(!binDir)('OIDC authorization code flow', () => {
   beforeAll(async () => {
+    vi.stubEnv('OIDC_ISSUER', undefined);
     process.env.EMAIL_SETTINGS_ENCRYPTION_KEY = 'a'.repeat(64);
     oc = await import('openid-client');
     await pg.start('091');
   }, 120000);
+  afterAll(() => { vi.unstubAllEnvs(); });
   afterAll(() => pg.stop());
   afterEach(async () => {
     delete process.env.FRONTEND_URL;

@@ -55,6 +55,10 @@ describe.skipIf(!binDir)('sessions after a password change or reset', () => {
     await nextSecond();
 
     const fresh = await new AuthService().changePassword(userId, OLD, NEW);
+    const { rows: [accountRow] } = await db.query('SELECT password FROM users WHERE id = $1', [userId]);
+    expect(bcrypt.getRounds(accountRow.password)).toBeGreaterThanOrEqual(10);
+    expect(await bcrypt.compare(NEW, accountRow.password)).toBe(true);
+    expect(await bcrypt.compare(OLD, accountRow.password)).toBe(false);
 
     expect(await refreshes(stolen.refreshToken)).toBe(false);
     expect(await accepted(stolen.accessToken)).toBe(false);

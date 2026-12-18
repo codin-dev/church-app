@@ -8,6 +8,12 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-18
+
+- Moved member and certificate filters to POST bodies, tightened document upload checks and protected sign-in redirects and logs. Update custom API clients that send personal filters in URLs.
+- Updated BusyBox packages in both production Docker images to fix CVE-2026-124747.
+- Hardened songs hub connections and input validation, kept member CSV imports off disk and removed administrator credentials from setup logs.
+
 ## [1.7.0] - 2026-12-17
 
 - Unified dialogs and notifications across the app, with mobile sheets, full-screen forms and a choice of light, dark or system appearance.

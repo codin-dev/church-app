@@ -152,8 +152,9 @@ jobs:
         run: docker build --no-cache -t chapp-frontend:scan ./frontend
         continue-on-error: true
 
+      # Scan each image that built successfully even if the other scan failed.
       - name: Run Trivy scan on backend
-        if: steps.build-backend.outcome == 'success'
+        if: ${{ !cancelled() && steps.build-backend.outcome == 'success' }}
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: 'chapp-backend:scan'
@@ -163,7 +164,7 @@ jobs:
           trivyignores: .trivyignore
 
       - name: Run Trivy scan on frontend
-        if: steps.build-frontend.outcome == 'success'
+        if: ${{ !cancelled() && steps.build-frontend.outcome == 'success' }}
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: 'chapp-frontend:scan'
@@ -173,7 +174,7 @@ jobs:
           trivyignores: .trivyignore
 
       - name: Report build failures
-        if: steps.build-backend.outcome == 'failure' || steps.build-frontend.outcome == 'failure'
+        if: ${{ !cancelled() && (steps.build-backend.outcome == 'failure' || steps.build-frontend.outcome == 'failure') }}
         run: |
           echo "=============================================="
           echo "  Docker build failed - skipping image scan"

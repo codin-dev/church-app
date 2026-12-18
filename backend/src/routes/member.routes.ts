@@ -1,3 +1,4 @@
+import { filterBody } from '../middleware/filterBody';
 import { Router } from 'express';
 import { body, query } from 'express-validator';
 import { MemberController } from '../controllers/MemberController';
@@ -10,20 +11,22 @@ const router = Router();
 const memberController = new MemberController();
 const historyController = new HistoryController();
 
-router.get(
-  '/',
+const getMembersHandlers = [
   authenticate,
   authorize('view_members'),
+  filterBody('page', 'limit', 'sortBy', 'sortOrder', 'includeRoles'),
   validate([
-    query('page').optional().isInt({ min: 1 }).withMessage('Pagina invalidă'),
-    query('limit').optional().isInt({ min: 1, max: 1000 }).withMessage('Limită invalidă'),
-    query('isRegistered').optional().isBoolean().withMessage('isRegistered trebuie să fie boolean'),
-    query('gender').optional().isIn(['M', 'F']).withMessage('Gen invalid'),
-    query('minAge').optional().isInt({ min: 1, max: 120 }).withMessage('Vârsta minimă trebuie să fie între 1 și 120'),
-    query('maxAge').optional().isInt({ min: 1, max: 120 }).withMessage('Vârsta maximă trebuie să fie între 1 și 120'),
+    body('page').optional().isInt({ min: 1 }).withMessage('Pagina invalidă'),
+    body('limit').optional().isInt({ min: 1, max: 1000 }).withMessage('Limită invalidă'),
+    body('isRegistered').optional().isBoolean().withMessage('isRegistered trebuie să fie boolean'),
+    body('gender').optional().isIn(['M', 'F']).withMessage('Gen invalid'),
+    body('minAge').optional().isInt({ min: 1, max: 120 }).withMessage('Vârsta minimă trebuie să fie între 1 și 120'),
+    body('maxAge').optional().isInt({ min: 1, max: 120 }).withMessage('Vârsta maximă trebuie să fie între 1 și 120'),
   ]),
   memberController.getMembers
-);
+];
+router.get('/', ...getMembersHandlers);
+router.post('/search', ...getMembersHandlers);
 
 router.get(
   '/:id',

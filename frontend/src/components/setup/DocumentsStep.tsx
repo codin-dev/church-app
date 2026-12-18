@@ -12,7 +12,7 @@ const linkClass = 'font-semibold text-brand-ink underline underline-offset-4';
 
 /** The legal texts. The confirmation is required; the backend keeps it and will not finish without it. */
 export default function DocumentsStep({ steps, onNavigate, onFinish, preview }: StepProps) {
-  const { busy, error, setError, run, advance } = useStepRunner('documents', onNavigate);
+  const { busy, error, setError, run } = useStepRunner('documents', onNavigate);
   const [confirmed, setConfirmed] = useState(steps.documents === 'done');
 
   function onContinue() {

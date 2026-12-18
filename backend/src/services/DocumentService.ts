@@ -1,3 +1,4 @@
+import { documentExtension } from './documentFormat';
 import { DocumentRepository, CreateDocumentData } from '../repositories/DocumentRepository';
 import { MemberRepository } from '../repositories/MemberRepository';
 import { SettingsService } from './SettingsService';
@@ -12,25 +13,6 @@ import crypto from 'crypto';
 import fs from 'fs';
 
 const logger = new Logger('DocumentService');
-
-// Allowed MIME types
-const ALLOWED_MIME_TYPES = [
-  'application/pdf',
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'application/msword', // .doc
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
-];
-
-const MIME_TO_EXTENSION: Record<string, string> = {
-  'application/pdf': '.pdf',
-  'image/jpeg': '.jpg',
-  'image/jpg': '.jpg',
-  'image/png': '.png',
-  'application/msword': '.doc',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
-};
 
 export class DocumentService {
   private documentRepository: DocumentRepository;
@@ -57,18 +39,12 @@ export class DocumentService {
       throw new NotFoundError('Membrul nu a fost găsit');
     }
 
-    // Validate file type
-    if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
-      throw new ValidationError(
-        `Tip fișier neacceptat. Tipuri permise: PDF, JPG, PNG, DOC, DOCX`
-      );
-    }
-
     // Validate file size
     const maxSizeSetting = await this.settingsService.getSetting('max_document_size');
-    const maxSize = parseInt(maxSizeSetting || '10485760'); // 10MB default
+    const configuredSize = Number(maxSizeSetting);
+    const maxSize = Number.isSafeInteger(configuredSize) && configuredSize > 0 ? configuredSize : 10485760; // 10MB default
 
-    if (file.size > maxSize) {
+    if (file.buffer.length > maxSize) {
       const maxSizeMB = (maxSize / 1024 / 1024).toFixed(2);
       throw new ValidationError(
         `Fișierul este prea mare. Mărimea maximă permisă: ${maxSizeMB}MB`
@@ -76,7 +52,7 @@ export class DocumentService {
     }
 
     // Generate unique filename
-    const extension = MIME_TO_EXTENSION[file.mimetype] || path.extname(file.originalname);
+    const extension = await documentExtension(file.mimetype, file.buffer);
     const uniqueId = crypto.randomBytes(16).toString('hex');
     const sanitizedOriginalName = this.sanitizeFilename(file.originalname);
     const fileName = `${Date.now()}_${uniqueId}${extension}`;
@@ -95,7 +71,7 @@ export class DocumentService {
       file_name: fileName,
       original_name: sanitizedOriginalName,
       file_path: filePath,
-      file_size: file.size,
+      file_size: file.buffer.length,
       file_type: file.mimetype,
       category,
       description,
@@ -108,7 +84,7 @@ export class DocumentService {
       documentId: document.id,
       memberId,
       category,
-      size: file.size,
+      size: file.buffer.length,
     });
 
     return document;

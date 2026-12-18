@@ -108,7 +108,8 @@ test('rclone reads the archive from the backups volume, read-only, and no copy i
   const result = await box.run([], { TMPDIR: tmp });
   assert.equal(result.status, 0, result.out);
   const file = box.volume()[0];
-  assert.match(box.dockerLog(), new RegExp(`-v church-app_backups:/data:ro .*copyto .*/data/install/${file.replace(/\./g, '\\.')}`));
+  assert.ok(box.dockerLog().split('\n').some(line =>
+    /-v church-app_backups:\/data:ro .*copyto /.test(line) && line.split(/\s+/).includes(`/data/install/${file}`)));
   assert.doesNotMatch(box.dockerLog(), /exec .* cat /);
   assert.deepEqual(readdirSync(tmp), []);
   assert.equal(existsSync(join(box.deploy, '.work')), false);

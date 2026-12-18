@@ -25,6 +25,7 @@ vi.mock('../../access/accessCache', () => ({
 import { ThrowawayPostgres, binDir, mustRun } from '../../test/throwawayPostgres';
 import { buildRecoveryKit, COOLIFY_VARIABLES } from '../recoveryKit';
 import { createRecoveryKitRouter } from '../../routes/recoveryKit.routes';
+import { formatSecretValue, secretNames } from '../backupSecrets';
 import { config } from '../../config/env';
 
 const SECRETS = {
@@ -45,10 +46,20 @@ const NOW = new Date('2026-11-10T09:30:00Z');
 function parsedByRestore(line: string): string {
   const raw = line.slice(line.indexOf('=') + 1);
   const script = join(__dirname, '../../../../deploy/restore-secrets.sh');
-  const result = spawnSync('bash', ['-c', 'source "$1"; parse_secret_value "$2" && printf %s "$PARSED"', 'bash', script, raw], { encoding: 'utf8' });
+  const result = spawnSync('bash', ['-c', 'source "$1"; IFS= read -r raw; parse_secret_value "$raw" && printf %s "$PARSED"', 'bash', script], { encoding: 'utf8', input: raw + '\n' });
   expect(result.status).toBe(0);
   return result.stdout;
 }
+
+it('round trips literal backslashes and quotes and rejects extra records', () => {
+  for (const value of ["a\\'b", "a\\\\'b", "a'b", 'a\\']) {
+    expect(parsedByRestore('JWT_SECRET=' + formatSecretValue(value))).toBe(value);
+  }
+  for (const delimiter of ['\r', '\n', '\0']) {
+    expect(() => formatSecretValue('first' + delimiter + 'JWT_SECRET=second')).toThrow();
+  }
+  expect(secretNames({ 'JWT_invalid\nKEY': 'value', JWT_extra: 'example' })).toEqual(['JWT_extra']);
+});
 
 describe('buildRecoveryKit', () => {
   const kit = buildRecoveryKit(ENV(), VAPID, NOW);

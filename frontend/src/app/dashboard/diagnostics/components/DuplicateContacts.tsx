@@ -16,7 +16,6 @@ export default function DuplicateContacts({ type }: Props) {
   const [hasRun, setHasRun] = useState(false);
   const [duplicates, setDuplicates] = useState<DuplicateContactGroup[]>([]);
 
-  const title = type === 'phone' ? 'Numere Telefon Duplicate' : 'Email-uri Duplicate';
   const buttonText = type === 'phone' ? 'Verifică Numere Telefon' : 'Verifică Email-uri';
   const contactLabel = type === 'phone' ? 'Număr Telefon' : 'Email';
 

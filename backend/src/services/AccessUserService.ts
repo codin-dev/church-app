@@ -1,3 +1,4 @@
+import { hasEmailFormat } from '../utils/emailFormat';
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import { PoolClient } from 'pg';
@@ -20,7 +21,6 @@ import { LEADER_ROLE, type ServantActor } from './ServantLeadership';
 const LAST_ADMIN = 'Trebuie să rămână cel puțin un administrator activ.';
 const seniorPastorByPick = (roleName: string) =>
   `Rolul ${roleName} se schimbă din pagina Slujitori biserică, la Semnatari documente.`;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Deps = {
   users: AccessUserRepository;
@@ -175,7 +175,7 @@ export class AccessUserService {
   /** Changes the address the person signs in with; the linked member file gets the same address. */
   async changeEmail(actorId: number, userId: number, rawEmail: string): Promise<void> {
     const email = rawEmail.trim().toLowerCase();
-    if (!EMAIL_PATTERN.test(email) || isPlaceholderEmail(email)) {
+    if (!hasEmailFormat(email) || isPlaceholderEmail(email)) {
       throw new ValidationError('Adresa de email nu este validă.');
     }
     const user = await this.requireUser(userId);
@@ -208,7 +208,7 @@ export class AccessUserService {
   async invite(actorId: number, input: InviteInput): Promise<{ userId: number }> {
     const email = input.email.trim().toLowerCase();
     const displayName = input.displayName?.trim() || null;
-    if (!EMAIL_PATTERN.test(email)) throw new ValidationError('Adresa de email nu este validă.');
+    if (!hasEmailFormat(email)) throw new ValidationError('Adresa de email nu este validă.');
     if (!input.memberId && !displayName) {
       throw new ValidationError('Numele este obligatoriu când contul nu e legat de un membru.');
     }

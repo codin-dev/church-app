@@ -31,7 +31,7 @@ async function setupAuthenticatedMember(page: Page, roles = ['member']) {
 
 test('authorized requesters choose a member before choosing a certificate', async ({ page }) => {
   await setupAuthenticatedMember(page, ['admin']);
-  await page.route('**/members?*', async route => {
+  await page.route('**/members/search', async route => {
     await route.fulfill({
       json: {
         success: true,

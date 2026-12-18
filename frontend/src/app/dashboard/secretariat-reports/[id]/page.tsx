@@ -3,7 +3,7 @@
 import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { secretariatReportApi, SecretariatReport, SecretariatReportData } from '@/lib/secretariatReportApi';
+import { secretariatReportApi, SecretariatReport } from '@/lib/secretariatReportApi';
 
 export default function SecretariatReportDetailPage() {
   const params = useParams();

@@ -104,7 +104,7 @@ function envVariables() {
   return [...text.matchAll(/^([A-Z_][A-Z0-9_]*)=/gm)].map((m) => m[1]);
 }
 
-const includesWord = (text, word) => new RegExp(`(^|[^A-Za-z0-9_-])${word.replace(/[-]/g, '\\-')}($|[^A-Za-z0-9_-])`).test(text);
+const includesWord = (text, word) => text.split(/[^A-Za-z0-9_-]+/).includes(word);
 
 // Joins shell lines continued with a trailing backslash
 const joinContinuations = (text) => text.replace(/\\\r?\n\s*/g, ' ');

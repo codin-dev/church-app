@@ -1,3 +1,4 @@
+import { hasEmailFormat } from '../utils/emailFormat';
 import { RegistrationRepository } from '../repositories/RegistrationRepository';
 import { MemberRepository } from '../repositories/MemberRepository';
 import { RegistryRepository } from '../repositories/RegistryRepository';
@@ -376,13 +377,9 @@ export class RegistrationService {
       throw new ValidationError('Genul trebuie să fie M sau F');
     }
 
-    if (data.email && data.email.trim().length > 0 && !this.isValidEmail(data.email)) {
+    if (data.email && data.email.trim().length > 0 && !hasEmailFormat(data.email)) {
       throw new ValidationError('Email invalid');
     }
   }
 
-  private isValidEmail(email: string): boolean {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  }
 }

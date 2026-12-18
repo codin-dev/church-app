@@ -1,3 +1,4 @@
+import { hasEmailFormat } from '../utils/emailFormat';
 import { createHmac } from 'crypto';
 import { ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
@@ -10,7 +11,6 @@ import { pushNotifications } from './pushNotifications';
 import { contactClaimant, phoneDigitVariants } from '../utils/contactOwner';
 import { isPlaceholderEmail, placeholderEmailVariants, PLACEHOLDER_DOMAIN } from '../access/format';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const logger = new Logger('AccountClaimService');
 const alreadyActivatedMessage = 'Acest cont a fost deja activat. Încercați să vă autentificați.';
@@ -211,7 +211,7 @@ export class AccountClaimService {
     chosenEmail?: string
   ): Promise<{ email: string; pending: true }> {
     const newEmail = chosenEmail?.trim().toLowerCase() || '';
-    if (newEmail && (!EMAIL_PATTERN.test(newEmail) || isPlaceholderEmail(newEmail))) {
+    if (newEmail && (!hasEmailFormat(newEmail) || isPlaceholderEmail(newEmail))) {
       throw new ValidationError('Adresa de email nu este validă.');
     }
     if (!/^[0-9a-f]{64}$/i.test(verificationToken)) {

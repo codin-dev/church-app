@@ -254,7 +254,7 @@ test('după „Salvează și adaugă alta” membrul e gol, fără listă și f�
   await page.getByRole('combobox', { name: 'Membru' }).fill('Popescu');
   await page.getByRole('option', { name: 'Popescu Ion' }).click();
   await page.getByLabel('Numerar').check();
-  const searches = () => calls.filter(c => c.path === '/members').length;
+  const searches = () => calls.filter(c => c.path === '/members/search').length;
   const before = searches();
   await page.getByRole('button', { name: 'Salvează și adaugă alta' }).click();
   await expect(page.getByText('Contribuția a fost salvată.')).toBeVisible();
