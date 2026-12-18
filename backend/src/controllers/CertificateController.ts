@@ -263,7 +263,7 @@ export class CertificateController {
 
   getAllRequests = asyncHandler(
     async (req: AuthenticatedRequest, res: Response) => {
-      const { status, certificateType } = req.query;
+      const { status, certificateType } = req.body;
       const userId = req.user!.id;
 
       // Check if user has admin/pastor/secretary role

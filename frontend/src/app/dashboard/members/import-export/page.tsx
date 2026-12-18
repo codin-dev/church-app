@@ -85,9 +85,11 @@ export default function MemberImportExportPage() {
 
       const token = localStorage.getItem('accessToken');
       const response = await fetch(
-        `${API_BASE}/reports/members/enhanced-export?${params.toString()}`,
+        `${API_BASE}/reports/members/enhanced-export`,
         {
-          headers: { Authorization: `Bearer ${token}` },
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(params)),
         }
       );
 

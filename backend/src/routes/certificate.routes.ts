@@ -1,3 +1,4 @@
+import { filterBody } from '../middleware/filterBody';
 import { Router } from 'express';
 import { body, param, query } from 'express-validator';
 import { CertificateController } from '../controllers/CertificateController';
@@ -138,21 +139,23 @@ router.post(
 );
 
 // Get all requests (admin sees all, members see their own)
-router.get(
-  '/requests',
+const getAllRequestsHandlers = [
   authenticate,
+  filterBody('status'),
   validate([
-    query('status')
+    body('status')
       .optional()
       .isIn(['pending', 'approved', 'rejected', 'issued'])
       .withMessage('Status invalid'),
-    query('certificateType')
+    body('certificateType')
       .optional()
       .isIn(['membership', 'transfer', 'sunday_school', 'sunday_school_initial'])
       .withMessage('Tip certificat invalid'),
   ]),
   certificateController.getAllRequests
-);
+];
+router.get('/requests', ...getAllRequestsHandlers);
+router.post('/requests/search', ...getAllRequestsHandlers);
 
 // Get all requests with certificate details (admin sees all, members see their own)
 router.get(

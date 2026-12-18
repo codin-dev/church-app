@@ -55,7 +55,7 @@ export const memberApi = {
     if (params?.includeRoles) queryParams.append('includeRoles', 'true');
     if (params?.tags && params.tags.length > 0) queryParams.append('tags', params.tags.join(','));
 
-    return api.get(`/members?${queryParams.toString()}`);
+    return api.post('/members/search', Object.fromEntries(queryParams));
   },
 
   getById: async (id: number): Promise<ApiResponse<Member>> => {

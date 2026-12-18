@@ -26,7 +26,7 @@ export class ReportController {
         maritalStatus,
         memberMethod,
         memberStatus,
-      } = req.query;
+      } = req.body;
 
       const filters: MemberFilters = {
         search: search as string,
@@ -159,7 +159,7 @@ export class ReportController {
         maritalStatus,
         memberMethod,
         memberStatus,
-      } = req.query;
+      } = req.body;
 
       const filters: MemberFilters = {
         search: search as string,
@@ -171,7 +171,7 @@ export class ReportController {
         maritalStatus: maritalStatus as string,
         memberMethod: memberMethod as 'B' | 'T' | undefined,
         memberStatus: memberStatus as any,
-        tagIds: parseTagIds(req.query.tags),
+        tagIds: parseTagIds(req.body.tags),
       };
 
       const filePath = await this.reportService.generateEnhancedMemberExport(

@@ -13,23 +13,50 @@ export class LocalStorageService implements StorageService {
   private baseDir: string;
   private baseUrl: string;
 
-  constructor() {
-    this.baseDir = path.join(process.cwd(), 'uploads');
+  constructor(baseDir = path.join(process.cwd(), 'uploads')) {
+    this.baseDir = path.resolve(baseDir);
     this.baseUrl = '/uploads';
+  }
+
+  private resolveFile(filePath: string): string {
+    if (filePath.split(/[\\/]/).some(part => !part || part === '.' || part === '..')) {
+      throw new Error('Calea fișierului nu este validă.');
+    }
+    const fullPath = path.resolve(this.baseDir, filePath);
+    if (!fullPath.startsWith(this.baseDir + path.sep)) throw new Error('Calea fișierului nu este validă.');
+    return fullPath;
+  }
+
+  private async checkedPath(filePath: string, create = false): Promise<string> {
+    const fullPath = this.resolveFile(filePath);
+    if (create) await fs.mkdir(this.baseDir, { recursive: true });
+    let current = this.baseDir;
+    for (const part of path.relative(this.baseDir, fullPath).split(path.sep)) {
+      current = path.join(current, part);
+      if (create && current !== fullPath) await fs.mkdir(current, { recursive: true });
+      const stat = await fs.lstat(current).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error;
+        return undefined;
+      });
+      if (stat?.isSymbolicLink()) throw new Error('Calea fișierului nu este validă.');
+    }
+    return fullPath;
   }
 
   async upload(buffer: Buffer, options: UploadOptions): Promise<string> {
     const { folder, filename } = options;
 
-    // Create full directory path
-    const fullDir = path.join(this.baseDir, folder);
-    await fs.mkdir(fullDir, { recursive: true });
-
-    // Create full file path
-    const fullPath = path.join(fullDir, filename);
-
-    // Write file
-    await fs.writeFile(fullPath, buffer);
+    if (/[\\/]/.test(filename)) throw new Error('Numele fișierului nu este valid.');
+    const fullPath = await this.checkedPath(`${folder}/${filename}`, true);
+    const handle = await fs.open(fullPath, 'wx', 0o600);
+    try {
+      await handle.writeFile(buffer);
+    } catch (error) {
+      await fs.unlink(fullPath).catch(() => undefined);
+      throw error;
+    } finally {
+      await handle.close();
+    }
 
     // Return relative path (used in database and for URL generation)
     const relativePath = path.join(folder, filename);
@@ -40,7 +67,7 @@ export class LocalStorageService implements StorageService {
   }
 
   async delete(filePath: string): Promise<void> {
-    const fullPath = path.join(this.baseDir, filePath);
+    const fullPath = await this.checkedPath(filePath);
 
     try {
       await fs.unlink(fullPath);
@@ -61,11 +88,11 @@ export class LocalStorageService implements StorageService {
 
   async getFilePath(filePath: string): Promise<string> {
     // Return absolute file system path
-    return path.join(this.baseDir, filePath);
+    return this.checkedPath(filePath);
   }
 
   async exists(filePath: string): Promise<boolean> {
-    const fullPath = path.join(this.baseDir, filePath);
+    const fullPath = await this.checkedPath(filePath);
 
     try {
       await fs.access(fullPath);

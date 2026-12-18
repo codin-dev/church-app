@@ -3,7 +3,7 @@
 import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { schedulesApi, Schedule, ScheduleRoleType } from '@/lib/api/schedules';
+import { schedulesApi, Schedule } from '@/lib/api/schedules';
 import { ministryRolesApi } from '@/lib/api/ministryRoles';
 import ScheduleGrid, { PoolMembersMap } from './components/ScheduleGrid';
 import ScheduleStats from './components/ScheduleStats';

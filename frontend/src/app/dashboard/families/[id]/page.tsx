@@ -3,7 +3,7 @@
 import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { familyApi, FamilyWithRelationships, FamilyMember } from '@/lib/familyApi';
+import { familyApi, FamilyWithRelationships } from '@/lib/familyApi';
 import { memberApi } from '@/lib/memberApi';
 import { Member } from '@/types';
 import Link from 'next/link';
@@ -39,9 +39,6 @@ export default function FamilyDetailPage() {
   const [showAddDependentModal, setShowAddDependentModal] = useState(false);
 
   const canManageFamily = hasPermission('manage_members');
-
-  // Members can view their own family, admins can view all families
-  const canViewFamily = canManageFamily || hasPermission('view_members');
 
   useEffect(() => {
     if (params.id) {

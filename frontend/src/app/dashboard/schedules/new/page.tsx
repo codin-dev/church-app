@@ -11,7 +11,7 @@ import StepRoleTypes, { RoleTypeConfig } from './components/StepRoleTypes';
 import StepPersonSelection, { PersonPool } from './components/StepPersonSelection';
 import StepUnavailabilities from './components/StepUnavailabilities';
 import StepRules, { Rules } from './components/StepRules';
-import StepDistribution, { countTotalSlots, countAvailableSlots } from './components/StepDistribution';
+import StepDistribution from './components/StepDistribution';
 
 const STEP_LABELS = [
   'Perioada + zile',

@@ -138,6 +138,13 @@ describe.skipIf(!binDir)('OIDC interaction endpoints', () => {
     expect(res.headers.get('location')).toBe(`${base}/oidc/continue/abc123`);
   });
 
+  it('rejects encoded path separators in the interaction id', async () => {
+    await fresh();
+    const res = await fetch(base + '/api/v1/oidc/interaction/a%2Fb', { redirect: 'manual' });
+    expect(res.status).toBe(400);
+    expect(res.headers.has('location')).toBe(false);
+  });
+
   it('answers 401 to a confirm without a bearer token', async () => {
     await fresh();
     const jar = new Jar();

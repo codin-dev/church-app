@@ -88,8 +88,8 @@ export default function ScheduleGrid({ schedule, poolMembers, unavailableKeys, o
       memberMap.get(slot.member_id)!.push(slot.id);
     }
 
-    for (const [day, memberMap] of dayMemberSlots) {
-      for (const [memberId, slotIds] of memberMap) {
+    for (const memberMap of dayMemberSlots.values()) {
+      for (const slotIds of memberMap.values()) {
         // If they appear in more than 1 slot on the same day, check if it's different services
         if (slotIds.length > 1) {
           const serviceLabels = new Set(
@@ -315,7 +315,6 @@ export default function ScheduleGrid({ schedule, poolMembers, unavailableKeys, o
     return groups.map((g) => {
       const d = new Date(g.slotDate + 'T12:00:00');
       // ISO week: week starts Monday
-      const jan4 = new Date(d.getFullYear(), 0, 4);
       const dayOfYear = Math.floor((d.getTime() - new Date(d.getFullYear(), 0, 1).getTime()) / 86400000) + 1;
       const weekDay = (d.getDay() + 6) % 7; // Mon=0
       return Math.floor((dayOfYear - weekDay + 10) / 7);

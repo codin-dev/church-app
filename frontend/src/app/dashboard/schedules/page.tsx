@@ -4,12 +4,10 @@ import { confirmAction } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { schedulesApi, Schedule } from '@/lib/api/schedules';
-import { useAuth } from '@/contexts/AuthContext';
 import { CalendarDays } from 'lucide-react';
 
 export default function SchedulesPage() {
   const router = useRouter();
-  const { hasPermission } = useAuth();
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [loading, setLoading] = useState(true);
 

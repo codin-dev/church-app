@@ -15,10 +15,9 @@ interface FirstLoginPasskeyPromptProps {
 const PROMPT_DISMISSED_KEY = 'webauthn_first_login_prompt_dismissed';
 
 export default function FirstLoginPasskeyPrompt({ userEmail, onClose, onSkip }: FirstLoginPasskeyPromptProps) {
-  const { config, register, listCredentials, isAvailable } = useWebAuthn();
+  const { config, register, listCredentials } = useWebAuthn();
   const [isEnrolling, setIsEnrolling] = useState(false);
   const [shouldShow, setShouldShow] = useState(false);
-  const [isChecking, setIsChecking] = useState(true);
 
   useEffect(() => {
     // Wait for config to load before checking
@@ -28,7 +27,6 @@ export default function FirstLoginPasskeyPrompt({ userEmail, onClose, onSkip }: 
   }, [config]);
 
   const checkShouldShow = async () => {
-    setIsChecking(true);
     console.log('🔍 FirstLoginPasskeyPrompt - checkShouldShow started', { config });
 
     // Don't show if WebAuthn is disabled in settings
@@ -39,7 +37,6 @@ export default function FirstLoginPasskeyPrompt({ userEmail, onClose, onSkip }: 
         firstLoginPrompt: config?.firstLoginPrompt
       });
       setShouldShow(false);
-      setIsChecking(false);
       // Auto-redirect since we won't show the modal
       if (onSkip) onSkip();
       else onClose();
@@ -51,7 +48,6 @@ export default function FirstLoginPasskeyPrompt({ userEmail, onClose, onSkip }: 
     if (dismissed === 'true') {
       console.log('❌ User dismissed prompt before');
       setShouldShow(false);
-      setIsChecking(false);
       // Auto-redirect since we won't show the modal
       if (onSkip) onSkip();
       else onClose();
@@ -65,7 +61,6 @@ export default function FirstLoginPasskeyPrompt({ userEmail, onClose, onSkip }: 
       if (credentials.length > 0) {
         console.log('❌ User already has passkeys');
         setShouldShow(false);
-        setIsChecking(false);
         // Auto-redirect since we won't show the modal
         if (onSkip) onSkip();
         else onClose();
@@ -75,7 +70,6 @@ export default function FirstLoginPasskeyPrompt({ userEmail, onClose, onSkip }: 
       console.error('❌ Failed to check existing passkeys:', error);
       // On error, don't show modal and redirect
       setShouldShow(false);
-      setIsChecking(false);
       if (onSkip) onSkip();
       else onClose();
       return;
@@ -84,7 +78,6 @@ export default function FirstLoginPasskeyPrompt({ userEmail, onClose, onSkip }: 
     // All checks passed - show the modal!
     console.log('✅ All checks passed - showing modal!');
     setShouldShow(true);
-    setIsChecking(false);
   };
 
   const handleSetupNow = async () => {

@@ -74,7 +74,7 @@ export const certificateApi = {
     if (params?.status) queryParams.append('status', params.status);
     if (params?.certificateType) queryParams.append('certificateType', params.certificateType);
 
-    return api.get(`/certificates/requests?${queryParams.toString()}`);
+    return api.post('/certificates/requests/search', Object.fromEntries(queryParams));
   },
 
   // Get all requests with certificate details

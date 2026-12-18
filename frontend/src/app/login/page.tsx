@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, Suspense, useEffect } from 'react';
+import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWebAuthn } from '@/hooks/useWebAuthn';
@@ -27,7 +27,6 @@ function LoginForm() {
 
   // WebAuthn hook
   const {
-    config: webAuthnConfig,
     isAvailable: isWebAuthnAvailable,
     isConditionalUIAvailable,
     authenticate: authenticateWithPasskey,

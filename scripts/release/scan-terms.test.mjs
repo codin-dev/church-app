@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { join, dirname } from 'node:path';
+import { join } from 'node:path';
 import { normalize, scanTree } from './scan-terms.mjs';
 import { script, tmp, runCli, withRoot } from './scan-test-helpers.mjs';
 
