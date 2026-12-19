@@ -9,6 +9,22 @@ say() { printf '%s\n' "$*"; }
 warn() { printf '%s\n' "$*" >&2; }
 die() { warn "$*"; exit 1; }
 
+prepare_source_geodata() {
+  local script="$DEPLOY_DIR/../backend/scripts/prepare-geodata.sh"
+  [ -f "$script" ] || return 0
+  say "Pregătesc indexul offline de adrese..."
+  bash "$script" 9>&-
+}
+
+build_source_image() {
+  local service="$1" image="$2"
+  local -a geodata_args=()
+  if [ "$service" = backend ] && [ -f "$DEPLOY_DIR/../backend/scripts/prepare-geodata.sh" ]; then
+    geodata_args=(--build-arg REQUIRE_GEODATA=1)
+  fi
+  docker build -t "$image" ${geodata_args[@]+"${geodata_args[@]}"} "$DEPLOY_DIR/../$service"
+}
+
 # Loads .env into the environment of this script, as data: lines KEY=VALUE are read, nothing is evaluated, so
 # $, &, ; and quotes inside a value stay as typed. One pair of surrounding quotes is removed, like Compose does.
 load_env() {

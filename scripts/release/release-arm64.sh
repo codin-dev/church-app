@@ -65,6 +65,13 @@ if [[ "$origin_url" =~ ^(https://|git@|ssh://git@)github\.com[:/]([A-Za-z0-9_.-]
 fi
 update_feed_url="${UPDATE_FEED_URL:-}"
 [ -n "$update_feed_url" ] || echo "UPDATE_FEED_URL lipsește: imaginea nu va anunța versiunile noi." >&2
+copy_geodata() (
+  local container
+  container="$(docker create --pull=always --platform linux/amd64 "$1")" || exit 1
+  trap 'docker rm "$container" >/dev/null' EXIT
+  docker cp "$container:/app/geodata/romania.sqlite" "$work/src/backend/geodata/romania.sqlite"
+)
+
 for base in "${todo[@]}"; do
   name="${base##*/}"; dir="${name#church-app-}"
   extra=()
@@ -72,6 +79,10 @@ for base in "${todo[@]}"; do
     # Only the backend image bundles the changelog and knows the update feed address
     cp "$work/src/CHANGELOG.md" "$work/src/backend/CHANGELOG.md"
     extra=(--build-arg "UPDATE_FEED_URL=$update_feed_url")
+    if [ -f "$work/src/backend/scripts/prepare-geodata.sh" ]; then
+      extra+=(--build-arg REQUIRE_GEODATA=1)
+      copy_geodata "$base:$version" || die "Nu am putut copia indexul offline de adrese din imaginea amd64."
+    fi
   fi
   docker build --platform linux/arm64 --build-arg "APP_VERSION=$version" ${extra[@]+"${extra[@]}"} "${labels[@]}" -t "$base:$version-arm64" "$work/src/$dir" ||
     die "Construirea imaginii $name (arm64) a eșuat. Nu public nimic."
