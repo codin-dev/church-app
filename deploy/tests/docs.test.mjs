@@ -13,6 +13,8 @@ const ALLOWED_DOMAINS = [
   'example.com',
   'ghcr.io',
   'github.com',
+  'www.geoapify.com', // provider terms and pricing
+  'docs.tomtom.com', // provider terms and usage limits
   'hetzner.com',
   'docs.hetzner.com',
   'coolify.io',

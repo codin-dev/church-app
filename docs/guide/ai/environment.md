@@ -26,6 +26,8 @@ Coolify's magic variables are generated on the first deploy, kept across redeplo
 | `UPDATE_FEED_URL` (not in the file) | none: the Coolify file does not pass it, so the address baked into the image is used | No. The backend fetches that public file every 12 hours to tell administrators and secretaries about new versions; it needs outbound HTTPS to `gist.githubusercontent.com`. An unreachable address only hides the notice |
 | `BACKUP_KEEP`, `JWT_ACCESS_EXPIRY`, `JWT_REFRESH_EXPIRY`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX_REQUESTS`, `PUBLIC_CERTIFICATE_OTP_RATE_LIMIT_PER_HOUR`, `NOTIFICATION_PROVIDER` | the same | Yes (defaults `7`, `15m`, `7d`, `900000`, `1000`, `200`, `console`), then Redeploy |
 
+| `GEOCODING_PROVIDER_ORDER`, `GEOAPIFY_GEOCODING_KEY`, `TOMTOM_GEOCODING_KEY`, `TOMTOM_GEOCODING_STORAGE_APPROVED`, `TOMTOM_GEOCODING_COMPARISON_APPROVED` | the same | Optional. Enter keys through the resource's environment settings and redeploy. See [hybrid geocoding](../hybrid-geocoding.md) before enabling a provider |
+
 The songs hub needs no variable: an administrator connects it in Setări → "Bibliotecă de cântări", and the "Cântări" menu item then opens the hub. The reverse proxy must overwrite `X-Forwarded-Host` (Coolify's does).
 
 Fixed in the file (do not add them as variables): `NODE_ENV`, `DEPLOY_PLATFORM`, `PORT`, `API_PREFIX`, `DB_HOST` (`postgres`, the service on the resource's own network), `DB_PORT`, `DB_USER`, `DB_NAME`, `BACKUP_DIR`, `INTERNAL_API_URL` (frontend). There is no `APP_DOMAIN`, `REGISTRY` or `CADDY_ADMIN_URL` on Coolify.
@@ -57,6 +59,9 @@ The recovery kit uses the backend's names (`DB_PASSWORD`, `JWT_SECRET`, …); [b
 | `EMAIL_SETTINGS_ENCRYPTION_KEY` | Encrypts saved passwords (email) | generated | No: saved passwords become unreadable |
 | `PUBLIC_CERTIFICATE_VERIFICATION_SECRET` | Public verification of certificates | generated | No: issued documents stop verifying |
 | `PUBLIC_CERTIFICATE_OTP_RATE_LIMIT_PER_HOUR` | Verification SMS limit per hour | `200` | Yes (a positive whole number), then `sudo docker compose -p church-app up -d` |
+| `GEOCODING_PROVIDER_ORDER` | Comma-separated order of optional geocoders | empty | Yes, after reviewing [provider requirements](../hybrid-geocoding.md). Recreate the backend after changes |
+| `GEOAPIFY_GEOCODING_KEY`, `TOMTOM_GEOCODING_KEY` | Backend credentials for external geocoding | empty | The human enters credentials in the backend environment. Keep them separately when moving the installation |
+| `TOMTOM_GEOCODING_STORAGE_APPROVED`, `TOMTOM_GEOCODING_COMPARISON_APPROVED` | Enable licensed TomTom result storage and cross-provider comparison | `false` | Yes, only with the applicable approval |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push key pair | generated once with the backend image | No: every device must subscribe again. Install replaces both together when one is missing |
 | `CADDY_ADMIN_URL` | Caddy admin API seen from the backend | `http://caddy-admin:2019` | No; `compose.yml` forces it. Empty (Coolify) means no bundled proxy |
 | `BACKUP_DIR` | Archive folder in the container | `/app/backups/install` | No; `compose.yml` forces it |

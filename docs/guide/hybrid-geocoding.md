@@ -4,7 +4,7 @@ The offline index works without credentials. A local street-number match ends th
 
 ## Enable providers
 
-In the installation's backend environment, set `GEOCODING_PROVIDER_ORDER` to a comma-separated list such as `tomtom,geoapify`. Set `TOMTOM_GEOCODING_KEY` or `GEOAPIFY_GEOCODING_KEY` for the providers in use and recreate the backend container so it reads the updated environment. Keep the keys in the server's environment file or secret store. The browser never receives them. A provider with a missing key is skipped.
+In the installation's backend environment, set `GEOCODING_PROVIDER_ORDER` to a comma-separated list such as `tomtom,geoapify`. Set `TOMTOM_GEOCODING_KEY` or `GEOAPIFY_GEOCODING_KEY` for the providers in use and recreate the backend container so it reads the updated environment. For an `install.sh` deployment, configure these variables in the installation's `deploy/.env`. For Coolify, use the Docker Compose resource's Environment Variables and redeploy. Keep the keys in the server's environment file or secret store, and keep a separate copy for migration or recovery. The browser never receives them. A provider with a missing key is skipped.
 
 External lookups send only locality, street and street number. They are restricted to Romania. Dedicated member name, family and apartment fields stay in the app. Keep apartment and other unit details in their separate fields in the directory. Enabling a provider sends these address components to that provider and uses the plan's allowance. Check the provider's [Geoapify terms](https://www.geoapify.com/terms-and-conditions/) or [TomTom terms](https://docs.tomtom.com/legal/terms-and-conditions/) and your organization's arrangements for processing personal data.
 
