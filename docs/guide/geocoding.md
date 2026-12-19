@@ -27,17 +27,15 @@ SELECT precision_level, count(*) FROM member_locations GROUP BY precision_level;
 
 ## Building from source
 
-The Docker stage `geodata` downloads the public Romanian OpenStreetMap extract from Geofabrik during the build. The runtime image ships only the derived index and its license notice under `/app/geodata/`. See [the data notice](../../backend/scripts/geocoding-notice.txt) for the source and license. Map data © OpenStreetMap contributors, ODbL 1.0.
+The release and source install scripts prepare the address index before building the backend image. Preparation downloads the public Romanian OpenStreetMap extract from Geofabrik with `curl` and uses Docker to generate the SQLite index. The backend image packages the resulting file and its license notice under `/app/geodata/`. See [the data notice](../../backend/geodata/NOTICE) for the source and license. Map data © OpenStreetMap contributors, ODbL 1.0.
 
-For development outside Docker, run the following from the repository root with Docker available.
+Before building the image directly or starting the backend outside Docker, run this from the repository root with Docker and `curl` available.
 
 ```sh
-docker build --target geodata -t church-geodata backend
-mkdir -p backend/geodata
-docker run --rm church-geodata cat /geo/romania.sqlite > backend/geodata/romania.sqlite
+bash backend/scripts/prepare-geodata.sh
 ```
 
-Start the backend from `backend/`. Without the database file the worker leaves jobs pending. A new image updates the reference data. Existing pins stay in place until the address is edited or reviewed.
+Preparation reuses an existing `backend/geodata/romania.sqlite`. Remove that generated file before preparing a fresh index. Start a local backend from `backend/`. A build without a prepared index is suitable for CI and leaves geocoding jobs pending. Existing pins stay in place until the address is edited or reviewed.
 
 ## Community map
 
@@ -56,3 +54,9 @@ With precise access, combine age, gender, membership type, locality and tag filt
 From a precise member pin, open the nearby members view. The center person is excluded, and other residents at the same address can appear at zero distance. The church distance view uses a pin confirmed by a user who can manage settings and has full map access. Use the same view to move the pin if the church relocates.
 
 Choose a radius between 500 m and 50 km from the presets. The map shows straight-line distances and distance rings. Only active people with house-level or confirmed coordinates enter the results, which are sorted by distance. The panel counts people omitted due to insufficient precision.
+
+## Public church location
+
+The signed-out homepage shows the address and locality from Church Settings. Open the church distance view and edit the church pin to preview its address and position. An administrator can use “Publică pinul” to show the map and directions on the homepage. Both use the confirmed building coordinates. Use “Ascunde pinul public” to remove the public map and directions while keeping the same internal reference for distances.
+
+Changing the address or locality hides the public pin immediately. Open the editor again, verify the building, confirm the pin, and publish it when ready. Changes to the pin itself also require a new publication. The public endpoint returns only the building address, locality and published coordinates.

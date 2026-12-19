@@ -2,7 +2,7 @@ import { AddressQualityController } from '../controllers/AddressQualityControlle
 import { Router } from 'express';
 import { body, param } from 'express-validator';
 import { CommunityMapController } from '../controllers/CommunityMapController';
-import { authenticate, authorize } from '../middleware/auth';
+import { authenticate, authorize, requireAdmin } from '../middleware/auth';
 import { validate } from '../middleware/validation';
 import { DENSITY_SCALE, NEARBY_RADII } from '../types/communityMap';
 
@@ -51,7 +51,17 @@ router.post('/nearby', validate([
   body('radius').custom(value => NEARBY_RADII.some(radius => radius === value)).withMessage('Rază invalidă.'),
 ]), controller.nearby);
 
+const churchLocationVersion = body('version').custom(value => typeof value === 'string' && /^\d{1,15}$/.test(value))
+  .withMessage('Redeschide harta pentru a vedea poziția actuală.');
+router.get('/church-location', authorize('manage_settings'), controller.previewChurchLocation);
+router.put('/church-location/publication', requireAdmin, validate([
+  churchLocationVersion,
+  body('published').custom(value => typeof value === 'boolean').withMessage('Opțiune de publicare invalidă.'),
+]), controller.publishChurchLocation);
+
 router.put('/church-location', authorize('manage_settings'), validate([
+  body('version').optional().custom(value => typeof value === 'string' && /^\d{1,15}$/.test(value))
+    .withMessage('Redeschide harta pentru a vedea poziția actuală.'),
   body('latitude').custom(n => Number.isFinite(n) && Math.abs(n) <= 85.051128).withMessage('Latitudine invalidă.'),
   body('longitude').custom(n => Number.isFinite(n) && Math.abs(n) <= 180).withMessage('Longitudine invalidă.'),
 ]), controller.confirmChurchLocation);

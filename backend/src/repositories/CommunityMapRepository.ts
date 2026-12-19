@@ -1,3 +1,4 @@
+import { decodeChurchPoint } from './ChurchLocationRepository';
 import { pool } from '../config/database';
 import { CHURCH_MAP_LOCATION_KEY, DENSITY_SCALE, type CommunityMapFilters, type DensityCell, type MapCoordinates } from '../types/communityMap';
 import { buildDiacriticRegex } from '../utils/stringUtils';
@@ -73,28 +74,7 @@ export class CommunityMapRepository {
     const { rows } = await pool.query<{ setting_value: string | null }>(
       'SELECT setting_value FROM church_settings WHERE setting_key = $1', [CHURCH_MAP_LOCATION_KEY],
     );
-    const value = rows[0]?.setting_value;
-    if (!value) return null;
-    try {
-      const point = JSON.parse(value);
-      return point && Number.isFinite(point.latitude) && Math.abs(point.latitude) <= 90
-        && Number.isFinite(point.longitude) && Math.abs(point.longitude) <= 180
-        ? { latitude: point.latitude, longitude: point.longitude } : null;
-    } catch {
-      return null;
-    }
-  }
-
-  async confirmChurchLocation(point: MapCoordinates, userId: number) {
-    await pool.query(`
-      WITH saved AS (
-        INSERT INTO church_settings (setting_key, setting_value, updated_by)
-        VALUES ($1, $2, $3)
-        ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value,
-          updated_by = EXCLUDED.updated_by, updated_at = now()
-        RETURNING id
-      )
-      SELECT pg_notify('community_map_changed', '') FROM saved`, [CHURCH_MAP_LOCATION_KEY, JSON.stringify(point), userId]);
+    return decodeChurchPoint(rows[0]?.setting_value ?? null);
   }
 
   async tagOptions() {

@@ -5,18 +5,6 @@
 # vulnerabilities that could expose the system to attacks.
 # ============================================================
 
-# Build a platform-independent index on the build host. Only public map data
-# is downloaded here. The deployed backend needs no geocoding service.
-FROM --platform=$BUILDPLATFORM python:3.13-slim AS geodata
-WORKDIR /geo
-RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 \
-    && pip install --no-cache-dir --only-binary=:all: --no-deps osmium==4.1.1 \
-    && python -c "import osmium"
-ADD https://download.geofabrik.de/europe/romania-latest.osm.pbf /geo/romania.osm.pbf
-COPY scripts/build-geocoding-index.py .
-RUN python build-geocoding-index.py romania.osm.pbf romania.sqlite
-COPY scripts/geocoding-notice.txt NOTICE
-
 # ------------------------------------------------------------
 # STAGE 1: Builder
 # ------------------------------------------------------------
@@ -134,11 +122,16 @@ RUN --mount=type=cache,target=/root/.npm \
 # npm (and its bundled packages) is not needed at runtime: the app, the migrations and the deploy scripts run
 # `node` directly, and leaving npm in the image ships its dependencies' vulnerabilities
 
-# Public ODbL database, separate from the application and its private records.
-COPY --from=geodata /geo/romania.sqlite /geo/NOTICE /app/geodata/
+# Release and source-install scripts prepare the public ODbL index separately.
+COPY geodata/ ./geodata/
 
 # Copy built files from builder
 COPY --from=builder /app/dist ./dist
+ARG REQUIRE_GEODATA=0
+RUN --mount=type=bind,source=scripts/validate-geodata.cjs,target=/tmp/validate-geodata.cjs \
+    if [ "$REQUIRE_GEODATA" = "1" ] || [ -e geodata/romania.sqlite ]; then \
+      node /tmp/validate-geodata.cjs /app/geodata/romania.sqlite; \
+    fi
 COPY --from=builder /app/src/templates ./src/templates
 COPY --from=builder /app/migrations ./migrations
 COPY --from=builder /app/changelog ./changelog

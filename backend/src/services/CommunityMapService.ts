@@ -113,9 +113,6 @@ export class CommunityMapService {
     return { origin: { ...position, name: member?.full_name ?? null }, members, excluded };
   }
 
-  confirmChurchLocation(point: MapCoordinates, userId: number) {
-    return this.repository.confirmChurchLocation(point, userId);
-  }
 
   pins() {
     return this.repository.pins();

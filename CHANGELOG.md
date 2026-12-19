@@ -8,10 +8,12 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Show the church address on the public homepage and let administrators publish or hide a confirmed building pin with directions.
 - Compare address sources in Address Quality and optionally use TomTom and Geoapify when offline geocoding lacks a street-number match.
 
 ## [1.9.0] - 2026-12-19
 
+- Prepare the offline Romanian address index separately from the Docker image build so image scans can run when Geofabrik is unavailable.
 - Added an interactive church timeline for membership changes and register events, with annual totals, month playback, type filters, links to permitted records, and separate views for coverage gaps and undated entries.
 
 - Find nearby members and measure straight-line distances from a manually confirmed church location, up to 50 km.

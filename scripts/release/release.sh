@@ -100,7 +100,16 @@ update_feed_url="${UPDATE_FEED_URL:-}"
 [ -n "$update_feed_url" ] || echo "UPDATE_FEED_URL lipsește: imaginea nu va anunța versiunile noi." >&2
 # The backend image bundles the changelog (it needs it in its own build context) and the update feed address
 cp "$work/src/CHANGELOG.md" "$work/src/backend/CHANGELOG.md"
-docker build --platform linux/amd64 --build-arg "APP_VERSION=$version" --build-arg "UPDATE_FEED_URL=$update_feed_url" "${labels[@]}" -t "$image_backend" "$work/src/backend" || die "Construirea imaginii backend a eșuat."
+geodata_args=()
+if [ -f "$work/src/backend/scripts/prepare-geodata.sh" ]; then
+  geodata_args=(--build-arg REQUIRE_GEODATA=1)
+  say "Pregătesc indexul offline de adrese"
+  if [ -s "$root/backend/geodata/romania.sqlite" ]; then
+    cp "$root/backend/geodata/romania.sqlite" "$work/src/backend/geodata/"
+  fi
+  bash "$work/src/backend/scripts/prepare-geodata.sh" || die "Pregătirea indexului offline de adrese a eșuat."
+fi
+docker build --platform linux/amd64 --build-arg "APP_VERSION=$version" --build-arg "UPDATE_FEED_URL=$update_feed_url" ${geodata_args[@]+"${geodata_args[@]}"} "${labels[@]}" -t "$image_backend" "$work/src/backend" || die "Construirea imaginii backend a eșuat."
 docker build --platform linux/amd64 --build-arg "APP_VERSION=$version" "${labels[@]}" -t "$image_frontend" "$work/src/frontend" || die "Construirea imaginii frontend a eșuat."
 for image in "$image_backend" "$image_frontend"; do
   arch="$(docker image inspect --format '{{.Architecture}}' "$image")" || die "Nu pot inspecta imaginea $image."

@@ -147,6 +147,9 @@ test('an update from source requires a clean git tree', () => withSandbox(async 
   writeFileSync(box.envPath, `${box.envText()}COMPOSE_FILE=compose.yml:compose.source.yml\n`);
   mkdirSync(join(box.root, 'backend')); mkdirSync(join(box.root, 'frontend'));
   writeFileSync(join(box.root, 'backend', 'a.txt'), 'one');
+  const scripts = join(box.root, 'backend', 'scripts');
+  mkdirSync(scripts);
+  writeFileSync(join(scripts, 'prepare-geodata.sh'), 'echo "# prepare-geodata" >> "$FAKE_DOCKER_LOG"\n');
   const git = (...args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-C', box.root, ...args], { encoding: 'utf8', env: { ...process.env, HOME: box.root } });
   git('init', '-q'); git('add', 'backend'); git('commit', '-qm', 'first');
   writeFileSync(join(box.root, 'backend', 'a.txt'), 'two');
@@ -159,7 +162,7 @@ test('an update from source requires a clean git tree', () => withSandbox(async 
   const clean = await update(box);
   assert.equal(clean.status, 0, clean.out);
   assert.equal(version(box), `source-${sha}`);
-  assert.match(box.dockerLog(), new RegExp(`build -t local/church-app-backend:source-${sha}`));
+  assert.match(box.dockerLog(), new RegExp(`# prepare-geodata\nbuild -t local/church-app-backend:source-${sha} --build-arg REQUIRE_GEODATA=1 `));
   assert.doesNotMatch(box.dockerLog(), /pull /);
 }));
 

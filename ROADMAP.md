@@ -20,6 +20,7 @@ Locate members and households using their current recorded addresses. The map ha
 - [MAP-005 · Member search and details](backlog/MAP-005-member-search-and-details.md)
 - [MAP-006 · Density and filters](backlog/MAP-006-density-and-filters.md)
 - [MAP-008 · Nearby members and church distance](backlog/MAP-008-nearby-members-and-church-distance.md)
+- [MAP-010 · Public church location](backlog/MAP-010-public-church-location.md)
 - [MAP-009 · Open the map from a member record](backlog/MAP-009-open-map-from-member-record.md)
 
 [MAP-007 · Area selection and saved zones](backlog/MAP-007-area-selection-and-saved-zones.md) is deferred.

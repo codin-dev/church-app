@@ -205,10 +205,11 @@ get_images() {
   local service
   if [ "$SOURCE_MODE" -eq 1 ]; then
     say "Construiesc imaginile versiunii $UPDATE_TO din cod (durează câteva minute)..."
+    prepare_source_geodata || die "Pregătirea indexului offline de adrese a eșuat. Aplicația rulează mai departe pe versiunea $UPDATE_FROM."
     local log
     for service in backend frontend; do
       log="$(mktemp)"
-      docker build -t "$(image_of $service)" "$DEPLOY_DIR/../$service" >"$log" 2>&1 || { tail -n 15 "$log" >&2; rm -f "$log"; die "Construirea imaginii $service a eșuat. Aplicația rulează mai departe pe versiunea $UPDATE_FROM; nu am schimbat nimic."; }
+      build_source_image "$service" "$(image_of "$service")" >"$log" 2>&1 || { tail -n 15 "$log" >&2; rm -f "$log"; die "Construirea imaginii $service a eșuat. Aplicația rulează mai departe pe versiunea $UPDATE_FROM; nu am schimbat nimic."; }
       rm -f "$log"
     done
     return 0
