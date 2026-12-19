@@ -6,7 +6,7 @@
 
 **Depends on** [MAP-008](MAP-008-nearby-members-and-church-distance.md)
 
-**Implementation PR** —
+**Implementation PR** [#137](https://github.com/codin-dev/church-app/pull/137)
 
 ## Goal
 
