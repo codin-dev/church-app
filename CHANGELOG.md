@@ -8,7 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
-- Prepared the church timeline data from effective membership dates and the event register, with a separate list for undated entries.
+- Added an interactive church timeline for membership changes and register events, with annual totals, month playback, type filters, links to permitted records, and separate views for coverage gaps and undated entries.
 
 ## [1.9.0] - 2026-12-19
 

@@ -12,6 +12,7 @@ import {
   Church,
   ClipboardCheck,
   ClipboardList,
+  History,
   Droplet,
   FileChartColumn,
   FileLock,
@@ -115,6 +116,7 @@ export function buildMenuCategories(leaderOfThePlural = 'pastorilor'): MenuCateg
         { href: '/dashboard/agenda', label: `Agenda ${leaderOfThePlural.charAt(0).toUpperCase()}${leaderOfThePlural.slice(1)}`, icon: CalendarCheck, permission: 'view_agenda', module: 'agenda' },
         { href: '/dashboard/church-servants', label: 'Slujitori Biserică', icon: Church, permission: null },
         { href: '/dashboard/events', label: 'Evenimente', icon: CalendarDays, permission: null }, // Everyone can see, only admins can edit
+        { href: '/dashboard/church-timeline', label: 'Cronologia bisericii', icon: History, permission: ['view_members', 'view_events'] },
         { href: '/dashboard/committees', label: 'Comitete', icon: Landmark, permission: 'view_committees', module: 'committees' },
         { href: '/dashboard/schedules', label: 'Programări', icon: CalendarClock, permission: 'manage_schedules', module: 'schedules' },
         { href: '/dashboard/projects', label: 'Proiecte', icon: HandCoins, permission: 'view_projects', module: 'projects' },
