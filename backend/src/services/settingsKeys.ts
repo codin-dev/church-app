@@ -1,3 +1,4 @@
+import { CHURCH_MAP_LOCATION_KEY } from '../types/communityMap';
 import { ValidationError } from '../utils/errors';
 import { sealSecret } from '../utils/secretBox';
 import { isModuleKey } from '../modules/modules';
@@ -88,6 +89,7 @@ export const SERVER_MANAGED_SETTING_KEYS = [
   'senior_pastor_member_id',
   'secretary_member_id',
   'church_logo_version',
+  CHURCH_MAP_LOCATION_KEY,
   PENDING_PROXY_KEY, // the proxy config to put back if a restart interrupts the domain step
   'public_domain', // written by the setup wizard's domain step only
   RECOVERY_KIT_FINGERPRINT_KEY, // written when an admin downloads the recovery kit

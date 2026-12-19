@@ -1,10 +1,23 @@
 import { AddressQualityRepository } from '../repositories/AddressQualityRepository';
 import { CommunityMapRepository } from '../repositories/CommunityMapRepository';
 import { groupLocations, type Resident } from './households';
-import { DENSITY_SCALE, type CommunityMapFilters, type DensityCell } from '../types/communityMap';
-import { NotFoundError } from '../utils/errors';
+import { DENSITY_SCALE, NEARBY_RADII, type CommunityMapFilters, type DensityCell, type MapCoordinates } from '../types/communityMap';
+import { distanceMeters, isWithinRadius } from './mapDistance';
+import { NotFoundError, ValidationError } from '../utils/errors';
 
 const MINIMUM_ADDRESSES = 5;
+
+function isPrecise<T extends { precision_level: string | null; latitude: number | null; longitude: number | null }>(
+  row: T,
+): row is T & MapCoordinates {
+  return (row.precision_level === 'confirmed' || row.precision_level === 'house')
+    && row.latitude !== null && row.longitude !== null;
+}
+
+function preciseMemberPosition(row: { precision_level: string | null; latitude: number | null; longitude: number | null }) {
+  if (!isPrecise(row)) throw new ValidationError('Membrul ales nu are o poziție precisă.');
+  return row;
+}
 
 export class CommunityMapService {
   private readonly repository = new CommunityMapRepository();
@@ -22,8 +35,6 @@ export class CommunityMapService {
 
   private async locations(filters: CommunityMapFilters, selectedId?: number, cell?: DensityCell) {
     const rows = await this.repository.directory(filters, selectedId, cell);
-    const isPrecise = (row: { precision_level: string | null }) =>
-      row.precision_level === 'confirmed' || row.precision_level === 'house';
     // Establish the household and pin identity before filtering. A filtered-out resident
     // can still disambiguate incomplete addresses, or be the stable ID of a shared pin.
     const allPoints = groupLocations<Resident & { full_name: string; matches: boolean }>(rows.filter(isPrecise));
@@ -80,6 +91,32 @@ export class CommunityMapService {
     })));
   }
 
+  async nearby(memberId: number | undefined, radius: number) {
+    const rows = await this.repository.nearbyDirectory();
+    const member = memberId === undefined ? undefined : rows.find(row => row.id === memberId);
+    if (memberId !== undefined && !member) throw new NotFoundError('Membrul nu mai este disponibil pe hartă.');
+    const origin = member ? preciseMemberPosition(member) : await this.repository.churchLocation();
+    if (!origin) return { origin: null, members: [], excluded: 0 };
+    const position = { latitude: origin.latitude, longitude: origin.longitude };
+
+    let excluded = 0;
+    const members = [];
+    for (const row of rows) {
+      if (row.id === memberId) continue;
+      if (!isPrecise(row)) { excluded++; continue; }
+      const meters = distanceMeters(position, row);
+      if (isWithinRadius(meters, radius)) {
+        members.push({ id: row.id, fullName: row.full_name, latitude: row.latitude, longitude: row.longitude, meters });
+      }
+    }
+    members.sort((a, b) => a.meters - b.meters || a.fullName.localeCompare(b.fullName, 'ro') || a.id - b.id);
+    return { origin: { ...position, name: member?.full_name ?? null }, members, excluded };
+  }
+
+  confirmChurchLocation(point: MapCoordinates, userId: number) {
+    return this.repository.confirmChurchLocation(point, userId);
+  }
+
   pins() {
     return this.repository.pins();
   }
@@ -91,6 +128,9 @@ export class CommunityMapService {
   async details(id: number) {
     const member = await this.addresses.find(id);
     if (!member) throw new NotFoundError('Persoana nu a fost găsită pe hartă.');
-    return member;
+    const church = isPrecise(member) ? await this.repository.churchLocation() : null;
+    const meters = church ? distanceMeters(church, member) : null;
+    const beyondChurchRadius = meters !== null && !isWithinRadius(meters, Math.max(...NEARBY_RADII));
+    return { ...member, churchDistanceMeters: beyondChurchRadius ? null : meters, beyondChurchRadius };
   }
 }

@@ -1,5 +1,5 @@
 import { pool } from '../config/database';
-import { DENSITY_SCALE, type CommunityMapFilters, type DensityCell } from '../types/communityMap';
+import { CHURCH_MAP_LOCATION_KEY, DENSITY_SCALE, type CommunityMapFilters, type DensityCell, type MapCoordinates } from '../types/communityMap';
 import { buildDiacriticRegex } from '../utils/stringUtils';
 
 const currentMembers = `
@@ -54,6 +54,47 @@ export class CommunityMapRepository {
       filters.locality ?? null, filters.tagId ?? null, cell?.x ?? null, cell?.y ?? null,
     ]);
     return rows;
+  }
+
+  async nearbyDirectory() {
+    const { rows } = await pool.query<{
+      id: number;
+      full_name: string;
+      latitude: number | null;
+      longitude: number | null;
+      precision_level: string | null;
+    }>(`
+      SELECT m.id, m.full_name, l.latitude, l.longitude, l.precision_level
+      ${currentMembers}`);
+    return rows;
+  }
+
+  async churchLocation(): Promise<MapCoordinates | null> {
+    const { rows } = await pool.query<{ setting_value: string | null }>(
+      'SELECT setting_value FROM church_settings WHERE setting_key = $1', [CHURCH_MAP_LOCATION_KEY],
+    );
+    const value = rows[0]?.setting_value;
+    if (!value) return null;
+    try {
+      const point = JSON.parse(value);
+      return point && Number.isFinite(point.latitude) && Math.abs(point.latitude) <= 90
+        && Number.isFinite(point.longitude) && Math.abs(point.longitude) <= 180
+        ? { latitude: point.latitude, longitude: point.longitude } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async confirmChurchLocation(point: MapCoordinates, userId: number) {
+    await pool.query(`
+      WITH saved AS (
+        INSERT INTO church_settings (setting_key, setting_value, updated_by)
+        VALUES ($1, $2, $3)
+        ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value,
+          updated_by = EXCLUDED.updated_by, updated_at = now()
+        RETURNING id
+      )
+      SELECT pg_notify('community_map_changed', '') FROM saved`, [CHURCH_MAP_LOCATION_KEY, JSON.stringify(point), userId]);
   }
 
   async tagOptions() {

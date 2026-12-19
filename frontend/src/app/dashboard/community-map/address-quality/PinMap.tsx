@@ -12,18 +12,31 @@ interface Props {
 }
 
 export default function PinMap({ row, point, onChange }: Props) {
+  const initial = exactPoint(row);
+  const known = row.latitude !== null && row.longitude !== null;
+  const center = known ? { latitude: row.latitude!, longitude: row.longitude! } : undefined;
+  return <PinPickerMap center={center} zoom={initial ? 18 : row.category === 'street' ? 15 : known ? 12 : 6}
+    approximateRadius={known && !initial ? (row.category === 'street' ? 200 : 1500) : undefined}
+    point={point} onChange={onChange}/>;
+}
+
+export function PinPickerMap({ center, zoom, approximateRadius, point, onChange }: {
+  center?: Point;
+  zoom: number;
+  approximateRadius?: number;
+  point: Point | null;
+  onChange: (value: Point) => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const marker = useRef<L.Marker | null>(null);
   const [tileError, setTileError] = useState(false);
   const [zoomIn, setZoomIn] = useState(false);
 
+  const { latitude = 45.9, longitude = 24.9 } = center ?? {};
   useEffect(() => {
-    const initial = exactPoint(row);
-    const known = row.latitude !== null && row.longitude !== null;
     const instance = L.map(host.current!, {
-      center: known ? [row.latitude!, row.longitude!] : [45.9, 24.9],
-      zoom: initial ? 18 : row.category === 'street' ? 15 : known ? 12 : 6,
+      center: [latitude, longitude], zoom,
       zoomControl: false, maxZoom: 19, minZoom: 3,
     });
     map.current = instance;
@@ -33,9 +46,9 @@ export default function PinMap({ row, point, onChange }: Props) {
       maxZoom: 19, noWrap: true, referrerPolicy: 'strict-origin-when-cross-origin',
       attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).on('tileerror', () => setTileError(true)).on('tileload', () => setTileError(false)).addTo(instance);
-    if (known && !initial) {
-      L.circle([row.latitude!, row.longitude!], {
-        radius: row.category === 'street' ? 200 : 1500, color: '#b45309',
+    if (approximateRadius) {
+      L.circle([latitude, longitude], {
+        radius: approximateRadius, color: '#b45309',
         weight: 2, dashArray: '6 6', fillOpacity: 0.07, interactive: false,
       }).addTo(instance);
     }
@@ -52,7 +65,7 @@ export default function PinMap({ row, point, onChange }: Props) {
     const observer = new ResizeObserver(() => instance.invalidateSize());
     observer.observe(host.current!);
     return () => { observer.disconnect(); instance.remove(); map.current = null; marker.current = null; };
-  }, [row, onChange]);
+  }, [latitude, longitude, zoom, approximateRadius, onChange]);
 
   useEffect(() => {
     const instance = map.current;

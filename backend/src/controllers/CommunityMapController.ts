@@ -1,3 +1,4 @@
+import type { AuthenticatedRequest } from '../types';
 import { mapChanges } from '../services/MapChanges';
 import { asyncHandler } from '../middleware/errorHandler';
 import { CommunityMapService } from '../services/CommunityMapService';
@@ -27,6 +28,17 @@ export class CommunityMapController {
   densityAddresses = asyncHandler(async (req, res) => {
     const { x, y, ...filters } = req.body;
     res.json({ success: true, data: await this.service.densityAddresses({ x, y }, filters) });
+  });
+
+  nearby = asyncHandler(async (req, res) => {
+    const { memberId, radius } = req.body;
+    res.json({ success: true, data: await this.service.nearby(memberId, radius) });
+  });
+
+  confirmChurchLocation = asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const { latitude, longitude } = req.body;
+    await this.service.confirmChurchLocation({ latitude, longitude }, req.user!.id);
+    res.sendStatus(204);
   });
 
   pins = asyncHandler(async (_req, res) => {

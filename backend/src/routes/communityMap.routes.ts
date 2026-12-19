@@ -4,7 +4,7 @@ import { body, param } from 'express-validator';
 import { CommunityMapController } from '../controllers/CommunityMapController';
 import { authenticate, authorize } from '../middleware/auth';
 import { validate } from '../middleware/validation';
-import { DENSITY_SCALE } from '../types/communityMap';
+import { DENSITY_SCALE, NEARBY_RADII } from '../types/communityMap';
 
 const router = Router();
 const controller = new CommunityMapController();
@@ -43,6 +43,18 @@ router.post('/density/addresses', validate([
 router.post('/points', validate(filters), controller.points);
 router.get('/points/:id', validate([pointId]), controller.occupants);
 router.post('/points/:id', validate([pointId, ...filters]), controller.occupants);
+router.post('/nearby', validate([
+  body().isObject().withMessage('Căutare invalidă.'),
+  body('memberId').optional().custom(value => Number.isInteger(value) && value > 0 && value <= 2147483647)
+    .withMessage('Membru invalid.'),
+  body('radius').custom(value => NEARBY_RADII.some(radius => radius === value)).withMessage('Rază invalidă.'),
+]), controller.nearby);
+
+router.put('/church-location', authorize('manage_settings'), validate([
+  body('latitude').custom(n => Number.isFinite(n) && Math.abs(n) <= 85.051128).withMessage('Latitudine invalidă.'),
+  body('longitude').custom(n => Number.isFinite(n) && Math.abs(n) <= 180).withMessage('Longitudine invalidă.'),
+]), controller.confirmChurchLocation);
+
 router.get('/pins', controller.pins);
 router.post('/search', validate([
   body('name').isString().withMessage('Scrieți un nume.').bail().trim()

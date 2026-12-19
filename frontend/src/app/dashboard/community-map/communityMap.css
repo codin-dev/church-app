@@ -56,3 +56,14 @@
   stroke: #9f1239;
   stroke-width: 4px;
 }
+
+.community-canvas .community-nearby-point {
+  background: #0e7490;
+}
+
+.community-origin {
+  border-radius: 50%;
+  border: 3px solid white;
+  background: #9f1239;
+  box-shadow: 0 0 0 5px #9f123963;
+}

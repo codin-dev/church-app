@@ -9,6 +9,8 @@ import { LocateFixed, Minus, Plus } from 'lucide-react';
 import type { FocusTarget } from './useMemberFocus';
 import type { Mode, Snapshot } from './useLiveMap';
 import { cellKey, densityCells, densityColor, type CellPosition } from './density';
+import type { NearbyQuery, NearbyResult } from './useNearby';
+import { drawNearby } from './nearbyLayer';
 import './communityMap.css';
 
 interface Props {
@@ -20,6 +22,8 @@ interface Props {
   focus?: FocusTarget;
   focusKey: string | null;
   onSelect: (id: number | null) => void;
+  nearbyQuery: NearbyQuery | null;
+  nearbyResult?: NearbyResult;
 }
 
 function badge(count: number, kind: 'cluster' | 'point' | 'area', uncertain = false, focused = false) {
@@ -144,12 +148,23 @@ function layerFor(map: L.Map, data: Snapshot, mode: Mode, onSelect: Props['onSel
   return layer;
 }
 
-export default function MapCanvas({ data, mode, density, selectedCell, onCellSelect, focus, focusKey, onSelect }: Props) {
+function fitNearby(map: L.Map, bounds: L.LatLngBounds) {
+  const desktop = window.matchMedia('(min-width: 640px)').matches;
+  map.fitBounds(bounds, {
+    paddingTopLeft: desktop ? [340, 24] : [24, 24],
+    paddingBottomRight: desktop ? [36, 24] : [24, map.getSize().y * 0.6],
+    maxZoom: 16, animate: false,
+  });
+}
+
+export default function MapCanvas({ data, mode, density, selectedCell, onCellSelect, focus, focusKey, onSelect, nearbyQuery, nearbyResult }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const ref = useRef<L.Map | null>(null);
   const [error, setError] = useState(false);
   const extent = useRef(bounds(data, density));
   const lastFocus = useRef<string | null>(null);
+  const nearbyFit = useRef<string | null>(null);
+  const previousView = useRef<{ center: L.LatLng; zoom: number } | null>(null);
   const { latitude, longitude, kind, pointId } = focus ?? {};
 
   useEffect(() => {
@@ -164,6 +179,8 @@ export default function MapCanvas({ data, mode, density, selectedCell, onCellSel
     }).on('tileerror', () => setError(true)).on('tileload', () => setError(false)).addTo(map);
     if (extent.current.isValid()) {
       map.fitBounds(extent.current, { padding: [50, 60], maxZoom: 16, animate: false });
+    } else if (nearbyResult?.origin) {
+      map.setView([nearbyResult.origin.latitude, nearbyResult.origin.longitude], 12);
     } else if (focus) {
       map.setView([focus.latitude, focus.longitude], focus.kind === 'street' ? 15 : 12);
     }
@@ -172,6 +189,8 @@ export default function MapCanvas({ data, mode, density, selectedCell, onCellSel
     return () => {
       observer.disconnect();
       lastFocus.current = null;
+      nearbyFit.current = null;
+      previousView.current = null;
       map.remove();
       ref.current = null;
     };
@@ -179,6 +198,24 @@ export default function MapCanvas({ data, mode, density, selectedCell, onCellSel
 
   useEffect(() => {
     const map = ref.current!;
+    if (nearbyQuery) {
+      previousView.current ??= { center: map.getCenter(), zoom: map.getZoom() };
+      const drawn = nearbyResult && drawNearby(map, nearbyQuery, nearbyResult);
+      if (!drawn || !nearbyResult?.origin) return;
+      extent.current = drawn.bounds;
+      const key = [nearbyQuery.memberId, nearbyQuery.radius, nearbyResult.origin.latitude, nearbyResult.origin.longitude].join(',');
+      if (nearbyFit.current !== key) {
+        nearbyFit.current = key;
+        fitNearby(map, drawn.bounds);
+      }
+      return () => { drawn.layer.remove(); };
+    }
+    if (previousView.current) {
+      const { center, zoom } = previousView.current;
+      map.setView(center, zoom, { animate: false });
+      previousView.current = null;
+      nearbyFit.current = null;
+    }
     extent.current = bounds(data, density);
     const layer = (density
       ? densityLayer(map, data, mode, selectedCell, onCellSelect)
@@ -186,7 +223,7 @@ export default function MapCanvas({ data, mode, density, selectedCell, onCellSel
     const clear = () => { if (density) onCellSelect(null); else onSelect(null); };
     map.on('click', clear);
     return () => { map.off('click', clear); layer.remove(); };
-  }, [data, mode, density, selectedCell, onCellSelect, onSelect, pointId]);
+  }, [data, mode, density, selectedCell, onCellSelect, onSelect, pointId, nearbyQuery, nearbyResult]);
 
   useEffect(() => {
     const map = ref.current!;
@@ -213,13 +250,17 @@ export default function MapCanvas({ data, mode, density, selectedCell, onCellSel
   }, [focusKey, latitude, longitude, kind]);
 
   return <>
-    <div ref={host} className="community-canvas absolute inset-0 isolate" role="region" aria-label={density ? "Harta de densitate" : "Harta comunității"}/>
+    <div ref={host} className="community-canvas absolute inset-0 isolate" role="region" aria-label={nearbyQuery ? "Harta distanțelor" : density ? "Harta de densitate" : "Harta comunității"}/>
     <div className="absolute right-3 top-3 flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-md">
       <button className="p-3 hover:bg-ground" aria-label="Apropie" onClick={() => ref.current?.zoomIn()}><Plus size={19}/></button>
       <button className="p-3 hover:bg-ground" aria-label="Depărtează" onClick={() => ref.current?.zoomOut()}><Minus size={19}/></button>
       <button className="p-3 hover:bg-ground" aria-label="Încadrează toate pozițiile" title="Încadrează toate pozițiile"
-        disabled={!('cells' in data ? data.cells.length : data.points.length)}
-        onClick={() => ref.current?.fitBounds(extent.current, { padding: [50, 60], maxZoom: 16 })}><LocateFixed size={19}/></button>
+        disabled={nearbyQuery ? !nearbyResult?.origin : !('cells' in data ? data.cells.length : data.points.length)}
+        onClick={() => {
+          if (!ref.current) return;
+          if (nearbyQuery) fitNearby(ref.current, extent.current);
+          else ref.current.fitBounds(extent.current, { padding: [50, 60], maxZoom: 16 });
+        }}><LocateFixed size={19}/></button>
     </div>
     {error && <span className="absolute bottom-7 left-3 rounded-lg bg-surface p-2 text-sm" role="alert">Fundalul hărții nu s-a încărcat complet.</span>}
   </>;

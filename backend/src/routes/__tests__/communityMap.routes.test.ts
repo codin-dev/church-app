@@ -87,7 +87,7 @@ describe.skipIf(!binDir && !mustRun)('community map access with the live permiss
     await grant(...[map, precise, directory].filter((_, bit) => mask & (1 << bit)));
     expect((await request('/overview')).status).toBe(mask & 1 ? 200 : 403);
     for (const response of [await request('/changes'), await request('/points'), await request('/points/' + id), await filtered('/points', {}),
-      await filtered('/points/' + id, {}), await filtered('/density/addresses', { x: 5000, y: 9000 }), await request('/pins'), await request('/search', 'Test'), await request('/members/' + id)]) {
+      await filtered('/points/' + id, {}), await filtered('/nearby', { radius: 50000 }), await filtered('/density/addresses', { x: 5000, y: 9000 }), await request('/pins'), await request('/search', 'Test'), await request('/members/' + id)]) {
       expect(response.status).toBe(mask === 7 ? 200 : 403);
       expect(response.headers.get('cache-control')).toContain('no-store');
     }
@@ -272,6 +272,45 @@ describe.skipIf(!binDir && !mustRun)('community map access with the live permiss
       body: JSON.stringify(data),
     });
   }
+
+  it('uses the verified church pin and includes members on the 50 km boundary', async () => {
+    await grant(map, precise, directory);
+    expect((await send('/church-location', { latitude: 0, longitude: 0 })).status).toBe(403);
+    await grant(map, precise, directory, 'manage_settings');
+    holder.connection = db;
+    await db.query('BEGIN');
+    try {
+      expect((await (await filtered('/nearby', { radius: 20000 })).json()).data.origin).toBeNull();
+      expect((await send('/church-location', { latitude: 90, longitude: 0 })).status).toBe(400);
+      expect((await send('/church-location', { latitude: 0, longitude: 0 })).status).toBe(204);
+      expect((await filtered('/nearby', { radius: 50001 })).status).toBe(400);
+      expect((await filtered('/nearby', {})).status).toBe(400);
+      const { rows } = await db.query(`
+        INSERT INTO members (first_name, last_name, full_name, birth_date, gender, address_city, address_street, address_street_no)
+        SELECT 'Example', n::text, 'Example ' || n, '1980-01-01', 'F', 'Sample', 'Sample', n::text
+        FROM generate_series(1, 5) n RETURNING id`);
+      const [origin, same, edge, outside, estimate] = rows.map(row => row.id);
+      const boundary = 50000 * 180 / (Math.PI * 6371008.8);
+      await db.query(`
+        INSERT INTO member_locations VALUES
+          ($1, 0, 0, 'house'), ($2, 0, 0, 'confirmed'), ($3, 0, $6, 'house'),
+          ($4, 0, $6 + 0.001, 'house'), ($5, 0, 0, 'street')`, [origin, same, edge, outside, estimate, boundary]);
+      const around = await (await filtered('/nearby', { memberId: origin, radius: 50000 })).json();
+      expect(around.data.members.map((member: { id: number }) => member.id)).toEqual([same, edge]);
+      expect(around.data.members[0].meters).toBe(0);
+      expect(around.data.members[1].meters).toBeCloseTo(50000, 5);
+      expect(around.data.excluded).toBe(1);
+      expect((await filtered('/nearby', { memberId: estimate, radius: 50000 })).status).toBe(400);
+      const church = await (await filtered('/nearby', { radius: 50000 })).json();
+      expect(church.data.origin).toEqual({ latitude: 0, longitude: 0, name: null });
+      expect(church.data.members.map((member: { id: number }) => member.id)).toEqual([origin, same, edge]);
+      expect((await (await request('/members/' + outside)).json()).data)
+        .toMatchObject({ churchDistanceMeters: null, beyondChurchRadius: true });
+    } finally {
+      await db.query('ROLLBACK');
+      holder.connection = null;
+    }
+  });
 
   it('requires precise directory access for review and edit access for both corrections', async () => {
     for (const permissions of [[map, directory, 'edit_members'], [precise, directory, 'edit_members'],

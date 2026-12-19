@@ -50,3 +50,9 @@ Households are estimated from the address, block, entrance, apartment and pin. F
 Switch on the density layer to compare counts by colored cell. The legend uses fixed bands. With precise access, select a colored cell to open its matching households and member records. Street-level and locality-level estimates count as unplaced people and do not affect density. Aggregate viewers see the original thresholded cells in both modes.
 
 With precise access, combine age, gender, membership type, locality and tag filters. The active directory includes registered members and adherents. A household counts once when at least one resident matches the selection. The unplaced total counts matching people. Demographic changes and tag assignments refresh open filtered views.
+
+## Nearby members and church distance
+
+From a precise member pin, open the nearby members view. The center person is excluded, and other residents at the same address can appear at zero distance. The church distance view uses a pin confirmed by a user who can manage settings and has full map access. Use the same view to move the pin if the church relocates.
+
+Choose a radius between 500 m and 50 km from the presets. The map shows straight-line distances and distance rings. Only active people with house-level or confirmed coordinates enter the results, which are sorted by distance. The panel counts people omitted due to insufficient precision.

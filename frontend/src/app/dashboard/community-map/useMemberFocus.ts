@@ -6,6 +6,8 @@ import type { Directory } from './useLiveMap';
 export interface MapMember extends AddressRow {
   phone_number: string | null;
   email: string | null;
+  churchDistanceMeters?: number | null;
+  beyondChurchRadius?: boolean;
 }
 
 export type FocusTarget = Point & { kind: 'exact' | 'street' | 'locality'; pointId?: number };

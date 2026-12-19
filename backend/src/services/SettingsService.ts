@@ -1,3 +1,4 @@
+import { CHURCH_MAP_LOCATION_KEY } from '../types/communityMap';
 import { pool } from '../config/database';
 import { Logger } from '../utils/logger';
 import { ValidationError } from '../utils/errors';
@@ -80,6 +81,7 @@ export class SettingsService {
       result.rows.forEach((row) => {
         if (row.setting_key === PENDING_PROXY_KEY) return; // internal, holds a proxy config
         if (row.setting_key === RECOVERY_KIT_FINGERPRINT_KEY) return; // internal, derived from the secrets
+        if (row.setting_key === CHURCH_MAP_LOCATION_KEY) return; // available through the authorized map endpoints
         settings[row.setting_key] = row.setting_value;
       });
 

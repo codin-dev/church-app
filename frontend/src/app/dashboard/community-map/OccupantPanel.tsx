@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ChevronRight, House, MapPin, X } from 'lucide-react';
+import { ChevronRight, House, LocateFixed, MapPin, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatted, type AddressRow } from './address-quality/quality';
 import type { MapPoint } from './useLiveMap';
@@ -12,7 +12,7 @@ interface Occupants {
   units: { uncertain: boolean; residents: Pick<AddressRow, 'id' | 'full_name' | Extract<keyof AddressRow, `address_${string}`>>[] }[];
 }
 
-export default function OccupantPanel({ point, filters, close }: { point: MapPoint; filters: MapFilters; close: () => void }) {
+export default function OccupantPanel({ point, filters, close, onNearby }: { point: MapPoint; filters: MapFilters; close: () => void; onNearby: (id: number) => void }) {
   return (
     <aside className="absolute inset-x-2 bottom-6 max-h-[55%] overflow-auto rounded-2xl border border-line bg-surface shadow-sheet sm:inset-auto sm:left-4 sm:top-4 sm:max-h-[88%] sm:w-80"
       aria-label="Persoane la această poziție" onKeyDown={event => { if (event.key === 'Escape') close(); }}>
@@ -21,12 +21,12 @@ export default function OccupantPanel({ point, filters, close }: { point: MapPoi
           {point.people === 1 ? 'O persoană' : point.people + ' persoane'} · {point.households === 1 ? 'o gospodărie' : point.households + ' gospodării'}</h2>
         <button autoFocus onClick={close} className="rounded-lg p-2 hover:bg-ground" aria-label="Închide detaliile"><X size={18}/></button>
       </div>
-      <OccupantList point={point} filters={filters}/>
+      <OccupantList point={point} filters={filters} onNearby={onNearby}/>
     </aside>
   );
 }
 
-export function OccupantList({ point, highlightId, filters = emptyFilters }: { point: MapPoint; highlightId?: number; filters?: MapFilters }) {
+export function OccupantList({ point, highlightId, filters = emptyFilters, onNearby }: { point: MapPoint; highlightId?: number; filters?: MapFilters; onNearby?: (id: number) => void }) {
   const [data, setData] = useState<Occupants>();
   const [failed, setFailed] = useState(false);
 
@@ -53,11 +53,16 @@ export function OccupantList({ point, highlightId, filters = emptyFilters }: { p
               {formatted(unit.residents[0])}</h3>
             {unit.uncertain && <p className="my-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">De verificat · Date incomplete sau poziții diferite la aceeași adresă.</p>}
             {unit.residents.map(person => (
-              <Link key={person.id} href={'/dashboard/members/' + person.id} prefetch={false}
-                className={'mt-2 flex items-center justify-between gap-1 rounded-lg px-3 py-2.5 text-sm font-medium text-brand-ink hover:underline ' +
+              <div key={person.id} className="mt-2 flex items-center gap-1">
+                <Link href={'/dashboard/members/' + person.id} prefetch={false}
+                  className={'flex min-w-0 flex-1 items-center justify-between gap-1 rounded-lg px-3 py-2.5 text-sm font-medium text-brand-ink hover:underline ' +
                   (person.id === highlightId ? 'bg-brand-50 ring-1 ring-brand' : 'bg-ground')}>
-                {person.full_name}<ChevronRight size={16}/>
-              </Link>
+                  <span className="min-w-0 break-words">{person.full_name}</span><ChevronRight size={16} className="shrink-0"/>
+                </Link>
+                {onNearby && <button aria-label={'Membri în apropiere de ' + person.full_name}
+                  title="Vezi membrii din apropiere" onClick={() => onNearby(person.id)}
+                  className="min-h-10 rounded-lg px-3 text-brand-ink hover:bg-ground"><LocateFixed size={16}/></button>}
+              </div>
             ))}
           </section>
         ));

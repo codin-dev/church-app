@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowUpRight, MapPin, Pencil, X } from 'lucide-react';
+import { ArrowUpRight, LocateFixed, MapPin, Pencil, X } from 'lucide-react';
 import ContactField from '@/components/members/detail/ContactField';
 import { formatted, label } from './address-quality/quality';
 import ReviewDialog from './address-quality/ReviewDialog';
+import { formatDistance } from './useNearby';
 import { OccupantList } from './OccupantPanel';
 import type { MapMember } from './useMemberFocus';
 import type { MapPoint } from './useLiveMap';
@@ -15,9 +16,10 @@ interface Props {
   canEdit: boolean;
   close: () => void;
   refresh: () => void;
+  onNearby: (id: number) => void;
 }
 
-export default function FocusedMemberPanel({ member, point, failed, canEdit, close, refresh }: Props) {
+export default function FocusedMemberPanel({ member, point, failed, canEdit, close, refresh, onNearby }: Props) {
   const [review, setReview] = useState<{ member: MapMember; mode: 'pin' | 'address' }>();
   const approximate = member?.category === 'street' || member?.category === 'locality';
   const unavailable = member && !point && !approximate;
@@ -40,6 +42,16 @@ export default function FocusedMemberPanel({ member, point, failed, canEdit, clo
           aria-label="Închide detaliile membrului"><X size={18}/></button>
       </div>
       {member && <div className="space-y-2 border-t border-line px-4 py-3">
+        {point && <div className="space-y-1">
+          {member.churchDistanceMeters != null && <p className="text-sm text-ink-soft">
+            Până la biserică · {formatDistance(member.churchDistanceMeters)} în linie dreaptă
+          </p>}
+          {member.beyondChurchRadius && <p className="text-sm text-ink-soft">La peste 50 km de biserică, în linie dreaptă.</p>}
+          <button onClick={() => onNearby(member.id)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line-strong px-3 text-sm font-semibold text-brand-ink hover:bg-ground">
+            <LocateFixed size={16}/> Vezi membrii din apropiere
+          </button>
+        </div>}
         {(member.phone_number || member.email) && <div className="grid gap-1">
           <ContactField value={member.phone_number} kind="phone"/>
           <ContactField value={member.email} kind="email"/>

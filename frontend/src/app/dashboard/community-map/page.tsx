@@ -4,7 +4,7 @@ import { Suspense, useCallback, useId, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowUpRight, Grid2X2, House, MapPinCheck, MapPinned, SlidersHorizontal, Users, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Church, Grid2X2, House, MapPinCheck, MapPinned, SlidersHorizontal, Users, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import OccupantPanel from './OccupantPanel';
 import MemberSearch from './MemberSearch';
@@ -15,6 +15,10 @@ import MapFilterControls from './MapFilterControls';
 import { countFilters, emptyFilters, type MapFilters } from './filters';
 import { cellKey, densityBands, type CellPosition } from './density';
 import DensityAddressPanel from './DensityAddressPanel';
+import NearbyPanel from './NearbyPanel';
+import ChurchLocationDialog from './ChurchLocationDialog';
+import { useNearby, type NearbyQuery } from './useNearby';
+import type { Point } from './address-quality/quality';
 import { useLiveMap, type Mode } from './useLiveMap';
 
 const MapCanvas = dynamic(() => import('./MapCanvas'), { ssr: false, loading: () => <Loading/> });
@@ -28,19 +32,22 @@ export default function CommunityMapPage() {
   if (!hasPermission('view_community_map')) return <p role="alert">Nu ai acces la harta comunității.</p>;
   const precise = hasPermission('view_members') && hasPermission('view_map_locations');
   return <Suspense fallback={<Loading/>}>
-    <CommunityMap key={String(precise)} precise={precise} canEdit={hasPermission('edit_members')}/>
+    <CommunityMap key={String(precise)} precise={precise} canEdit={hasPermission('edit_members')}
+      canConfigure={hasPermission('manage_settings')}/>
   </Suspense>;
 }
 
-function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean }) {
+function CommunityMap({ precise, canEdit, canConfigure }: { precise: boolean; canEdit: boolean; canConfigure: boolean }) {
   const params = useSearchParams();
   const router = useRouter();
   const memberId = precise ? mapMemberId(params.get('memberId')) : null;
   const [filters, setFilters] = useState<MapFilters>(emptyFilters);
+  const [nearbyQuery, setNearbyQuery] = useState<NearbyQuery | null>(null);
+  const [churchEditor, setChurchEditor] = useState<{ initial?: Point; fallback?: Point }>();
   const { snapshot, filtering, failed, retry } = useLiveMap(precise, filters);
   const [showDensity, setShowDensity] = useState(false);
   const [selectedCell, selectCell] = useState<CellPosition | null>(null);
-  const density = showDensity && !memberId;
+  const density = showDensity && !memberId && !nearbyQuery;
   const filterCount = countFilters(filters);
   const filtersId = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -51,16 +58,19 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
   const directory = snapshot && 'points' in snapshot ? snapshot : null;
   const overview = snapshot && 'cells' in snapshot ? snapshot : null;
   const focus = useMemberFocus(memberId, busy ? null : directory);
+  const nearby = useNearby(nearbyQuery, busy ? null : directory);
   const points = directory?.points ?? [];
   const sum = (field: Mode | 'uncertain') => points.reduce((total, point) => total + point[field], 0);
   const active = points.find(p => p.id === selected);
-  const populated = points.length > 0 || !!overview?.cells.length || !!focus.target;
+  const populated = points.length > 0 || !!overview?.cells.length || !!focus.target || !!nearby?.data?.origin;
   const closeFocus = useCallback(() => router.replace(communityMapPath, { scroll: false }), [router]);
   const selectPoint = useCallback((id: number | null) => {
     if (memberId && id === focus.point?.id) return;
     if (memberId && id !== null) closeFocus();
     select(id);
   }, [memberId, focus.point?.id, closeFocus]);
+
+  const openNearby = (id: number) => setNearbyQuery({ memberId: id, radius: 2000 });
 
   function changeFilters(next: MapFilters) {
     if (memberId) closeFocus();
@@ -83,14 +93,26 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
         <p className="mt-1 text-sm text-ink-soft">{precise ? 'Persoane active cu poziție la număr stradal sau confirmată manual.'
           : 'Distribuția pe zone. Sunt vizibile doar zonele cu cel puțin cinci adrese distincte.'}</p>
       </div>
-      {precise && <Link href="/dashboard/community-map/address-quality"
-        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm font-semibold text-brand-ink hover:bg-brand-50">
-        <MapPinCheck size={18}/> Calitatea adreselor <ArrowUpRight size={15}/>
-      </Link>}
+      {precise && <div className="flex flex-wrap gap-2">
+        <button aria-pressed={!!nearbyQuery && nearbyQuery.memberId === undefined}
+          onClick={() => setNearbyQuery({ radius: 20000 })}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm font-semibold text-brand-ink hover:bg-brand-50">
+          <Church size={18}/> Distanțe față de biserică
+        </button>
+        <Link href="/dashboard/community-map/address-quality"
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm font-semibold text-brand-ink hover:bg-brand-50">
+          <MapPinCheck size={18}/> Calitatea adreselor <ArrowUpRight size={15}/>
+        </Link>
+      </div>}
     </div>
 
     <section className="rounded-2xl border border-line bg-surface shadow-sm">
-      <div className="flex flex-wrap items-center gap-3 rounded-t-2xl border-b border-line p-3 sm:px-5">
+      {nearbyQuery ? <div className="border-b border-line px-3 py-2 sm:px-5">
+        <button onClick={() => setNearbyQuery(null)}
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand-ink hover:bg-ground">
+          <ArrowLeft size={17}/> Înapoi la harta comunității
+        </button>
+      </div> : <div className="flex flex-wrap items-center gap-3 rounded-t-2xl border-b border-line p-3 sm:px-5">
         {precise ? <div role="group" aria-label="Ce numărăm pe hartă" className="flex w-full rounded-2xl border border-line p-1 sm:w-auto">
           {toggle('people', 'Persoane', Users)}
           {toggle('households', 'Gospodării', House)}
@@ -122,18 +144,19 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
         {snapshot && <span className="hidden items-center gap-2 text-sm text-ink-soft sm:ml-auto sm:flex">
           <span className="size-2 rounded-full bg-emerald-500 ring-4 ring-emerald-100"/>Actualizare automată
         </span>}
-      </div>
+      </div>}
 
-      {precise && <MapFilterControls id={filtersId} open={filtersOpen} filters={filters} options={directory?.options} onChange={changeFilters}/>}
+      {precise && !nearbyQuery && <MapFilterControls id={filtersId} open={filtersOpen} filters={filters} options={directory?.options} onChange={changeFilters}/>}
       <div aria-busy={busy} className="relative isolate overflow-hidden h-[clamp(390px,calc(100dvh-23rem),900px)] bg-ground sm:h-[clamp(460px,calc(100dvh-21rem),960px)]">
         {failed ? <div className="grid h-full place-content-center justify-items-center gap-3 p-6 text-center">
           <p role="alert">Harta nu poate fi actualizată. Verifică accesul și conexiunea.</p>
           <button onClick={retry} className="rounded-xl bg-brand px-4 py-2 text-white">Încearcă din nou</button>
         </div> : !snapshot ? <Loading/> : populated ? <>
           <MapCanvas data={snapshot} mode={mode} density={density} selectedCell={selectedCell} onCellSelect={selectCell}
-            focus={focus.target} focusKey={memberId ? `${memberId}:${focusRequest}` : null} onSelect={selectPoint}/>
-          {!busy && !density && !memberId && active &&
-            <OccupantPanel key={active.id} point={active} filters={filters} close={() => select(null)}/>}
+            focus={nearbyQuery ? undefined : focus.target} focusKey={!nearbyQuery && memberId ? `${memberId}:${focusRequest}` : null}
+            onSelect={selectPoint} nearbyQuery={nearbyQuery} nearbyResult={nearby?.data}/>
+          {!nearbyQuery && !busy && !density && !memberId && active &&
+            <OccupantPanel key={active.id} point={active} filters={filters} close={() => select(null)} onNearby={openNearby}/>}
         </> : <div className="grid h-full place-content-center justify-items-center gap-3 p-6 text-center">
           <MapPinned size={40} className="text-ink-muted"/>
           <h2 className="font-display text-2xl font-semibold">{precise ? (filterCount > 0 ? 'Nicio poziție pentru filtrele alese' : 'Nicio poziție precisă încă') : 'Nicio zonă de afișat'}</h2>
@@ -149,8 +172,13 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
             selectCell(null);
             requestAnimationFrame(() => document.querySelector<SVGElement>(`[data-density-cell="${key}"]`)?.focus());
           }}/>}
-        {memberId && directory && !busy && <FocusedMemberPanel key={memberId} member={focus.member} point={focus.point}
-          failed={focus.failed} canEdit={canEdit} close={closeFocus} refresh={retry}/>}
+        {!nearbyQuery && memberId && directory && !busy && <FocusedMemberPanel key={memberId} member={focus.member} point={focus.point}
+          failed={focus.failed} canEdit={canEdit} close={closeFocus} refresh={retry} onNearby={openNearby}/>}
+        {nearbyQuery && directory && <NearbyPanel query={nearbyQuery} result={nearby?.data} error={nearby?.error}
+          canConfigure={canConfigure}
+          changeRadius={radius => setNearbyQuery({ ...nearbyQuery, radius })}
+          editChurch={() => setChurchEditor({ initial: nearby?.data?.origin ?? undefined, fallback: directory.points[0] })}
+          close={() => setNearbyQuery(null)}/>}
         {busy && <div role="status" className="absolute inset-0 z-[2] grid place-items-center bg-surface/90 text-sm font-medium">
           Se actualizează rezultatele…
         </div>}
@@ -158,7 +186,7 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
           className="absolute bottom-7 left-3 rounded-lg bg-surface p-3 text-sm">Linkul către membru este invalid.</p>}
       </div>
 
-      {(directory || (overview && density)) && <footer className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-4 py-3 text-sm text-ink-soft">
+      {!nearbyQuery && (directory || (overview && density)) && <footer className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-4 py-3 text-sm text-ink-soft">
         {density ? <div className="flex flex-wrap items-center gap-x-3 gap-y-2" aria-label="Legenda densității">
           <span className="font-medium">{mode === 'households' ? 'Gospodării' : 'Persoane'} pe zonă</span>
           {densityBands.filter(band => precise || band.min >= 5).map(band =>
@@ -178,8 +206,10 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
     </section>
     {density && snapshot && <p className="mt-3 text-sm text-ink-soft">Densitatea include doar adresele cu poziție la număr stradal sau confirmată manual.
       {precise && ' Selectează o zonă colorată pentru a vedea adresele.'}</p>}
-    {directory && !density && <p className="mt-3 text-sm text-ink-soft">{mode === 'people'
+    {directory && !density && !nearbyQuery && <p className="mt-3 text-sm text-ink-soft">{mode === 'people'
       ? 'Selectează un grup pentru a apropia harta sau un pin pentru a vedea cine locuiește acolo.'
       : 'Gospodăriile sunt estimate după adresă, inclusiv bloc, scară și apartament. Cazurile incerte sunt numărate separat.'}</p>}
+    {churchEditor && canConfigure && <ChurchLocationDialog {...churchEditor}
+      close={() => setChurchEditor(undefined)} saved={() => { setChurchEditor(undefined); retry(); }}/>}
   </div>;
 }

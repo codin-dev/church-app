@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Find nearby members and measure straight-line distances from a manually confirmed church location, up to 50 km.
+
 - Added a community density layer with address details on selection and combined age, gender, membership type, locality and tag filters.
 
 - Search the community map by member name and open a member’s current address directly from their record.
