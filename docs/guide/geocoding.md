@@ -1,6 +1,6 @@
 # Offline geocoding in Romania
 
-The standard backend image contains a read-only Romanian address index. It runs automatically. There is no API key, account or separate server to configure. No member data is sent to a geocoder. The index covers Romania only. Check addresses outside Romania manually, especially when a place name also exists in Romania.
+The standard backend image contains a read-only Romanian address index. It runs automatically. There is no API key, account or separate server to configure. With the default configuration, lookup stays on the server. An administrator can [enable external geocoding](hybrid-geocoding.md). The index covers Romania only. Check addresses outside Romania manually, especially when a place name also exists in Romania.
 
 ## What appears on the map
 

@@ -6,6 +6,7 @@ import { authenticate, authorize } from '../middleware/auth';
 import { validate } from '../middleware/validation';
 import { DENSITY_SCALE, NEARBY_RADII } from '../types/communityMap';
 
+import geocodingComparisons from './geocodingComparison.routes';
 const router = Router();
 const controller = new CommunityMapController();
 
@@ -64,6 +65,8 @@ router.post('/search', validate([
 router.get('/members/:id', validate([
   param('id').isInt({ min: 1, max: 2147483647 }).withMessage('Identificator invalid.'),
 ]), controller.details);
+
+router.use('/address-quality/comparisons', geocodingComparisons);
 
 const quality = new AddressQualityController();
 router.post('/address-quality', validate([

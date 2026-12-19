@@ -52,7 +52,7 @@ function filtered(path: string, filters: Record<string, unknown>) {
 
 describe.skipIf(!binDir && !mustRun)('community map access with the live permission store', () => {
   beforeAll(async () => {
-    await pg.start('097');
+    await pg.start('100');
     const fresh = await pg.freshDb();
     db = fresh.db;
     holder.pool = fresh.pool;

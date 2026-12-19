@@ -8,7 +8,8 @@ import { GeocodingService } from '../GeocodingService';
 import type { Geocoder } from '../GeocodingProvider';
 
 const pg = new ThrowawayPostgres();
-const migration = readFileSync(join(MIGRATIONS, '094_address_geocoding.sql'), 'utf8');
+const migration = ['094_address_geocoding.sql', '099_hybrid_geocoding.sql']
+  .map(file => readFileSync(join(MIGRATIONS, file), 'utf8')).join('\n');
 const located = { status: 'located', latitude: 45.1, longitude: 25.2, precision: 'house' } as const;
 let db: Client;
 let pool: Pool;
@@ -24,7 +25,7 @@ async function person(city: string | null = 'Example', status = 'active'): Promi
 
 const service = (provider: Geocoder) => new GeocodingService(new GeocodingRepository(pool), provider);
 const jobs = async () => (await db.query('SELECT member_id, state, attempts FROM geocoding_jobs ORDER BY id')).rows;
-const locations = async () => (await db.query('SELECT * FROM member_locations ORDER BY member_id')).rows;
+const locations = async () => (await db.query('SELECT member_id, latitude, longitude, precision_level FROM member_locations ORDER BY member_id')).rows;
 
 describe.skipIf(!binDir && !mustRun)('persistent address geocoding', () => {
   beforeAll(async () => { await pg.start('094'); }, 60000);

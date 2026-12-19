@@ -16,6 +16,7 @@ import { countFilters, emptyFilters, type MapFilters } from './filters';
 import { cellKey, densityBands, type CellPosition } from './density';
 import DensityAddressPanel from './DensityAddressPanel';
 import NearbyPanel from './NearbyPanel';
+import GeocodingAttribution from './address-quality/GeocodingAttribution';
 import ChurchLocationDialog from './ChurchLocationDialog';
 import { useNearby, type NearbyQuery } from './useNearby';
 import type { Point } from './address-quality/quality';
@@ -209,6 +210,7 @@ function CommunityMap({ precise, canEdit, canConfigure }: { precise: boolean; ca
     {directory && !density && !nearbyQuery && <p className="mt-3 text-sm text-ink-soft">{mode === 'people'
       ? 'Selectează un grup pentru a apropia harta sau un pin pentru a vedea cine locuiește acolo.'
       : 'Gospodăriile sunt estimate după adresă, inclusiv bloc, scară și apartament. Cazurile incerte sunt numărate separat.'}</p>}
+    <GeocodingAttribution/>
     {churchEditor && canConfigure && <ChurchLocationDialog {...churchEditor}
       close={() => setChurchEditor(undefined)} saved={() => { setChurchEditor(undefined); retry(); }}/>}
   </div>;

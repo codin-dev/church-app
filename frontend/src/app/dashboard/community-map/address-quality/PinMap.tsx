@@ -20,12 +20,14 @@ export default function PinMap({ row, point, onChange }: Props) {
     point={point} onChange={onChange}/>;
 }
 
-export function PinPickerMap({ center, zoom, approximateRadius, point, onChange }: {
+export function PinPickerMap({ center, zoom, approximateRadius, point, onChange, label, markerLabel }: {
   center?: Point;
   zoom: number;
   approximateRadius?: number;
   point: Point | null;
-  onChange: (value: Point) => void;
+  onChange?: (value: Point) => void;
+  label?: string;
+  markerLabel?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -52,7 +54,7 @@ export function PinPickerMap({ center, zoom, approximateRadius, point, onChange 
         weight: 2, dashArray: '6 6', fillOpacity: 0.07, interactive: false,
       }).addTo(instance);
     }
-    instance.on('click', event => {
+    if (onChange) instance.on('click', event => {
       if (instance.getZoom() < 16) {
         setZoomIn(true);
         instance.setView(event.latlng, Math.min(16, instance.getZoom() + 3));
@@ -77,20 +79,20 @@ export function PinPickerMap({ center, zoom, approximateRadius, point, onChange 
         className: 'address-pin', iconSize: [36, 44], iconAnchor: [18, 43],
         html: '<svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true"><path d="M18 42C15 39 2 24 2 18a16 16 0 1 1 32 0c0 6-13 21-16 24Z" fill="#be123c" stroke="white" stroke-width="2"/><circle cx="18" cy="18" r="6" fill="white"/></svg>',
       });
-      const pin = L.marker(position, { icon, draggable: true, title: 'Poziția aleasă' }).addTo(instance);
-      pin.on('dragend', () => {
+      const pin = L.marker(position, { icon, draggable: !!onChange, title: markerLabel ?? 'Poziția aleasă' }).addTo(instance);
+      if (onChange) pin.on('dragend', () => {
         const { lat, lng } = pin.getLatLng().wrap();
         onChange({ latitude: lat, longitude: lng });
       });
       marker.current = pin;
     } else marker.current.setLatLng(position);
     if (!instance.getBounds().contains(position) || instance.getZoom() < 16) instance.setView(position, 18);
-  }, [point, onChange]);
+  }, [point, onChange, markerLabel]);
 
   return <>
-    <div ref={host} role="region" aria-label="Hartă pentru alegerea poziției"
+    <div ref={host} role="region" aria-label={label ?? 'Hartă pentru alegerea poziției'}
       className="isolate h-[clamp(240px,42dvh,450px)] w-full rounded-xl border border-line"/>
     {zoomIn && <p role="status" className="mt-2 text-sm">Apropie harta până vezi clădirile, apoi alege poziția.</p>}
-    {tileError && <p role="alert" className="mt-2 text-sm text-red-700">Harta nu s-a încărcat complet. Poți introduce coordonatele mai jos.</p>}
+    {tileError && <p role="alert" className="mt-2 text-sm text-red-700">Harta nu s-a încărcat complet.{onChange && ' Poți introduce coordonatele mai jos.'}</p>}
   </>;
 }

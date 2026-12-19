@@ -15,6 +15,7 @@ Locate members and households using their current recorded addresses. The map ha
 - [MAP-001 · Access and privacy](backlog/MAP-001-access-and-privacy.md)
 - [MAP-002 · Address geocoding](backlog/MAP-002-address-geocoding.md)
 - [MAP-003 · Address quality and correction](backlog/MAP-003-address-quality-and-correction.md)
+- [MAP-011 · Hybrid geocoding and source comparison](backlog/MAP-011-hybrid-geocoding-and-source-comparison.md)
 - [MAP-004 · Live map and households](backlog/MAP-004-live-map-and-households.md)
 - [MAP-005 · Member search and details](backlog/MAP-005-member-search-and-details.md)
 - [MAP-006 · Density and filters](backlog/MAP-006-density-and-filters.md)
