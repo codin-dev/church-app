@@ -24,7 +24,8 @@ router.get('/points/:id', validate([
 ]), controller.occupants);
 router.get('/pins', controller.pins);
 router.post('/search', validate([
-  body('name').isString().withMessage('Scrieți un nume.').bail().trim().isLength({ min: 2, max: 255 })
+  body('name').isString().withMessage('Scrieți un nume.').bail().trim()
+    .custom(value => !value.includes('\0')).withMessage('Nume invalid.').bail().isLength({ min: 2, max: 255 })
     .withMessage('Scrieți între 2 și 255 de caractere.'),
 ]), controller.search);
 router.get('/members/:id', validate([

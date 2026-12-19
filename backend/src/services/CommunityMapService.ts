@@ -1,3 +1,4 @@
+import { AddressQualityRepository } from '../repositories/AddressQualityRepository';
 import { CommunityMapRepository } from '../repositories/CommunityMapRepository';
 import { groupLocations, type Resident } from './households';
 import { NotFoundError } from '../utils/errors';
@@ -6,6 +7,8 @@ const MINIMUM_ADDRESSES = 5;
 
 export class CommunityMapService {
   private readonly repository = new CommunityMapRepository();
+
+  private readonly addresses = new AddressQualityRepository();
 
   async overview() {
     const cells = await this.repository.cells(MINIMUM_ADDRESSES);
@@ -51,7 +54,7 @@ export class CommunityMapService {
   }
 
   async details(id: number) {
-    const member = await this.repository.details(id);
+    const member = await this.addresses.find(id);
     if (!member) throw new NotFoundError('Persoana nu a fost găsită pe hartă.');
     return member;
   }

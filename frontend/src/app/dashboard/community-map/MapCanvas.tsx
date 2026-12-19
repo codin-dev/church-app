@@ -6,19 +6,23 @@ import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import { LocateFixed, Minus, Plus } from 'lucide-react';
+import type { FocusTarget } from './useMemberFocus';
 import type { Mode, Snapshot } from './useLiveMap';
 import './communityMap.css';
 
 interface Props {
   data: Snapshot;
   mode: Mode;
+  focus?: FocusTarget;
+  focusKey: string | null;
   onSelect: (id: number | null) => void;
 }
 
-function badge(count: number, kind: 'cluster' | 'point' | 'area', uncertain = false) {
+function badge(count: number, kind: 'cluster' | 'point' | 'area', uncertain = false, focused = false) {
   const size = kind === 'cluster' ? (count >= 100 ? 56 : 46) : 34;
   return L.divIcon({
-    className: 'community-badge community-' + kind + (uncertain ? ' community-uncertain' : ''),
+    className: 'community-badge community-' + kind + (uncertain ? ' community-uncertain' : '') +
+      (focused ? ' community-focus' : ''),
     iconSize: [size, size], iconAnchor: [size / 2, kind === 'point' ? size + 4 : size / 2],
     html: '<span>' + count + '</span>',
   });
@@ -38,7 +42,7 @@ function areaBounds(cell: { x: number; y: number }, size: number) {
   return L.latLngBounds([cell.y * size, cell.x * size], [(cell.y + 1) * size, (cell.x + 1) * size]);
 }
 
-function layerFor(map: L.Map, data: Snapshot, mode: Mode, onSelect: Props['onSelect']) {
+function layerFor(map: L.Map, data: Snapshot, mode: Mode, onSelect: Props['onSelect'], focusedId?: number) {
   if ('cells' in data) {
     const areas = L.layerGroup();
     for (const cell of data.cells) {
@@ -56,9 +60,13 @@ function layerFor(map: L.Map, data: Snapshot, mode: Mode, onSelect: Props['onSel
     iconCreateFunction: cluster => badge(cluster.getAllChildMarkers()
       .reduce((sum, marker) => sum + (weights.get(marker) ?? 0), 0), 'cluster'),
   });
-  const markers = data.points.map(p => {
+  const layer = L.layerGroup([clusters]);
+  const markers: L.Marker[] = [];
+  for (const p of data.points) {
+    const focused = p.id === focusedId;
     const marker = L.marker([p.latitude, p.longitude], {
-      icon: badge(p[mode], 'point', mode === 'households' && p.uncertain > 0),
+      icon: badge(p[mode], 'point', mode === 'households' && p.uncertain > 0, focused),
+      zIndexOffset: focused ? 1000 : 0,
       title: mode === 'people' ? (p.people === 1 ? 'O persoană' : p.people + ' persoane')
         : (p.households === 1 ? 'O gospodărie' : p.households + ' gospodării'),
     }).on('click', () => {
@@ -71,16 +79,20 @@ function layerFor(map: L.Map, data: Snapshot, mode: Mode, onSelect: Props['onSel
         { animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches });
     });
     weights.set(marker, p[mode]);
-    return marker;
-  });
-  return clusters.addLayers(markers);
+    if (focused) marker.addTo(layer);
+    else markers.push(marker);
+  }
+  clusters.addLayers(markers);
+  return layer;
 }
 
-export default function MapCanvas({ data, mode, onSelect }: Props) {
+export default function MapCanvas({ data, mode, focus, focusKey, onSelect }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const ref = useRef<L.Map | null>(null);
   const [error, setError] = useState(false);
   const extent = useRef(bounds(data));
+  const lastFocus = useRef<string | null>(null);
+  const { latitude, longitude, kind, pointId } = focus ?? {};
 
   useEffect(() => {
     const map = L.map(host.current!, {
@@ -92,20 +104,53 @@ export default function MapCanvas({ data, mode, onSelect }: Props) {
       maxZoom: 19, noWrap: true, referrerPolicy: 'strict-origin-when-cross-origin',
       attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).on('tileerror', () => setError(true)).on('tileload', () => setError(false)).addTo(map);
-    map.fitBounds(extent.current, { padding: [50, 60], maxZoom: 16, animate: false });
+    if (extent.current.isValid()) {
+      map.fitBounds(extent.current, { padding: [50, 60], maxZoom: 16, animate: false });
+    } else if (focus) {
+      map.setView([focus.latitude, focus.longitude], focus.kind === 'street' ? 15 : 12);
+    }
     const observer = new ResizeObserver(() => map.invalidateSize());
     observer.observe(host.current!);
-    return () => { observer.disconnect(); map.remove(); ref.current = null; };
+    return () => {
+      observer.disconnect();
+      lastFocus.current = null;
+      map.remove();
+      ref.current = null;
+    };
   }, []);
 
   useEffect(() => {
     const map = ref.current!;
     extent.current = bounds(data);
-    const layer = layerFor(map, data, mode, onSelect).addTo(map);
+    const layer = layerFor(map, data, mode, onSelect, pointId).addTo(map);
     const clear = () => onSelect(null);
     map.on('click', clear);
     return () => { map.off('click', clear); layer.remove(); };
-  }, [data, mode, onSelect]);
+  }, [data, mode, onSelect, pointId]);
+
+  useEffect(() => {
+    const map = ref.current!;
+    if (!focusKey) { lastFocus.current = null; return; }
+    if (latitude === undefined || longitude === undefined || !kind) return;
+    const position = L.latLng(latitude, longitude);
+    const key = [focusKey, latitude, longitude, kind].join(',');
+    if (lastFocus.current !== key) {
+      lastFocus.current = key;
+      const zoom = kind === 'exact' ? 18 : kind === 'street' ? 15 : 12;
+      const { y } = map.getSize();
+      const offset = window.matchMedia('(min-width: 640px)').matches
+        ? L.point(140, 0) : L.point(0, -y * 0.26);
+      const center = map.unproject(map.project(position, zoom).subtract(offset), zoom);
+      map.setView(center, zoom, { animate: false });
+    }
+    if (kind !== 'exact') {
+      const area = L.circle(position, {
+        radius: kind === 'street' ? 200 : 1500, color: '#b45309',
+        weight: 2, dashArray: '6 6', fillOpacity: 0.07, interactive: false,
+      }).addTo(map);
+      return () => { area.remove(); };
+    }
+  }, [focusKey, latitude, longitude, kind]);
 
   return <>
     <div ref={host} className="community-canvas absolute inset-0 isolate" role="region" aria-label="Harta comunității"/>
@@ -113,6 +158,7 @@ export default function MapCanvas({ data, mode, onSelect }: Props) {
       <button className="p-3 hover:bg-ground" aria-label="Apropie" onClick={() => ref.current?.zoomIn()}><Plus size={19}/></button>
       <button className="p-3 hover:bg-ground" aria-label="Depărtează" onClick={() => ref.current?.zoomOut()}><Minus size={19}/></button>
       <button className="p-3 hover:bg-ground" aria-label="Încadrează toate pozițiile" title="Încadrează toate pozițiile"
+        disabled={!('cells' in data ? data.cells.length : data.points.length)}
         onClick={() => ref.current?.fitBounds(extent.current, { padding: [50, 60], maxZoom: 16 })}><LocateFixed size={19}/></button>
     </div>
     {error && <span className="absolute bottom-7 left-3 rounded-lg bg-surface p-2 text-sm" role="alert">Fundalul hărții nu s-a încărcat complet.</span>}

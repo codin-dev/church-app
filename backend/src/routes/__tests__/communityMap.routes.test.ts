@@ -95,6 +95,40 @@ describe.skipIf(!binDir && !mustRun)('community map access with the live permiss
     } });
   });
 
+  it('distinguishes namesakes and only returns current coordinates when a result is opened', async () => {
+    await grant(map, precise, directory);
+    holder.connection = db;
+    await db.query('BEGIN');
+    try {
+      const { rows } = await db.query(`
+        INSERT INTO members (first_name, last_name, full_name, birth_date, gender, address_city, address_street, address_street_no)
+        VALUES ('Test', 'Șir', 'Test Șir', '1980-01-01', 'F', 'Example', 'First', '9'),
+               ('Test', 'Șir', 'Test Șir', '1980-01-01', 'F', 'Example', 'Second', '7'),
+               ('Test', 'Șir', 'Test Șir', '1980-01-01', 'F', NULL, NULL, NULL)
+        RETURNING id`);
+      const [street, locality, missing] = rows.map(row => row.id);
+      await db.query(`
+        INSERT INTO member_locations VALUES ($1, 45, 25, 'street'), ($2, 46, 26, 'locality')`, [street, locality]);
+      const search = async () => (await (await request('/search', 'TEST SIR')).json()).data;
+      expect(await search()).toMatchObject([
+        { id: street, address_street: 'First', precision_level: 'street' },
+        { id: locality, address_street: 'Second', precision_level: 'locality' },
+        { id: missing, address_street: null, precision_level: null },
+      ]);
+      expect((await search())[0]).not.toHaveProperty('latitude');
+      expect((await request('/search', 'A\0B')).status).toBe(400);
+      const details = async (memberId: number) => (await (await request('/members/' + memberId)).json()).data;
+      expect(await details(street)).toMatchObject({ category: 'street', latitude: 45, longitude: 25 });
+      expect(await details(locality)).toMatchObject({ category: 'locality', latitude: 46, longitude: 26 });
+      expect(await details(missing)).toMatchObject({ category: 'missing', latitude: null, longitude: null });
+      await db.query("UPDATE members SET address_city = 'Moved' WHERE id = $1", [street]);
+      expect(await details(street)).toMatchObject({ category: 'unmatched', latitude: null, longitude: null, job: 'pending' });
+    } finally {
+      await db.query('ROLLBACK');
+      holder.connection = null;
+    }
+  });
+
   it('drops old locations on moves and suppresses counts below the threshold', async () => {
     await grant(map, precise, directory);
     holder.connection = db;

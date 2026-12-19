@@ -1,4 +1,5 @@
 import { pool } from '../config/database';
+import { buildDiacriticRegex } from '../utils/stringUtils';
 
 const currentMembers = `
   FROM members m
@@ -49,18 +50,10 @@ export class CommunityMapRepository {
 
   async search(name: string) {
     const { rows } = await pool.query(`
-      SELECT m.id, m.full_name, l.latitude, l.longitude, l.precision_level
-      ${currentMembers} AND strpos(lower(m.full_name), lower($1)) > 0
-      ORDER BY m.full_name, m.id LIMIT 30`, [name]);
-    return rows;
-  }
-
-  async details(id: number) {
-    const { rows } = await pool.query(`
       SELECT m.id, m.full_name, m.address_city, m.address_street, m.address_street_no,
-             m.address_block_no, m.address_stairway, m.address_floor, m.address_appartment_no,
-             l.latitude, l.longitude, l.precision_level
-      ${currentMembers} AND m.id = $1`, [id]);
-    return rows[0];
+             m.address_block_no, m.address_stairway, m.address_floor, m.address_appartment_no, l.precision_level
+      ${currentMembers} AND m.full_name ~* $1
+      ORDER BY m.full_name, m.id LIMIT 30`, [buildDiacriticRegex(name)]);
+    return rows;
   }
 }

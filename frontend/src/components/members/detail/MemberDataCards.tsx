@@ -1,5 +1,8 @@
 'use client';
 
+import Link from 'next/link';
+import { MapPin } from 'lucide-react';
+import { memberMapHref } from '@/lib/communityMap';
 import type { Member } from '@/types';
 import type { MemberSection } from '@/lib/memberForm';
 import SectionCard, { Field } from './SectionCard';
@@ -10,6 +13,7 @@ import { calculateAge } from '@/lib/dateUtils';
 
 interface MemberDataCardsProps {
   member: Member;
+  canOpenMap?: boolean;
   /** Given only to people who may edit: opens the modal for one section */
   onEdit?: (section: MemberSection) => void;
 }
@@ -28,7 +32,7 @@ function birthWithAge(date: string | null | undefined): string {
 const Empty = () => <p className="text-slate-500">Necompletat.</p>;
 
 /** The member's data, one card per section; each card can open its own edit modal */
-export default function MemberDataCards({ member, onEdit }: MemberDataCardsProps) {
+export default function MemberDataCards({ member, onEdit, canOpenMap }: MemberDataCardsProps) {
   const edit = (section: MemberSection) => (onEdit ? () => onEdit(section) : undefined);
   const showSpouse = member.marital_status === 'M' && (member.spouse_name || member.spouse_religion);
   return (
@@ -63,6 +67,10 @@ export default function MemberDataCards({ member, onEdit }: MemberDataCardsProps
           <Field label="Apartament" value={orNA(member.address_appartment_no)} />
         </div>
         {!member.address_city && !member.address_street && <Empty />}
+        {canOpenMap && <Link href={memberMapHref(member.id)} prefetch={false}
+          className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-3 text-sm font-semibold text-brand-ink hover:bg-ground">
+          <MapPin size={17}/> Vezi pe hartă
+        </Link>}
       </SectionCard>
 
       <SectionCard title="Informații Biserică" onEdit={edit('church')}>
@@ -89,7 +97,7 @@ export default function MemberDataCards({ member, onEdit }: MemberDataCardsProps
 }
 
 /** The notes card: always there for people who may edit (so a first note can be added), otherwise only with notes */
-export function MemberNotesCard({ member, onEdit }: MemberDataCardsProps) {
+export function MemberNotesCard({ member, onEdit, canOpenMap }: MemberDataCardsProps) {
   if (!member.notes && !onEdit) return null;
   return (
     <SectionCard title="Note" onEdit={onEdit ? () => onEdit('notes') : undefined}>

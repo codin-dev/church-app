@@ -88,20 +88,21 @@ class ApiClient {
     return data;
   }
 
-  async post<T>(endpoint: string, body: unknown, includeAuth = true): Promise<ApiResponse<T>> {
-    loadingEvents.emitStart();
+  async post<T>(endpoint: string, body: unknown, includeAuth = true, backgroundSignal?: AbortSignal): Promise<ApiResponse<T>> {
+    if (!backgroundSignal) loadingEvents.emitStart();
     try {
       const options: RequestInit = {
         method: 'POST',
         headers: this.getHeaders(includeAuth),
         body: JSON.stringify(body),
+        signal: backgroundSignal,
       };
 
       const response = await fetch(`${API_BASE}${endpoint}`, options);
 
       return await this.handleResponse<T>(response, { endpoint, options });
     } finally {
-      loadingEvents.emitStop();
+      if (!backgroundSignal) loadingEvents.emitStop();
     }
   }
 

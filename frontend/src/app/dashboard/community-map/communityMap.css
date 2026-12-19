@@ -45,3 +45,8 @@
 .community-canvas .community-badge:hover { border-width: 3px; }
 .community-canvas .community-area { box-shadow: none; font-size: 13px; }
 .community-canvas .leaflet-control-attribution { color: #334155; background: #fffffff0; }
+
+.community-canvas .community-focus {
+  background: #9f1239;
+  box-shadow: 0 2px 6px #0f172a4d, 0 0 0 7px #e11d4859;
+}

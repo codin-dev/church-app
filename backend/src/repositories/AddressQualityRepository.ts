@@ -6,18 +6,28 @@ const current = `FROM members m LEFT JOIN member_locations l ON l.member_id = m.
 const version = "m.xmin::text || ':' || coalesce(l.xmin::text, '-')";
 const active = "NOT m.deleted AND m.member_status = 'active'";
 
-export class AddressQualityRepository {
-  async list(search: string, category: string, offset: number, limit: number) {
-    // Counts and the requested page share one snapshot, including during a geocoding batch.
-    const { rows } = await pool.query(`
-      WITH matches AS (
-        SELECT m.id, m.full_name, m.address_city, m.address_street, m.address_street_no,
+const qualityFields = `m.id, m.full_name, m.address_city, m.address_street, m.address_street_no,
                m.address_block_no, m.address_stairway, m.address_floor, m.address_appartment_no,
                l.latitude, l.longitude, ${version} AS version,
                coalesce(l.precision_level, CASE WHEN trim(concat_ws('', m.address_city, m.address_street,
                  m.address_street_no, m.address_block_no, m.address_stairway, m.address_floor,
                  m.address_appartment_no)) = '' THEN 'missing' ELSE 'unmatched' END) AS category,
-               CASE WHEN l.member_id IS NULL THEN j.state END AS job
+               CASE WHEN l.member_id IS NULL THEN j.state END AS job`;
+
+export class AddressQualityRepository {
+  async find(id: number) {
+    const { rows } = await pool.query(`
+      SELECT ${qualityFields}, l.precision_level, m.phone_number, m.email
+      ${current} LEFT JOIN geocoding_jobs j ON j.member_id = m.id
+      WHERE ${active} AND m.id = $1`, [id]);
+    return rows[0];
+  }
+
+  async list(search: string, category: string, offset: number, limit: number) {
+    // Counts and the requested page share one snapshot, including during a geocoding batch.
+    const { rows } = await pool.query(`
+      WITH matches AS (
+        SELECT ${qualityFields}
         ${current} LEFT JOIN geocoding_jobs j ON j.member_id = m.id
         WHERE ${active} AND strpos(lower(concat_ws(' ', m.full_name, m.address_city,
             m.address_street, m.address_street_no)), lower($1)) > 0
