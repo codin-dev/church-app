@@ -10,6 +10,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 - Prepared the church timeline data from effective membership dates and the event register, with a separate list for undated entries.
 
+## [1.9.0] - 2026-12-19
+
 - Find nearby members and measure straight-line distances from a manually confirmed church location, up to 50 km.
 
 - Added a community density layer with address details on selection and combined age, gender, membership type, locality and tag filters.
