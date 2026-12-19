@@ -13,7 +13,8 @@ import { communityMapPath, mapMemberId } from '@/lib/communityMap';
 import { useMemberFocus } from './useMemberFocus';
 import MapFilterControls from './MapFilterControls';
 import { countFilters, emptyFilters, type MapFilters } from './filters';
-import { densityBands } from './density';
+import { cellKey, densityBands, type CellPosition } from './density';
+import DensityAddressPanel from './DensityAddressPanel';
 import { useLiveMap, type Mode } from './useLiveMap';
 
 const MapCanvas = dynamic(() => import('./MapCanvas'), { ssr: false, loading: () => <Loading/> });
@@ -38,6 +39,7 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
   const [filters, setFilters] = useState<MapFilters>(emptyFilters);
   const { snapshot, filtering, failed, retry } = useLiveMap(precise, filters);
   const [showDensity, setShowDensity] = useState(false);
+  const [selectedCell, selectCell] = useState<CellPosition | null>(null);
   const density = showDensity && !memberId;
   const filterCount = countFilters(filters);
   const filtersId = useId();
@@ -94,7 +96,12 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
           {toggle('households', 'Gospodării', House)}
         </div> : <h2 className="py-2 font-semibold">{overview?.visibleCount ?? '–'} persoane în zonele vizibile</h2>}
         <button type="button" aria-pressed={density}
-          onClick={() => { if (memberId) closeFocus(); select(null); setShowDensity(!density); }}
+          onClick={() => {
+            if (memberId) closeFocus();
+            select(null);
+            selectCell(null);
+            setShowDensity(!density);
+          }}
           className={'inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-3 text-sm font-semibold ' +
             (density ? 'bg-brand text-white' : 'bg-surface text-brand-ink hover:bg-ground')}>
           <Grid2X2 size={17}/> Densitate
@@ -107,6 +114,7 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
         {precise && !failed && <MemberSearch onSelect={() => {
           select(null);
           setShowDensity(false);
+          selectCell(null);
           setFiltersOpen(false);
           setFilters(emptyFilters);
           requestFocus(value => value + 1);
@@ -122,7 +130,8 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
           <p role="alert">Harta nu poate fi actualizată. Verifică accesul și conexiunea.</p>
           <button onClick={retry} className="rounded-xl bg-brand px-4 py-2 text-white">Încearcă din nou</button>
         </div> : !snapshot ? <Loading/> : populated ? <>
-          <MapCanvas data={snapshot} mode={mode} density={density} focus={focus.target} focusKey={memberId ? `${memberId}:${focusRequest}` : null} onSelect={selectPoint}/>
+          <MapCanvas data={snapshot} mode={mode} density={density} selectedCell={selectedCell} onCellSelect={selectCell}
+            focus={focus.target} focusKey={memberId ? `${memberId}:${focusRequest}` : null} onSelect={selectPoint}/>
           {!busy && !density && !memberId && active &&
             <OccupantPanel key={active.id} point={active} filters={filters} close={() => select(null)}/>}
         </> : <div className="grid h-full place-content-center justify-items-center gap-3 p-6 text-center">
@@ -133,6 +142,13 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
               'Verifică adresele lipsă sau aproximative. Pozițiile noi vor apărea automat aici.')
             : 'Zonele cu prea puține adrese sunt ascunse pentru a proteja identitatea persoanelor.'}</p>
         </div>}
+        {density && directory && selectedCell && !busy && <DensityAddressPanel key={cellKey(selectedCell)}
+          cell={selectedCell} directory={directory} filters={filters}
+          close={() => {
+            const key = cellKey(selectedCell);
+            selectCell(null);
+            requestAnimationFrame(() => document.querySelector<SVGElement>(`[data-density-cell="${key}"]`)?.focus());
+          }}/>}
         {memberId && directory && !busy && <FocusedMemberPanel key={memberId} member={focus.member} point={focus.point}
           failed={focus.failed} canEdit={canEdit} close={closeFocus} refresh={retry}/>}
         {busy && <div role="status" className="absolute inset-0 z-[2] grid place-items-center bg-surface/90 text-sm font-medium">
@@ -160,7 +176,8 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
         </Link>}
       </footer>}
     </section>
-    {density && snapshot && <p className="mt-3 text-sm text-ink-soft">Densitatea include doar adresele cu poziție la număr stradal sau confirmată manual.</p>}
+    {density && snapshot && <p className="mt-3 text-sm text-ink-soft">Densitatea include doar adresele cu poziție la număr stradal sau confirmată manual.
+      {precise && ' Selectează o zonă colorată pentru a vedea adresele.'}</p>}
     {directory && !density && <p className="mt-3 text-sm text-ink-soft">{mode === 'people'
       ? 'Selectează un grup pentru a apropia harta sau un pin pentru a vedea cine locuiește acolo.'
       : 'Gospodăriile sunt estimate după adresă, inclusiv bloc, scară și apartament. Cazurile incerte sunt numărate separat.'}</p>}

@@ -17,6 +17,7 @@ Compare where groups live and let authorized staff inspect individual addresses 
 - [x] Combine age, gender, membership status, locality and tag filters. Provide a clear reset action.
 - [x] Update clusters, heatmap and totals together. Distinguish people from households and report how many results lack usable coordinates.
 - [x] Prevent approximate locations from creating artificial density peaks.
+- [x] Open a density cell to see the matching addresses and residents when the viewer has precise map access.
 
 ## Implementation notes
 

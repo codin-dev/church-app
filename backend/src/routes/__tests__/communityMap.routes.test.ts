@@ -87,7 +87,7 @@ describe.skipIf(!binDir && !mustRun)('community map access with the live permiss
     await grant(...[map, precise, directory].filter((_, bit) => mask & (1 << bit)));
     expect((await request('/overview')).status).toBe(mask & 1 ? 200 : 403);
     for (const response of [await request('/changes'), await request('/points'), await request('/points/' + id), await filtered('/points', {}),
-      await filtered('/points/' + id, {}), await request('/pins'), await request('/search', 'Test'), await request('/members/' + id)]) {
+      await filtered('/points/' + id, {}), await filtered('/density/addresses', { x: 5000, y: 9000 }), await request('/pins'), await request('/search', 'Test'), await request('/members/' + id)]) {
       expect(response.status).toBe(mask === 7 ? 200 : 403);
       expect(response.headers.get('cache-control')).toContain('no-store');
     }
@@ -144,6 +144,14 @@ describe.skipIf(!binDir && !mustRun)('community map access with the live permiss
       const { units } = (await (await filtered('/points/' + ids[0], filters)).json()).data;
       expect(units[0].residents.map((resident: { id: number }) => resident.id)).toEqual([ids[1]]);
       expect(units[0].residents[0]).not.toHaveProperty('matches');
+      const density = async (x: number, y: number) => filtered('/density/addresses', { ...filters, x, y });
+      const inside = await (await density(4200, 9400)).json();
+      expect(inside.data).toHaveLength(1);
+      expect(inside.data[0].residents).toHaveLength(1);
+      expect(inside.data[0].residents[0]).toMatchObject({ id: ids[1], full_name: 'Example 2', address_street: 'Sample' });
+      expect(inside.data[0].residents[0]).not.toHaveProperty('latitude');
+      expect((await (await density(4201, 9400)).json()).data).toEqual([]);
+      expect((await density(4200.5, 9400)).status).toBe(400);
       expect((await filtered('/points', { minAge: 70, maxAge: 18 })).status).toBe(400);
       expect((await filtered('/points', { tagId: '1' })).status).toBe(400);
     } finally {

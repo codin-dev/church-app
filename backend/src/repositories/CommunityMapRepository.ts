@@ -1,5 +1,5 @@
 import { pool } from '../config/database';
-import type { CommunityMapFilters } from '../types/communityMap';
+import { DENSITY_SCALE, type CommunityMapFilters, type DensityCell } from '../types/communityMap';
 import { buildDiacriticRegex } from '../utils/stringUtils';
 
 const currentMembers = `
@@ -27,7 +27,7 @@ export class CommunityMapRepository {
     return rows;
   }
 
-  async directory(filters: CommunityMapFilters, selectedId?: number) {
+  async directory(filters: CommunityMapFilters, selectedId?: number, cell?: DensityCell) {
     // Only the requested point needs names. Other rows let the service detect
     // incomplete unit information and conflicting positions across the directory.
     const { rows } = await pool.query(`
@@ -36,7 +36,9 @@ export class CommunityMapRepository {
              l.latitude, l.longitude, l.precision_level,
              CASE WHEN (l.latitude, l.longitude) = (
                SELECT latitude, longitude FROM member_locations WHERE member_id = $1
-             ) THEN m.full_name END AS full_name,
+             ) OR (floor(l.longitude * ${DENSITY_SCALE}) = $8::int
+               AND floor(l.latitude * ${DENSITY_SCALE}) = $9::int)
+               THEN m.full_name END AS full_name,
              ( ($2::int IS NULL OR extract(year FROM age(current_date, m.birth_date)) >= $2)
                AND ($3::int IS NULL OR extract(year FROM age(current_date, m.birth_date)) <= $3)
                AND ($4::text IS NULL OR m.gender = $4)
@@ -49,7 +51,7 @@ export class CommunityMapRepository {
       ${currentMembers} ORDER BY m.id`, [
       selectedId ?? null, filters.minAge ?? null, filters.maxAge ?? null, filters.gender ?? null,
       filters.membership ? filters.membership === 'registered' : null,
-      filters.locality ?? null, filters.tagId ?? null,
+      filters.locality ?? null, filters.tagId ?? null, cell?.x ?? null, cell?.y ?? null,
     ]);
     return rows;
   }

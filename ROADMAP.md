@@ -18,13 +18,14 @@ Locate members and households using their current recorded addresses. The map ha
 - [MAP-004 · Live map and households](backlog/MAP-004-live-map-and-households.md)
 - [MAP-005 · Member search and details](backlog/MAP-005-member-search-and-details.md)
 - [MAP-006 · Density and filters](backlog/MAP-006-density-and-filters.md)
-- [MAP-007 · Area selection and saved zones](backlog/MAP-007-area-selection-and-saved-zones.md)
 - [MAP-008 · Nearby members and church distance](backlog/MAP-008-nearby-members-and-church-distance.md)
 - [MAP-009 · Open the map from a member record](backlog/MAP-009-open-map-from-member-record.md)
 
+[MAP-007 · Area selection and saved zones](backlog/MAP-007-area-selection-and-saved-zones.md) is deferred.
+
 ## 2. Church timeline
 
-Browse the church’s history year by year, with member arrivals and recorded events in chronological order.
+Browse the church’s history year by year, with member arrivals and recorded events in chronological order. Implement the timeline in a separate PR.
 
 - [TIME-001 · Historical entries](backlog/TIME-001-historical-entries.md)
 - [TIME-002 · Interactive year view](backlog/TIME-002-interactive-year-view.md)

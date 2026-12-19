@@ -24,6 +24,11 @@ export class CommunityMapController {
     res.json({ success: true, data: await this.service.occupants(Number(req.params.id), filters) });
   });
 
+  densityAddresses = asyncHandler(async (req, res) => {
+    const { x, y, ...filters } = req.body;
+    res.json({ success: true, data: await this.service.densityAddresses({ x, y }, filters) });
+  });
+
   pins = asyncHandler(async (_req, res) => {
     res.json({ success: true, data: await this.service.pins() });
   });

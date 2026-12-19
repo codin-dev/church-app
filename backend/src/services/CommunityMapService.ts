@@ -1,7 +1,7 @@
 import { AddressQualityRepository } from '../repositories/AddressQualityRepository';
 import { CommunityMapRepository } from '../repositories/CommunityMapRepository';
 import { groupLocations, type Resident } from './households';
-import type { CommunityMapFilters } from '../types/communityMap';
+import { DENSITY_SCALE, type CommunityMapFilters, type DensityCell } from '../types/communityMap';
 import { NotFoundError } from '../utils/errors';
 
 const MINIMUM_ADDRESSES = 5;
@@ -20,8 +20,8 @@ export class CommunityMapService {
     };
   }
 
-  private async locations(filters: CommunityMapFilters, selectedId?: number) {
-    const rows = await this.repository.directory(filters, selectedId);
+  private async locations(filters: CommunityMapFilters, selectedId?: number, cell?: DensityCell) {
+    const rows = await this.repository.directory(filters, selectedId, cell);
     const isPrecise = (row: { precision_level: string | null }) =>
       row.precision_level === 'confirmed' || row.precision_level === 'house';
     // Establish the household and pin identity before filtering. A filtered-out resident
@@ -68,6 +68,16 @@ export class CommunityMapService {
         residents: unit.residents.map(({ matches: _matches, ...resident }) => resident),
       })),
     };
+  }
+
+  async densityAddresses(cell: DensityCell, filters: CommunityMapFilters) {
+    const { points } = await this.locations(filters, undefined, cell);
+    return points.filter(point =>
+      Math.floor(point.longitude * DENSITY_SCALE) === cell.x && Math.floor(point.latitude * DENSITY_SCALE) === cell.y
+    ).flatMap(point => point.units.map(unit => ({
+      uncertain: unit.uncertain,
+      residents: unit.residents.map(({ matches: _matches, latitude: _latitude, longitude: _longitude, ...resident }) => resident),
+    })));
   }
 
   pins() {

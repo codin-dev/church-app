@@ -4,6 +4,7 @@ import { body, param } from 'express-validator';
 import { CommunityMapController } from '../controllers/CommunityMapController';
 import { authenticate, authorize } from '../middleware/auth';
 import { validate } from '../middleware/validation';
+import { DENSITY_SCALE } from '../types/communityMap';
 
 const router = Router();
 const controller = new CommunityMapController();
@@ -34,6 +35,11 @@ const filters = [
   body('tagId').optional().custom(value => Number.isInteger(value) && value > 0 && value <= 2147483647)
     .withMessage('Etichetă invalidă.'),
 ];
+router.post('/density/addresses', validate([
+  ...filters,
+  body('x').custom(value => Number.isInteger(value) && Math.abs(value) <= 180 * DENSITY_SCALE).withMessage('Zonă invalidă.'),
+  body('y').custom(value => Number.isInteger(value) && Math.abs(value) <= 90 * DENSITY_SCALE).withMessage('Zonă invalidă.'),
+]), controller.densityAddresses);
 router.post('/points', validate(filters), controller.points);
 router.get('/points/:id', validate([pointId]), controller.occupants);
 router.post('/points/:id', validate([pointId, ...filters]), controller.occupants);

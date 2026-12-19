@@ -43,10 +43,10 @@ Start the backend from `backend/`. Without the database file the worker leaves j
 
 Open `/dashboard/community-map` with `view_community_map`. The aggregate view refreshes every ten seconds and shows only cells containing at least five distinct street addresses and five distinct positions. The basemap uses OpenStreetMap tiles. The browser needs internet access and requests tiles for the visible area.
 
-Users who also have `view_map_locations` and `view_members` can switch between people and estimated households. Only active members with house-level or manually confirmed positions appear. Select a cluster to zoom in or a pin to see its occupants. Changes to members and locations trigger a refresh through PostgreSQL notifications after commit.
+Administrators have full map access. For other staff, such as secretaries and pastors, assign full community map access and member viewing to the appropriate roles in Access Management. Users with these grants can switch between people and estimated households. Only active members with house-level or manually confirmed positions appear. Select a cluster to zoom in or a pin to see its occupants. Changes to members and locations trigger a refresh through PostgreSQL notifications after commit.
 
 Households are estimated from the address, block, entrance, apartment and pin. Family relationships do not determine household membership. Incomplete unit data or conflicting positions can produce separate entries marked for review. Check these addresses before relying on the household total.
 
-Switch on the density layer to compare counts by colored cell. The legend uses fixed bands. Street-level and locality-level estimates count as unplaced people and do not affect density. Aggregate viewers see the original thresholded cells in both modes.
+Switch on the density layer to compare counts by colored cell. The legend uses fixed bands. With precise access, select a colored cell to open its matching households and member records. Street-level and locality-level estimates count as unplaced people and do not affect density. Aggregate viewers see the original thresholded cells in both modes.
 
 With precise access, combine age, gender, membership type, locality and tag filters. The active directory includes registered members and adherents. A household counts once when at least one resident matches the selection. The unplaced total counts matching people. Demographic changes and tag assignments refresh open filtered views.

@@ -6,3 +6,10 @@ export interface CommunityMapFilters {
   locality?: string;
   tagId?: number;
 }
+
+export interface DensityCell {
+  x: number;
+  y: number;
+}
+
+export const DENSITY_SCALE = 200;

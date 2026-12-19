@@ -4,6 +4,8 @@
 
 **Status** Backlog
 
+**Priority** Deferred pending a concrete use case.
+
 **Depends on** [MAP-006](MAP-006-density-and-filters.md)
 
 **Implementation PR** —

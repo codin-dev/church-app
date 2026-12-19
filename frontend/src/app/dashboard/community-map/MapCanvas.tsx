@@ -8,13 +8,15 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import { LocateFixed, Minus, Plus } from 'lucide-react';
 import type { FocusTarget } from './useMemberFocus';
 import type { Mode, Snapshot } from './useLiveMap';
-import { densityCells, densityColor } from './density';
+import { cellKey, densityCells, densityColor, type CellPosition } from './density';
 import './communityMap.css';
 
 interface Props {
   data: Snapshot;
   mode: Mode;
   density: boolean;
+  selectedCell: CellPosition | null;
+  onCellSelect: (cell: CellPosition | null) => void;
   focus?: FocusTarget;
   focusKey: string | null;
   onSelect: (id: number | null) => void;
@@ -49,18 +51,56 @@ function areaBounds(cell: { x: number; y: number }, size: number) {
   return L.latLngBounds([cell.y * size, cell.x * size], [(cell.y + 1) * size, (cell.x + 1) * size]);
 }
 
-function densityLayer(data: Snapshot, mode: Mode) {
+function panForPanel(map: L.Map, position: L.LatLng) {
+  const { x, y } = map.getSize();
+  const target = window.matchMedia('(min-width: 640px)').matches
+    ? L.point((x + 300) / 2, y / 2) : L.point(x / 2, y * 0.23);
+  map.panBy(map.latLngToContainerPoint(position).subtract(target),
+    { animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+}
+
+function densityLayer(map: L.Map, data: Snapshot, mode: Mode,
+  selectedCell: CellPosition | null, onSelect: Props['onCellSelect']) {
   const layer = L.layerGroup();
+  const precise = 'points' in data;
   const { cells, size } = densityCells(data, mode);
   for (const cell of cells) {
     const color = densityColor(cell.count);
+    const selected = selectedCell && cellKey(selectedCell) === cellKey(cell);
     const countLabel = mode === 'people'
       ? (cell.count === 1 ? 'O persoană' : cell.count + ' persoane')
       : (cell.count === 1 ? 'O gospodărie' : cell.count + ' gospodării');
-    L.rectangle(areaBounds(cell, size), {
+    const box = areaBounds(cell, size);
+    const rectangle = L.rectangle(box, {
       className: 'community-density-cell',
-      color, fillColor: color, weight: 1.5, fillOpacity: 0.62,
-    }).bindTooltip(countLabel, { sticky: true }).bindPopup(countLabel).addTo(layer);
+      color: selected ? '#9f1239' : color, fillColor: color,
+      weight: selected ? 3 : 1.5, fillOpacity: 0.62, bubblingMouseEvents: false,
+    }).bindTooltip(countLabel, { sticky: true });
+    if (precise) {
+      const open = () => {
+        onSelect({ x: cell.x, y: cell.y });
+        panForPanel(map, box.getCenter());
+      };
+      rectangle.on('click', open).on('add', () => {
+        const path = rectangle.getElement();
+        if (!path) return;
+        path.setAttribute('tabindex', '0');
+        path.setAttribute('role', 'button');
+        path.setAttribute('aria-label', countLabel + '. Deschide adresele zonei');
+        path.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        path.setAttribute('data-density-cell', cellKey(cell));
+        const activate = (event: Event) => {
+          const key = (event as KeyboardEvent).key;
+          if (key !== 'Enter' && key !== ' ') return;
+          event.preventDefault();
+          event.stopPropagation();
+          open();
+        };
+        path.addEventListener('keydown', activate);
+        rectangle.once('remove', () => path.removeEventListener('keydown', activate));
+      });
+    } else rectangle.bindPopup(countLabel);
+    rectangle.addTo(layer);
   }
   return layer;
 }
@@ -94,12 +134,7 @@ function layerFor(map: L.Map, data: Snapshot, mode: Mode, onSelect: Props['onSel
         : (p.households === 1 ? 'O gospodărie' : p.households + ' gospodării'),
     }).on('click', () => {
       onSelect(p.id);
-      // Keep the selected marker clear of the details panel.
-      const { x, y } = map.getSize();
-      const target = window.matchMedia('(min-width: 640px)').matches
-        ? L.point((x + 300) / 2, y / 2) : L.point(x / 2, y * 0.23);
-      map.panBy(map.latLngToContainerPoint(marker.getLatLng()).subtract(target),
-        { animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+      panForPanel(map, marker.getLatLng());
     });
     weights.set(marker, p[mode]);
     if (focused) marker.addTo(layer);
@@ -109,7 +144,7 @@ function layerFor(map: L.Map, data: Snapshot, mode: Mode, onSelect: Props['onSel
   return layer;
 }
 
-export default function MapCanvas({ data, mode, density, focus, focusKey, onSelect }: Props) {
+export default function MapCanvas({ data, mode, density, selectedCell, onCellSelect, focus, focusKey, onSelect }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const ref = useRef<L.Map | null>(null);
   const [error, setError] = useState(false);
@@ -145,11 +180,13 @@ export default function MapCanvas({ data, mode, density, focus, focusKey, onSele
   useEffect(() => {
     const map = ref.current!;
     extent.current = bounds(data, density);
-    const layer = (density ? densityLayer(data, mode) : layerFor(map, data, mode, onSelect, pointId)).addTo(map);
-    const clear = () => onSelect(null);
+    const layer = (density
+      ? densityLayer(map, data, mode, selectedCell, onCellSelect)
+      : layerFor(map, data, mode, onSelect, pointId)).addTo(map);
+    const clear = () => { if (density) onCellSelect(null); else onSelect(null); };
     map.on('click', clear);
     return () => { map.off('click', clear); layer.remove(); };
-  }, [data, mode, density, onSelect, pointId]);
+  }, [data, mode, density, selectedCell, onCellSelect, onSelect, pointId]);
 
   useEffect(() => {
     const map = ref.current!;

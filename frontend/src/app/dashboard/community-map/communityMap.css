@@ -50,3 +50,9 @@
   background: #9f1239;
   box-shadow: 0 2px 6px #0f172a4d, 0 0 0 7px #e11d4859;
 }
+
+.community-density-cell[role="button"]:focus-visible {
+  outline: none;
+  stroke: #9f1239;
+  stroke-width: 4px;
+}
