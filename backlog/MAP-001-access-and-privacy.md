@@ -6,7 +6,7 @@
 
 **Depends on** None
 
-**Implementation PR** —
+**Implementation PR** [#131](https://github.com/codin-dev/church-app/pull/131)
 
 ## Goal
 

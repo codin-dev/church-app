@@ -6,7 +6,7 @@
 
 **Depends on** [MAP-001](MAP-001-access-and-privacy.md)
 
-**Implementation PR** —
+**Implementation PR** [#131](https://github.com/codin-dev/church-app/pull/131)
 
 ## Goal
 
