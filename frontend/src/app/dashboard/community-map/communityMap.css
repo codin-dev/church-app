@@ -1,0 +1,47 @@
+.community-canvas.leaflet-container {
+  position: absolute;
+  background: var(--color-slate-100);
+  font-family: inherit;
+}
+.community-canvas .leaflet-tile-pane {
+  filter: saturate(.72) contrast(.96);
+}
+:root[data-appearance="dark"] .community-canvas .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) saturate(.55) brightness(.88);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"]) .community-canvas .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) saturate(.55) brightness(.88);
+  }
+}
+.community-canvas .community-badge {
+  display: grid;
+  place-items: center;
+  font: 700 14px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: white;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #0f766e;
+  box-shadow: 0 2px 6px #0f172a4d, 0 0 0 6px #0d94883d;
+}
+.community-canvas .community-point {
+  background: #21456b;
+  box-shadow: 0 3px 8px #0f172a55;
+}
+.community-point::before {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  background: inherit;
+  border-right: 2px solid white;
+  border-bottom: 2px solid white;
+}
+.community-canvas .community-uncertain { background: #a64b0b; }
+.community-canvas .community-badge:focus-visible { outline: 4px solid #e11d48; }
+.community-canvas .community-badge:hover { border-width: 3px; }
+.community-canvas .community-area { box-shadow: none; font-size: 13px; }
+.community-canvas .leaflet-control-attribution { color: #334155; background: #fffffff0; }

@@ -164,19 +164,20 @@ class ApiClient {
     }
   }
 
-  async get<T>(endpoint: string): Promise<ApiResponse<T>> {
-    loadingEvents.emitStart();
+  async get<T>(endpoint: string, backgroundSignal?: AbortSignal): Promise<ApiResponse<T>> {
+    if (!backgroundSignal) loadingEvents.emitStart();
     try {
       const options: RequestInit = {
         method: 'GET',
         headers: this.getHeaders(),
+        signal: backgroundSignal,
       };
 
       const response = await fetch(`${API_BASE}${endpoint}`, options);
 
       return await this.handleResponse<T>(response, { endpoint, options });
     } finally {
-      loadingEvents.emitStop();
+      if (!backgroundSignal) loadingEvents.emitStop();
     }
   }
 
