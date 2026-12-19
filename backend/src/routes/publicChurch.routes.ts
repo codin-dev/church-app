@@ -1,3 +1,5 @@
+import { ChurchLocationService } from '../services/ChurchLocationService';
+import { asyncHandler } from '../middleware/errorHandler';
 import { Router } from 'express';
 import { publicRateLimit } from '../middleware/publicRateLimit';
 import { SettingsService } from '../services/SettingsService';
@@ -25,6 +27,12 @@ router.get('/', limit, async (_req, res, next) => {
     next(error);
   }
 });
+
+const churchLocation = new ChurchLocationService();
+router.get('/location', limit, asyncHandler(async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: await churchLocation.publicLocation() });
+}));
 
 router.get('/logo', limit, async (_req, res, next) => {
   try {

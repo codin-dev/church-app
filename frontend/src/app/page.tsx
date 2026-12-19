@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import Link from 'next/link';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 import PublicRequestsSection from '@/components/public/PublicRequestsSection';
+import PublicChurchLocation from '@/components/public/PublicChurchLocation';
 import AccentRule from '@/components/ui/AccentRule';
 
 export default function Home() {
@@ -76,6 +77,7 @@ export default function Home() {
             description="Alege formularul potrivit pentru solicitarea ta."
           />
         </div>
+        <PublicChurchLocation />
       </main>
     </PublicPageLayout>
   );

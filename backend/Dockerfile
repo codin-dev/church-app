@@ -122,8 +122,16 @@ RUN --mount=type=cache,target=/root/.npm \
 # npm (and its bundled packages) is not needed at runtime: the app, the migrations and the deploy scripts run
 # `node` directly, and leaving npm in the image ships its dependencies' vulnerabilities
 
+# Release and source-install scripts prepare the public ODbL index separately.
+COPY geodata/ ./geodata/
+
 # Copy built files from builder
 COPY --from=builder /app/dist ./dist
+ARG REQUIRE_GEODATA=0
+RUN --mount=type=bind,source=scripts/validate-geodata.cjs,target=/tmp/validate-geodata.cjs \
+    if [ "$REQUIRE_GEODATA" = "1" ] || [ -e geodata/romania.sqlite ]; then \
+      node /tmp/validate-geodata.cjs /app/geodata/romania.sqlite; \
+    fi
 COPY --from=builder /app/src/templates ./src/templates
 COPY --from=builder /app/migrations ./migrations
 COPY --from=builder /app/changelog ./changelog

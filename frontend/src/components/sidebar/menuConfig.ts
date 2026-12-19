@@ -12,6 +12,7 @@ import {
   Church,
   ClipboardCheck,
   ClipboardList,
+  History,
   Droplet,
   FileChartColumn,
   FileLock,
@@ -20,6 +21,8 @@ import {
   KeyRound,
   Landmark,
   Mail,
+  Map as MapIcon,
+  MapPin,
   Mic,
   Music,
   Package,
@@ -46,6 +49,7 @@ export interface MenuItem {
   permission: string | string[] | null;
   /** Hidden when the person has any of these (e.g. staff see the full list instead). */
   hiddenWith?: string[];
+  requiresAll?: string[];
   /** Hidden while the church has this module switched off. */
   module?: ModuleKey;
   /** An address outside the app: rendered as a plain same-tab link, never as a client navigation. */
@@ -88,6 +92,9 @@ export function buildMenuCategories(leaderOfThePlural = 'pastorilor'): MenuCateg
         { href: '/dashboard/members', label: 'Membri', icon: Users, permission: 'view_members' },
         { href: '/dashboard/registry', label: 'Registru intrare-ieșire', icon: BookOpen, permission: 'view_document_registry' },
         { href: '/dashboard/letters', label: 'Scrisori', icon: Mail, permission: 'view_letters' },
+        { href: '/dashboard/community-map', label: 'Harta comunității', icon: MapIcon, permission: 'view_community_map' },
+        { href: '/dashboard/community-map/address-quality', label: 'Calitatea adreselor', icon: MapPin,
+          permission: 'view_map_locations', requiresAll: ['view_members', 'view_community_map'] },
         { href: '/dashboard/families', label: 'Familii', icon: UsersRound, permission: 'view_members' },
         { href: '/dashboard/registrations', label: 'Cereri de înscriere', icon: UserPlus, permission: 'view_registrations' },
         { href: '/dashboard/account-claims', label: 'Cereri de activare', icon: UserCheck, permission: 'approve_account_claims' },
@@ -109,6 +116,7 @@ export function buildMenuCategories(leaderOfThePlural = 'pastorilor'): MenuCateg
         { href: '/dashboard/agenda', label: `Agenda ${leaderOfThePlural.charAt(0).toUpperCase()}${leaderOfThePlural.slice(1)}`, icon: CalendarCheck, permission: 'view_agenda', module: 'agenda' },
         { href: '/dashboard/church-servants', label: 'Slujitori Biserică', icon: Church, permission: null },
         { href: '/dashboard/events', label: 'Evenimente', icon: CalendarDays, permission: null }, // Everyone can see, only admins can edit
+        { href: '/dashboard/church-timeline', label: 'Cronologia bisericii', icon: History, permission: ['view_members', 'view_events'] },
         { href: '/dashboard/committees', label: 'Comitete', icon: Landmark, permission: 'view_committees', module: 'committees' },
         { href: '/dashboard/schedules', label: 'Programări', icon: CalendarClock, permission: 'manage_schedules', module: 'schedules' },
         { href: '/dashboard/projects', label: 'Proiecte', icon: HandCoins, permission: 'view_projects', module: 'projects' },

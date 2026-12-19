@@ -164,7 +164,8 @@ export default function MemberDetailPage() {
         <div id={`member-panel-${tab}`} role="tabpanel" aria-labelledby={`member-tab-${tab}`} className="lg:col-span-2 space-y-6">
           {tab === 'profile' && (
             <>
-              <MemberDataCards member={member} onEdit={can.edit ? setEditing : undefined} />
+              <MemberDataCards member={member} onEdit={can.edit ? setEditing : undefined}
+                canOpenMap={!inactive && ['view_members', 'view_community_map', 'view_map_locations'].every(hasPermission)} />
               <MemberNotesCard member={member} onEdit={can.edit ? setEditing : undefined} />
             </>
           )}

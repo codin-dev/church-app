@@ -223,7 +223,7 @@ registry_login() {
 build_image() {
   local log
   log="$(mktemp)"; TMP_FILES+=("$log")
-  docker build -t "$(image_name "$1")" "$DEPLOY_DIR/../$1" >"$log" 2>&1 || {
+  build_source_image "$1" "$(image_name "$1")" >"$log" 2>&1 || {
     tail -n 15 "$log" >&2
     die "Construirea imaginii $1 a eșuat."
   }
@@ -233,6 +233,7 @@ get_images() {
   images_present && return 0
   if [ "$FROM_SOURCE" -eq 1 ]; then
     say "Construiesc imaginile din codul local (durează câteva minute)..."
+    prepare_source_geodata || die "Pregătirea indexului offline de adrese a eșuat."
     build_image backend
     build_image frontend
   else

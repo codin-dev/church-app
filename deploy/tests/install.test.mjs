@@ -178,11 +178,15 @@ test('a wrong registry key stops before anything starts and is not printed', () 
   assert.equal(envValues(box.envText()).REGISTRY, 'registry.test/acme');
 }));
 
-test('--from-source asks for no key', () => withSandbox(async box => {
+test('--from-source prepares and requires the offline index before building without a registry key', () => withSandbox(async box => {
+  const scripts = join(box.root, 'backend', 'scripts');
+  mkdirSync(scripts, { recursive: true });
+  writeFileSync(join(scripts, 'prepare-geodata.sh'), 'echo "# prepare-geodata" >> "$FAKE_DOCKER_LOG"\n');
   const result = await box.run(['--from-source', '--ip', SERVER_IP], { REGISTRY_KEY: '' });
   assert.equal(result.status, 0, result.out);
   assert.equal(box.dockerLog().some(line => line.startsWith('login')), false);
   assert.doesNotMatch(result.out, /Cheia de acces/);
+  assert.match(box.dockerLog().join('\n'), /# prepare-geodata\nbuild -t .*backend.* --build-arg REQUIRE_GEODATA=1 /);
 }));
 
 test('prints the address and the setup code once the backend is healthy', () => withSandbox(async box => {

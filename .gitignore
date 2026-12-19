@@ -79,3 +79,5 @@ frontend/test-results/.last-run.json
 
 # Local agent worktrees
 .claude/worktrees/
+/backend/geodata/*
+!/backend/geodata/NOTICE

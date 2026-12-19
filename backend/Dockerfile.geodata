@@ -1,0 +1,9 @@
+FROM python:3.13-slim AS index-builder
+WORKDIR /geo
+RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 \
+    && pip install --no-cache-dir --only-binary=:all: --no-deps osmium==4.1.1
+COPY build-geocoding-index.py romania.osm.pbf ./
+RUN --network=none python build-geocoding-index.py romania.osm.pbf romania.sqlite
+
+FROM scratch
+COPY --from=index-builder /geo/romania.sqlite /

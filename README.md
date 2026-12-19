@@ -10,6 +10,8 @@ A web app for a church in Romania, which you install on your own server. It is n
 - sends announcements and notifications;
 - has a report for the secretariat.
 
+See the [product roadmap](ROADMAP.md) for planned features and their [backlog tasks](backlog/).
+
 The church's name, address and logo are set at first start, in a wizard in the browser. The app does not assume any particular denomination.
 
 ## Who it is for

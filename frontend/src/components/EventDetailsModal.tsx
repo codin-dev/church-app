@@ -6,7 +6,7 @@ import { Event, EventType } from '@/lib/eventApi';
 interface EventDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onEdit: () => void;
+  onEdit?: () => void;
   event: Event | null;
 }
 
@@ -208,12 +208,12 @@ export default function EventDetailsModal({ isOpen, onClose, onEdit, event }: Ev
           >
             Închide
           </button>
-          <button
+          {onEdit && <button
             onClick={onEdit}
             className="px-4 py-2 bg-brand text-white rounded-xl hover:bg-brand-deep transition min-h-12"
           >
             Editează
-          </button>
+          </button>}
         </div>
       </div>
     </Dialog>
