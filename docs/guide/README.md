@@ -18,6 +18,10 @@ Here you will find everything you need to put the church's app on your own serve
 4. [Update and rollback](update-rollback.md): for when a new version comes out or something stops working after an update.
 5. [When something goes wrong](troubleshooting.md): common problems and what to do in each case.
 
+## Community map
+
+- [Offline geocoding in Romania](geocoding.md)
+
 ## For an AI assistant
 
 If you ask an AI assistant for help (for example for a guided installation or a problem that is hard to pin down), give it the file [ai/OPERATOR.md](ai/OPERATOR.md). It is the complete reference, in English, with all the commands, variables and script messages, and the assistant can follow it step by step.

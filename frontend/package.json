@@ -27,6 +27,8 @@
     "ai": "^6.0.97",
     "autoprefixer": "^10.7.1",
     "jwt-decode": "^4.0.0",
+    "leaflet": "1.9.4",
+    "leaflet.markercluster": "1.5.3",
     "lucide-react": "1.89.0",
     "next": "^15.5.29",
     "postcss": "^8.5.34",
@@ -39,6 +41,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
+    "@types/leaflet": "1.9.21",
+    "@types/leaflet.markercluster": "1.5.6",
     "@types/qrcode": "1.5.6"
   },
   "overrides": {

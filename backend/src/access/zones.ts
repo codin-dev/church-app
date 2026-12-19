@@ -14,6 +14,8 @@ export const ZONES: ZoneDef[] = [
 
   { key: 'members', group: 'secretariat', label: 'Membri și familii',
     levels: { view: ['view_members'], edit: ['edit_members', 'manage_members'], full: ['delete_members'] } },
+  { key: 'community_map', group: 'secretariat', label: 'Harta comunității',
+    levels: { view: ['view_community_map'], full: ['view_map_locations'] } },
   { key: 'registrations', group: 'secretariat', label: 'Cereri de înregistrare',
     levels: { view: ['view_registrations'] }, approve: 'approve_registrations' },
   { key: 'account_claims', group: 'secretariat', label: 'Cereri de activare cont',
