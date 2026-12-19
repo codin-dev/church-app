@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/contexts/AuthContext';
 import PhoneValidation from './components/PhoneValidation';
 import DuplicateFamilies from './components/DuplicateFamilies';
 import DuplicateMembers from './components/DuplicateMembers';
 import DuplicateContacts from './components/DuplicateContacts';
 import EmptyFamilies from './components/EmptyFamilies';
 import AdultDependents from './components/AdultDependents';
-import { BellOff, ClipboardList, House, Mail, Phone, Smartphone, Users, UsersRound, type LucideIcon } from 'lucide-react';
+import { MapPin, BellOff, ClipboardList, House, Mail, Phone, Smartphone, Users, UsersRound, type LucideIcon } from 'lucide-react';
 
 type DiagnosticType = 'phone' | 'duplicateMembers' | 'duplicateFamilies' | 'duplicatePhones' | 'duplicateEmails' | 'emptyFamilies' | 'adultDependents' | 'missingContacts' | 'incompleteData' | null;
 
@@ -21,6 +22,8 @@ interface DiagnosticCard {
 }
 
 export default function DiagnosticsPage() {
+  const { hasPermission } = useAuth();
+  const canReview = ['view_members', 'view_community_map', 'view_map_locations'].every(hasPermission);
   const [activeDiagnostic, setActiveDiagnostic] = useState<DiagnosticType>(null);
 
   const diagnostics: DiagnosticCard[] = [
@@ -152,6 +155,13 @@ export default function DiagnosticsPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {canReview && (
+          <Link href="/dashboard/community-map/address-quality" className="rounded-2xl border border-line bg-surface p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md">
+            <span className="mb-4 grid size-12 place-items-center rounded-xl bg-brand-50 text-brand-ink"><MapPin aria-hidden/></span>
+            <h3 className="mb-2 text-lg font-semibold text-ink">Calitatea adreselor</h3>
+            <p className="text-sm text-ink-soft">Verifică adresele lipsă, estimările și pozițiile confirmate pe hartă.</p>
+          </Link>
+        )}
         {diagnostics.map((diagnostic) => (
           <button
             key={diagnostic.id}

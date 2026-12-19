@@ -1,0 +1,48 @@
+# Offline geocoding in Romania
+
+The standard backend image contains a read-only Romanian address index. It runs automatically. There is no API key, account or separate server to configure. No member data is sent to a geocoder. The index covers Romania only. Check addresses outside Romania manually, especially when a place name also exists in Romania.
+
+## What appears on the map
+
+The worker uses the locality, street and street number. It ignores case, Romanian diacritics and common street prefixes. A single matching building or address point gives a house-level result. When the number is missing or unknown, the worker can use a rounded street estimate from multiple addresses or a locality centre. Neither estimate is a confirmed residence. Only house matches and manually confirmed positions appear in the exact layer.
+
+Duplicate locality names and conflicting house coordinates require review. Missing coverage is expected. An address with no locality needs a correction first. Subsequent edits invalidate old coordinates. A manually confirmed pin is never reused for another person.
+
+## Address review
+
+Open “Calitatea adreselor” under “Secretariat” or from “Diagnostice și Unelte”. Reviewing individual records requires member access and full map access. Saving a correction also requires member editing permission. Use “Adresă” to correct the record, then “Verifică pe hartă” to select a building or enter decimal coordinates. Confirming a pin affects only the selected person.
+
+The interactive editor loads map tiles from OpenStreetMap in the browser. The tile server receives the requested map area and normal browser request information. Names, member IDs and address fields are not sent to the tile server. If tiles cannot load, staff can still enter coordinates.
+
+## How it runs
+
+A migration queues current, active records. New addresses and changes join the same queue. One worker per database processes up to 100 groups at a time. Temporary failures retry after at least 1, 2, 4 and 8 minutes. The fifth failure stops retries. Pending work survives restarts.
+
+To inspect progress without reading personal information, run these aggregate queries in PostgreSQL.
+
+```sql
+SELECT state, count(*) FROM geocoding_jobs GROUP BY state;
+SELECT precision_level, count(*) FROM member_locations GROUP BY precision_level;
+```
+
+## Building from source
+
+The Docker stage `geodata` downloads the public Romanian OpenStreetMap extract from Geofabrik during the build. The runtime image ships only the derived index and its license notice under `/app/geodata/`. See [the data notice](../../backend/scripts/geocoding-notice.txt) for the source and license. Map data © OpenStreetMap contributors, ODbL 1.0.
+
+For development outside Docker, run the following from the repository root with Docker available.
+
+```sh
+docker build --target geodata -t church-geodata backend
+mkdir -p backend/geodata
+docker run --rm church-geodata cat /geo/romania.sqlite > backend/geodata/romania.sqlite
+```
+
+Start the backend from `backend/`. Without the database file the worker leaves jobs pending. A new image updates the reference data. Existing pins stay in place until the address is edited or reviewed.
+
+## Community map
+
+Open `/dashboard/community-map` with `view_community_map`. The aggregate view refreshes every ten seconds and shows only cells containing at least five distinct street addresses and five distinct positions. The basemap uses OpenStreetMap tiles. The browser needs internet access and requests tiles for the visible area.
+
+Users who also have `view_map_locations` and `view_members` can switch between people and estimated households. Only active members with house-level or manually confirmed positions appear. Select a cluster to zoom in or a pin to see its occupants. Changes to members and locations trigger a refresh through PostgreSQL notifications after commit.
+
+Households are estimated from the address, block, entrance, apartment and pin. Family relationships do not determine household membership. Incomplete unit data or conflicting positions can produce separate entries marked for review. Check these addresses before relying on the household total.

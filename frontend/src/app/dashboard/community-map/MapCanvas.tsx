@@ -1,0 +1,120 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import 'leaflet.markercluster';
+import 'leaflet.markercluster/dist/MarkerCluster.css';
+import { LocateFixed, Minus, Plus } from 'lucide-react';
+import type { Mode, Snapshot } from './useLiveMap';
+import './communityMap.css';
+
+interface Props {
+  data: Snapshot;
+  mode: Mode;
+  onSelect: (id: number | null) => void;
+}
+
+function badge(count: number, kind: 'cluster' | 'point' | 'area', uncertain = false) {
+  const size = kind === 'cluster' ? (count >= 100 ? 56 : 46) : 34;
+  return L.divIcon({
+    className: 'community-badge community-' + kind + (uncertain ? ' community-uncertain' : ''),
+    iconSize: [size, size], iconAnchor: [size / 2, kind === 'point' ? size + 4 : size / 2],
+    html: '<span>' + count + '</span>',
+  });
+}
+
+function bounds(data: Snapshot) {
+  const result = L.latLngBounds([]);
+  if ('points' in data) {
+    for (const p of data.points) result.extend([p.latitude, p.longitude]);
+  } else {
+    for (const cell of data.cells) result.extend(areaBounds(cell, data.cellSizeDegrees));
+  }
+  return result;
+}
+
+function areaBounds(cell: { x: number; y: number }, size: number) {
+  return L.latLngBounds([cell.y * size, cell.x * size], [(cell.y + 1) * size, (cell.x + 1) * size]);
+}
+
+function layerFor(map: L.Map, data: Snapshot, mode: Mode, onSelect: Props['onSelect']) {
+  if ('cells' in data) {
+    const areas = L.layerGroup();
+    for (const cell of data.cells) {
+      const box = areaBounds(cell, data.cellSizeDegrees);
+      L.rectangle(box, { color: '#0f766e', weight: 2, fillOpacity: 0.24 }).addTo(areas);
+      L.marker(box.getCenter(), { icon: badge(cell.count, 'area'), interactive: false, keyboard: false }).addTo(areas);
+    }
+    return areas;
+  }
+
+  const weights = new Map<L.Marker, number>();
+  const clusters = L.markerClusterGroup({
+    maxClusterRadius: 56, showCoverageOnHover: false, spiderfyOnMaxZoom: true,
+    animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    iconCreateFunction: cluster => badge(cluster.getAllChildMarkers()
+      .reduce((sum, marker) => sum + (weights.get(marker) ?? 0), 0), 'cluster'),
+  });
+  const markers = data.points.map(p => {
+    const marker = L.marker([p.latitude, p.longitude], {
+      icon: badge(p[mode], 'point', mode === 'households' && p.uncertain > 0),
+      title: mode === 'people' ? (p.people === 1 ? 'O persoană' : p.people + ' persoane')
+        : (p.households === 1 ? 'O gospodărie' : p.households + ' gospodării'),
+    }).on('click', () => {
+      onSelect(p.id);
+      // Keep the selected marker clear of the details panel.
+      const { x, y } = map.getSize();
+      const target = window.matchMedia('(min-width: 640px)').matches
+        ? L.point((x + 300) / 2, y / 2) : L.point(x / 2, y * 0.23);
+      map.panBy(map.latLngToContainerPoint(marker.getLatLng()).subtract(target),
+        { animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+    });
+    weights.set(marker, p[mode]);
+    return marker;
+  });
+  return clusters.addLayers(markers);
+}
+
+export default function MapCanvas({ data, mode, onSelect }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const ref = useRef<L.Map | null>(null);
+  const [error, setError] = useState(false);
+  const extent = useRef(bounds(data));
+
+  useEffect(() => {
+    const map = L.map(host.current!, {
+      zoomControl: false, minZoom: 3, maxZoom: 19, attributionControl: true,
+    });
+    ref.current = map;
+    map.attributionControl.setPrefix(false);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, noWrap: true, referrerPolicy: 'strict-origin-when-cross-origin',
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    }).on('tileerror', () => setError(true)).on('tileload', () => setError(false)).addTo(map);
+    map.fitBounds(extent.current, { padding: [50, 60], maxZoom: 16, animate: false });
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(host.current!);
+    return () => { observer.disconnect(); map.remove(); ref.current = null; };
+  }, []);
+
+  useEffect(() => {
+    const map = ref.current!;
+    extent.current = bounds(data);
+    const layer = layerFor(map, data, mode, onSelect).addTo(map);
+    const clear = () => onSelect(null);
+    map.on('click', clear);
+    return () => { map.off('click', clear); layer.remove(); };
+  }, [data, mode, onSelect]);
+
+  return <>
+    <div ref={host} className="community-canvas absolute inset-0 isolate" role="region" aria-label="Harta comunității"/>
+    <div className="absolute right-3 top-3 flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-md">
+      <button className="p-3 hover:bg-ground" aria-label="Apropie" onClick={() => ref.current?.zoomIn()}><Plus size={19}/></button>
+      <button className="p-3 hover:bg-ground" aria-label="Depărtează" onClick={() => ref.current?.zoomOut()}><Minus size={19}/></button>
+      <button className="p-3 hover:bg-ground" aria-label="Încadrează toate pozițiile" title="Încadrează toate pozițiile"
+        onClick={() => ref.current?.fitBounds(extent.current, { padding: [50, 60], maxZoom: 16 })}><LocateFixed size={19}/></button>
+    </div>
+    {error && <span className="absolute bottom-7 left-3 rounded-lg bg-surface p-2 text-sm" role="alert">Fundalul hărții nu s-a încărcat complet.</span>}
+  </>;
+}

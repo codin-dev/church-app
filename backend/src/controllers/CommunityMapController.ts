@@ -1,0 +1,36 @@
+import { mapChanges } from '../services/MapChanges';
+import { asyncHandler } from '../middleware/errorHandler';
+import { CommunityMapService } from '../services/CommunityMapService';
+
+export class CommunityMapController {
+  private readonly service = new CommunityMapService();
+
+  overview = asyncHandler(async (_req, res) => {
+    res.json({ success: true, data: await this.service.overview() });
+  });
+
+  changes = asyncHandler(async (req, res) => {
+    const data = await mapChanges.wait(req.query.since, res);
+    if (!res.destroyed) res.json({ success: true, data });
+  });
+
+  points = asyncHandler(async (_req, res) => {
+    res.json({ success: true, data: await this.service.points() });
+  });
+
+  occupants = asyncHandler(async (req, res) => {
+    res.json({ success: true, data: await this.service.occupants(Number(req.params.id)) });
+  });
+
+  pins = asyncHandler(async (_req, res) => {
+    res.json({ success: true, data: await this.service.pins() });
+  });
+
+  search = asyncHandler(async (req, res) => {
+    res.json({ success: true, data: await this.service.search(req.body.name) });
+  });
+
+  details = asyncHandler(async (req, res) => {
+    res.json({ success: true, data: await this.service.details(Number(req.params.id)) });
+  });
+}
