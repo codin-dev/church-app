@@ -6,6 +6,8 @@ import { ArrowLeft, ArrowRight, MapPin, Pencil, RefreshCw, Search } from 'lucide
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { categories, formatted, keys, label, type AddressRow, type Category, type ListResult } from './quality';
+import ComparisonPanel from './ComparisonPanel';
+import GeocodingAttribution from './GeocodingAttribution';
 import ReviewDialog from './ReviewDialog';
 
 export default function AddressQualityPage() {
@@ -26,6 +28,8 @@ function AddressList({ editable }: { editable: boolean }) {
   const [data, setData] = useState<ListResult>();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [mode, setMode] = useState<'automatic' | 'comparison'>('automatic');
+  const [selected, setSelected] = useState<number[]>([]);
   const [review, setReview] = useState<{ row: AddressRow; mode: 'address' | 'pin' }>();
 
   useEffect(() => {
@@ -73,7 +77,17 @@ function AddressList({ editable }: { editable: boolean }) {
         </div>
         <button className={action} onClick={reload} disabled={loading}><RefreshCw size={16}/> Reîncarcă</button>
       </div>
-      <section className="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6" aria-label="Filtre">
+      {editable && <div className="mb-4 flex flex-wrap gap-2">
+        <button className={action} aria-pressed={mode === 'automatic'} onClick={() => setMode('automatic')}>Geocodare automată</button>
+        <button className={action} aria-pressed={mode === 'comparison'} onClick={() => setMode('comparison')}>Compară sursele</button>
+      </div>}
+      {mode === 'automatic' && <p className="mb-4 text-sm text-ink-soft">
+        Adresele noi sau modificate sunt căutate mai întâi în indexul local. Dacă lipsește o potrivire la număr stradal,
+        sunt încercați furnizorii externi activați de administrator.
+      </p>}
+      {editable && mode === 'comparison' && <ComparisonPanel selected={selected}
+        clearSelection={() => setSelected([])} changed={reload}/>}
+      <section className="mt-5 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6" aria-label="Filtre">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button onClick={() => select('all')} aria-pressed={category === 'all'}
             className="flex items-center gap-2 text-sm font-semibold text-brand-ink hover:underline">
@@ -111,6 +125,16 @@ function AddressList({ editable }: { editable: boolean }) {
           : !data?.items.length ? <p className="p-5 text-ink-soft">Nu există persoane pentru această selecție.</p>
           : data.items.map(row => (
             <div key={row.id} className="flex flex-wrap items-center gap-3 p-4 sm:px-5">
+              {editable && mode === 'comparison' && row.address_city?.trim() &&
+                <label className="flex min-h-10 items-center gap-2 text-sm">
+                  <input type="checkbox" checked={selected.includes(row.id)}
+                    aria-label={`Selectează ${row.full_name}`}
+                    onChange={event => {
+                      const checked = event.target.checked;
+                      setSelected(current => checked ? [...current, row.id] : current.filter(id => id !== row.id));
+                    }}/>
+                  <span className="sr-only">Selectează</span>
+                </label>}
               <div className="min-w-0 grow basis-full break-words md:basis-52">
                 <p className="font-semibold">{row.full_name}</p>
                 <p className="mt-1 text-sm text-ink-soft">{formatted(row)}</p>
@@ -132,6 +156,7 @@ function AddressList({ editable }: { editable: boolean }) {
           <button className={action} disabled={page >= pages || loading} onClick={() => setPage(page + 1)} aria-label="Pagina următoare"><ArrowRight size={17}/></button>
         </div>}
       </section>
+      <GeocodingAttribution/>
       {editable && review && <ReviewDialog {...review} onClose={() => setReview(undefined)} onSaved={() => { setReview(undefined); reload(); }}/>}
     </div>
   );

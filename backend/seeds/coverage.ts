@@ -2,6 +2,7 @@ import { prepareConnectionEnv, createPool } from './connection';
 
 /** Tables intentionally left empty: table -> reason. A new table without a seed must be added here with a reason. */
 export const INTENTIONALLY_EMPTY: Record<string, string> = {
+  geocoding_batches: 'created only when staff request an address comparison',
   geocoding_jobs: 'queued by address triggers for active members with a locality, drained by the optional geocoder',
   member_locations: 'populated only when a current address is located or confirmed',
   pgmigrations: 'evidența migrațiilor (gestionată de migrate.ts)',

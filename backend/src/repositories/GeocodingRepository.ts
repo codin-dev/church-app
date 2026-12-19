@@ -41,7 +41,7 @@ export class GeocodingRepository {
                trim(coalesce(m.address_street, '')) AS street,
                trim(coalesce(m.address_street_no, '')) AS number
         FROM geocoding_jobs j JOIN members m ON m.id = j.member_id
-        WHERE j.state = 'pending' AND j.available_at <= now()
+        WHERE j.batch_id IS NULL AND j.state = 'pending' AND j.available_at <= now()
           AND NOT m.deleted AND m.member_status = 'active'
           AND NOT EXISTS (SELECT FROM member_locations WHERE member_id = m.id)
       ), first_job AS (SELECT * FROM ready ORDER BY available_at, id LIMIT 1)
@@ -50,6 +50,7 @@ export class GeocodingRepository {
                                   'latitude', l.latitude, 'longitude', l.longitude)
          FROM member_locations l JOIN members m ON m.id = l.member_id
          WHERE NOT m.deleted AND m.member_status = 'active' AND l.precision_level <> 'confirmed'
+           AND l.geocoding_source = 'local'
            AND lower(trim(m.address_city)) = lower(f.city)
            AND lower(trim(coalesce(m.address_street, ''))) = lower(f.street)
            AND lower(trim(coalesce(m.address_street_no, ''))) = lower(f.number)
@@ -83,9 +84,9 @@ export class GeocodingRepository {
         WITH finished AS (
           DELETE FROM geocoding_jobs WHERE id = ANY($1::bigint[]) RETURNING member_id
         )
-        INSERT INTO member_locations (member_id, latitude, longitude, precision_level)
-        SELECT member_id, $2, $3, $4 FROM finished
-        ON CONFLICT (member_id) DO NOTHING`, [ids, result.latitude, result.longitude, result.precision]);
+        INSERT INTO member_locations (member_id, latitude, longitude, precision_level, geocoding_source)
+        SELECT member_id, $2, $3, $4, $5 FROM finished
+        ON CONFLICT (member_id) DO NOTHING`, [ids, result.latitude, result.longitude, result.precision, result.source ?? 'local']);
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');

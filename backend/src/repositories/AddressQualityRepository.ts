@@ -1,3 +1,4 @@
+import type { Source } from '../services/ExternalGeocoders';
 import type { PoolClient } from 'pg';
 import { pool } from '../config/database';
 import type { AddressEdit } from '../types/addressQuality';
@@ -18,7 +19,7 @@ export class AddressQualityRepository {
   async find(id: number) {
     const { rows } = await pool.query(`
       SELECT ${qualityFields}, l.precision_level, m.phone_number, m.email
-      ${current} LEFT JOIN geocoding_jobs j ON j.member_id = m.id
+      ${current} LEFT JOIN geocoding_jobs j ON j.member_id = m.id AND j.batch_id IS NULL
       WHERE ${active} AND m.id = $1`, [id]);
     return rows[0];
   }
@@ -28,7 +29,7 @@ export class AddressQualityRepository {
     const { rows } = await pool.query(`
       WITH matches AS (
         SELECT ${qualityFields}
-        ${current} LEFT JOIN geocoding_jobs j ON j.member_id = m.id
+        ${current} LEFT JOIN geocoding_jobs j ON j.member_id = m.id AND j.batch_id IS NULL
         WHERE ${active} AND strpos(lower(concat_ws(' ', m.full_name, m.address_city,
             m.address_street, m.address_street_no)), lower($1)) > 0
       ), totals AS (SELECT category, count(*)::int AS n FROM matches GROUP BY category),
@@ -46,7 +47,7 @@ export class AddressQualityRepository {
     // Geocoding and address edits take the same member lock. Read the pin after waiting.
     await client.query('SELECT id FROM members WHERE id = $1 FOR UPDATE', [id]);
     const { rows } = await client.query(`
-      SELECT ${version} AS version, nullif(trim(m.address_city), '') AS city
+      SELECT ${version} AS version, nullif(trim(m.address_city), '') AS city, l.precision_level AS precision
       ${current} WHERE m.id = $1 AND ${active}`, [id]);
     return rows[0];
   }
@@ -60,11 +61,12 @@ export class AddressQualityRepository {
       address.address_block_no, address.address_stairway, address.address_floor, address.address_appartment_no, userId]);
   }
 
-  async confirm(client: PoolClient, id: number, latitude: number, longitude: number) {
+  async confirm(client: PoolClient, id: number, latitude: number, longitude: number, source: Source | null = null) {
     await client.query(`
-      INSERT INTO member_locations (member_id, latitude, longitude, precision_level)
-      VALUES ($1, $2, $3, 'confirmed')
+      INSERT INTO member_locations (member_id, latitude, longitude, precision_level, geocoding_source)
+      VALUES ($1, $2, $3, 'confirmed', coalesce($4, 'local'))
       ON CONFLICT (member_id) DO UPDATE SET latitude = EXCLUDED.latitude,
-        longitude = EXCLUDED.longitude, precision_level = 'confirmed'`, [id, latitude, longitude]);
+        longitude = EXCLUDED.longitude, precision_level = 'confirmed',
+        geocoding_source = coalesce($4, member_locations.geocoding_source)`, [id, latitude, longitude, source]);
   }
 }

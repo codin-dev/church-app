@@ -9,6 +9,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 ## [Unreleased]
 
 - Show the church address on the public homepage and let administrators publish or hide a confirmed building pin with directions.
+- Compare address sources in Address Quality and optionally use TomTom and Geoapify when offline geocoding lacks a street-number match.
 
 ## [1.9.0] - 2026-12-19
 
