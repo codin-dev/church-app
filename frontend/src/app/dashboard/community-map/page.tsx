@@ -1,16 +1,19 @@
 'use client';
 
-import { Suspense, useCallback, useState } from 'react';
+import { Suspense, useCallback, useId, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowUpRight, House, MapPinCheck, MapPinned, Users, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, Grid2X2, House, MapPinCheck, MapPinned, SlidersHorizontal, Users, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import OccupantPanel from './OccupantPanel';
 import MemberSearch from './MemberSearch';
 import FocusedMemberPanel from './FocusedMemberPanel';
 import { communityMapPath, mapMemberId } from '@/lib/communityMap';
 import { useMemberFocus } from './useMemberFocus';
+import MapFilterControls from './MapFilterControls';
+import { countFilters, emptyFilters, type MapFilters } from './filters';
+import { densityBands } from './density';
 import { useLiveMap, type Mode } from './useLiveMap';
 
 const MapCanvas = dynamic(() => import('./MapCanvas'), { ssr: false, loading: () => <Loading/> });
@@ -32,13 +35,20 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
   const params = useSearchParams();
   const router = useRouter();
   const memberId = precise ? mapMemberId(params.get('memberId')) : null;
-  const { snapshot, failed, retry } = useLiveMap(precise);
+  const [filters, setFilters] = useState<MapFilters>(emptyFilters);
+  const { snapshot, filtering, failed, retry } = useLiveMap(precise, filters);
+  const [showDensity, setShowDensity] = useState(false);
+  const density = showDensity && !memberId;
+  const filterCount = countFilters(filters);
+  const filtersId = useId();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const busy = filtering && !failed;
   const [mode, setMode] = useState<Mode>('people');
   const [selected, select] = useState<number | null>(null);
   const [focusRequest, requestFocus] = useState(0);
   const directory = snapshot && 'points' in snapshot ? snapshot : null;
   const overview = snapshot && 'cells' in snapshot ? snapshot : null;
-  const focus = useMemberFocus(memberId, directory);
+  const focus = useMemberFocus(memberId, busy ? null : directory);
   const points = directory?.points ?? [];
   const sum = (field: Mode | 'uncertain') => points.reduce((total, point) => total + point[field], 0);
   const active = points.find(p => p.id === selected);
@@ -50,11 +60,17 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
     select(id);
   }, [memberId, focus.point?.id, closeFocus]);
 
+  function changeFilters(next: MapFilters) {
+    if (memberId) closeFocus();
+    select(null);
+    setFilters(next);
+  }
+
   function toggle(value: Mode, title: string, Icon: LucideIcon) {
     return <button aria-pressed={mode === value} onClick={() => setMode(value)}
       className={'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-semibold sm:px-4 ' +
         (mode === value ? 'bg-brand text-white shadow-sm' : 'text-ink-soft hover:bg-ground')}>
-      <Icon size={17}/>{title}<span className="ml-1 tabular-nums">{directory ? sum(value) : '–'}</span>
+      <Icon size={17}/>{title}<span className="ml-1 tabular-nums">{directory && !busy ? sum(value) : '–'}</span>
     </button>;
   }
 
@@ -72,47 +88,80 @@ function CommunityMap({ precise, canEdit }: { precise: boolean; canEdit: boolean
     </div>
 
     <section className="rounded-2xl border border-line bg-surface shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-line p-3 sm:px-5">
+      <div className="flex flex-wrap items-center gap-3 rounded-t-2xl border-b border-line p-3 sm:px-5">
         {precise ? <div role="group" aria-label="Ce numărăm pe hartă" className="flex w-full rounded-2xl border border-line p-1 sm:w-auto">
           {toggle('people', 'Persoane', Users)}
           {toggle('households', 'Gospodării', House)}
         </div> : <h2 className="py-2 font-semibold">{overview?.visibleCount ?? '–'} persoane în zonele vizibile</h2>}
-        {precise && !failed && <MemberSearch onSelect={() => { select(null); requestFocus(value => value + 1); }}/>}
-        {snapshot && <span className="flex items-center gap-2 text-sm text-ink-soft">
+        <button type="button" aria-pressed={density}
+          onClick={() => { if (memberId) closeFocus(); select(null); setShowDensity(!density); }}
+          className={'inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-3 text-sm font-semibold ' +
+            (density ? 'bg-brand text-white' : 'bg-surface text-brand-ink hover:bg-ground')}>
+          <Grid2X2 size={17}/> Densitate
+        </button>
+        {precise && <button type="button" aria-expanded={filtersOpen} aria-controls={filtersId}
+          onClick={() => setFiltersOpen(open => !open)}
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-3 text-sm font-semibold text-brand-ink hover:bg-ground">
+          <SlidersHorizontal size={17}/> {filterCount ? `Filtre (${filterCount})` : 'Filtre'}
+        </button>}
+        {precise && !failed && <MemberSearch onSelect={() => {
+          select(null);
+          setShowDensity(false);
+          setFiltersOpen(false);
+          setFilters(emptyFilters);
+          requestFocus(value => value + 1);
+        }}/>}
+        {snapshot && <span className="hidden items-center gap-2 text-sm text-ink-soft sm:ml-auto sm:flex">
           <span className="size-2 rounded-full bg-emerald-500 ring-4 ring-emerald-100"/>Actualizare automată
         </span>}
       </div>
 
-      <div className="relative isolate overflow-hidden h-[clamp(390px,calc(100dvh-23rem),900px)] bg-ground sm:h-[clamp(460px,calc(100dvh-21rem),960px)]">
+      {precise && <MapFilterControls id={filtersId} open={filtersOpen} filters={filters} options={directory?.options} onChange={changeFilters}/>}
+      <div aria-busy={busy} className="relative isolate overflow-hidden h-[clamp(390px,calc(100dvh-23rem),900px)] bg-ground sm:h-[clamp(460px,calc(100dvh-21rem),960px)]">
         {failed ? <div className="grid h-full place-content-center justify-items-center gap-3 p-6 text-center">
           <p role="alert">Harta nu poate fi actualizată. Verifică accesul și conexiunea.</p>
           <button onClick={retry} className="rounded-xl bg-brand px-4 py-2 text-white">Încearcă din nou</button>
         </div> : !snapshot ? <Loading/> : populated ? <>
-          <MapCanvas data={snapshot} mode={mode} focus={focus.target} focusKey={memberId ? `${memberId}:${focusRequest}` : null} onSelect={selectPoint}/>
-          {!memberId && active && <OccupantPanel key={active.id} point={active} close={() => select(null)}/>}
+          <MapCanvas data={snapshot} mode={mode} density={density} focus={focus.target} focusKey={memberId ? `${memberId}:${focusRequest}` : null} onSelect={selectPoint}/>
+          {!busy && !density && !memberId && active &&
+            <OccupantPanel key={active.id} point={active} filters={filters} close={() => select(null)}/>}
         </> : <div className="grid h-full place-content-center justify-items-center gap-3 p-6 text-center">
           <MapPinned size={40} className="text-ink-muted"/>
-          <h2 className="font-display text-2xl font-semibold">{precise ? 'Nicio poziție precisă încă' : 'Nicio zonă de afișat'}</h2>
+          <h2 className="font-display text-2xl font-semibold">{precise ? (filterCount > 0 ? 'Nicio poziție pentru filtrele alese' : 'Nicio poziție precisă încă') : 'Nicio zonă de afișat'}</h2>
           <p className="max-w-md text-sm text-ink-soft">{precise
-            ? 'Verifică adresele lipsă sau aproximative. Pozițiile noi vor apărea automat aici.'
+            ? (filterCount > 0 ? 'Schimbă filtrele pentru a vedea alte rezultate.' :
+              'Verifică adresele lipsă sau aproximative. Pozițiile noi vor apărea automat aici.')
             : 'Zonele cu prea puține adrese sunt ascunse pentru a proteja identitatea persoanelor.'}</p>
         </div>}
-        {memberId && directory && <FocusedMemberPanel key={memberId} member={focus.member} point={focus.point}
+        {memberId && directory && !busy && <FocusedMemberPanel key={memberId} member={focus.member} point={focus.point}
           failed={focus.failed} canEdit={canEdit} close={closeFocus} refresh={retry}/>}
+        {busy && <div role="status" className="absolute inset-0 z-[2] grid place-items-center bg-surface/90 text-sm font-medium">
+          Se actualizează rezultatele…
+        </div>}
         {precise && params.has('memberId') && !memberId && <p role="alert"
           className="absolute bottom-7 left-3 rounded-lg bg-surface p-3 text-sm">Linkul către membru este invalid.</p>}
       </div>
 
-      {directory && <footer className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-4 py-3 text-sm text-ink-soft">
-        <span className="flex items-center gap-2"><span className="size-3 rounded-full bg-teal-700 ring-2 ring-teal-200"/>Grup de poziții</span>
-        <span className="flex items-center gap-2"><span className="size-3 rounded-full bg-[#21456b] ring-1 ring-line-strong"/>Poziție individuală</span>
-        {mode === 'households' && <span className="flex items-center gap-2"><span className="size-3 rounded-full bg-amber-700"/>{sum('uncertain')} de verificat</span>}
-        <Link className="font-medium text-brand-ink hover:underline sm:ml-auto" href="/dashboard/community-map/address-quality">
-          Fără poziție precisă · {directory.unplaced}
-        </Link>
+      {(directory || (overview && density)) && <footer className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-4 py-3 text-sm text-ink-soft">
+        {density ? <div className="flex flex-wrap items-center gap-x-3 gap-y-2" aria-label="Legenda densității">
+          <span className="font-medium">{mode === 'households' ? 'Gospodării' : 'Persoane'} pe zonă</span>
+          {densityBands.filter(band => precise || band.min >= 5).map(band =>
+            <span key={band.min} className="flex items-center gap-1">
+              <span className="size-3 rounded-sm border border-slate-400" style={{ backgroundColor: band.color }}/>
+              {band.label}
+            </span>)}
+        </div> : <>
+          <span className="flex items-center gap-2"><span className="size-3 rounded-full bg-teal-700 ring-2 ring-teal-200"/>Grup de poziții</span>
+          <span className="flex items-center gap-2"><span className="size-3 rounded-full bg-[#21456b] ring-1 ring-line-strong"/>Poziție individuală</span>
+          {mode === 'households' && <span className="flex items-center gap-2"><span className="size-3 rounded-full bg-amber-700"/>{busy ? '–' : sum('uncertain')} de verificat</span>}
+        </>}
+        {directory && <Link className="font-medium text-brand-ink hover:underline sm:ml-auto" href="/dashboard/community-map/address-quality">
+          Persoane fără poziție precisă · {busy ? '–' : directory.unplaced}
+        </Link>}
       </footer>}
     </section>
-    {directory && <p className="mt-3 text-sm text-ink-soft">{mode === 'people'
+    {density && snapshot && <p className="mt-3 text-sm text-ink-soft">Densitatea include doar adresele cu poziție la număr stradal sau confirmată manual.</p>}
+    {directory && !density && <p className="mt-3 text-sm text-ink-soft">{mode === 'people'
       ? 'Selectează un grup pentru a apropia harta sau un pin pentru a vedea cine locuiește acolo.'
       : 'Gospodăriile sunt estimate după adresă, inclusiv bloc, scară și apartament. Cazurile incerte sunt numărate separat.'}</p>}
   </div>;

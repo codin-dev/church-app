@@ -19,9 +19,24 @@ router.get('/overview', controller.overview);
 router.use(authorize('view_map_locations'), authorize('view_members'));
 router.get('/changes', controller.changes);
 router.get('/points', controller.points);
-router.get('/points/:id', validate([
-  param('id').isInt({ min: 1, max: 2147483647 }).withMessage('Identificator invalid.'),
-]), controller.occupants);
+const pointId = param('id').isInt({ min: 1, max: 2147483647 }).withMessage('Identificator invalid.');
+const filters = [
+  body().isObject().withMessage('Filtre invalide.'),
+  body('minAge').optional().custom(value => Number.isInteger(value) && value >= 0 && value <= 130)
+    .withMessage('Vârsta minimă este invalidă.'),
+  body('maxAge').optional().custom((value, { req }) => Number.isInteger(value) && value >= 0 && value <= 130
+    && (req.body.minAge === undefined || value >= req.body.minAge)).withMessage('Vârsta maximă este invalidă.'),
+  body('gender').optional().custom(value => value === 'F' || value === 'M').withMessage('Gen invalid.'),
+  body('membership').optional().custom(value => value === 'registered' || value === 'adherent')
+    .withMessage('Tip de apartenență invalid.'),
+  body('locality').optional().isString().bail().trim()
+    .custom(value => value.length > 0 && value.length <= 255 && !value.includes('\0')).withMessage('Localitate invalidă.'),
+  body('tagId').optional().custom(value => Number.isInteger(value) && value > 0 && value <= 2147483647)
+    .withMessage('Etichetă invalidă.'),
+];
+router.post('/points', validate(filters), controller.points);
+router.get('/points/:id', validate([pointId]), controller.occupants);
+router.post('/points/:id', validate([pointId, ...filters]), controller.occupants);
 router.get('/pins', controller.pins);
 router.post('/search', validate([
   body('name').isString().withMessage('Scrieți un nume.').bail().trim()

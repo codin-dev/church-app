@@ -8,11 +8,13 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import { LocateFixed, Minus, Plus } from 'lucide-react';
 import type { FocusTarget } from './useMemberFocus';
 import type { Mode, Snapshot } from './useLiveMap';
+import { densityCells, densityColor } from './density';
 import './communityMap.css';
 
 interface Props {
   data: Snapshot;
   mode: Mode;
+  density: boolean;
   focus?: FocusTarget;
   focusKey: string | null;
   onSelect: (id: number | null) => void;
@@ -28,8 +30,13 @@ function badge(count: number, kind: 'cluster' | 'point' | 'area', uncertain = fa
   });
 }
 
-function bounds(data: Snapshot) {
+function bounds(data: Snapshot, density: boolean) {
   const result = L.latLngBounds([]);
+  if (density) {
+    const { cells, size } = densityCells(data, 'people');
+    for (const cell of cells) result.extend(areaBounds(cell, size));
+    return result;
+  }
   if ('points' in data) {
     for (const p of data.points) result.extend([p.latitude, p.longitude]);
   } else {
@@ -40,6 +47,22 @@ function bounds(data: Snapshot) {
 
 function areaBounds(cell: { x: number; y: number }, size: number) {
   return L.latLngBounds([cell.y * size, cell.x * size], [(cell.y + 1) * size, (cell.x + 1) * size]);
+}
+
+function densityLayer(data: Snapshot, mode: Mode) {
+  const layer = L.layerGroup();
+  const { cells, size } = densityCells(data, mode);
+  for (const cell of cells) {
+    const color = densityColor(cell.count);
+    const countLabel = mode === 'people'
+      ? (cell.count === 1 ? 'O persoană' : cell.count + ' persoane')
+      : (cell.count === 1 ? 'O gospodărie' : cell.count + ' gospodării');
+    L.rectangle(areaBounds(cell, size), {
+      className: 'community-density-cell',
+      color, fillColor: color, weight: 1.5, fillOpacity: 0.62,
+    }).bindTooltip(countLabel, { sticky: true }).bindPopup(countLabel).addTo(layer);
+  }
+  return layer;
 }
 
 function layerFor(map: L.Map, data: Snapshot, mode: Mode, onSelect: Props['onSelect'], focusedId?: number) {
@@ -86,11 +109,11 @@ function layerFor(map: L.Map, data: Snapshot, mode: Mode, onSelect: Props['onSel
   return layer;
 }
 
-export default function MapCanvas({ data, mode, focus, focusKey, onSelect }: Props) {
+export default function MapCanvas({ data, mode, density, focus, focusKey, onSelect }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const ref = useRef<L.Map | null>(null);
   const [error, setError] = useState(false);
-  const extent = useRef(bounds(data));
+  const extent = useRef(bounds(data, density));
   const lastFocus = useRef<string | null>(null);
   const { latitude, longitude, kind, pointId } = focus ?? {};
 
@@ -121,12 +144,12 @@ export default function MapCanvas({ data, mode, focus, focusKey, onSelect }: Pro
 
   useEffect(() => {
     const map = ref.current!;
-    extent.current = bounds(data);
-    const layer = layerFor(map, data, mode, onSelect, pointId).addTo(map);
+    extent.current = bounds(data, density);
+    const layer = (density ? densityLayer(data, mode) : layerFor(map, data, mode, onSelect, pointId)).addTo(map);
     const clear = () => onSelect(null);
     map.on('click', clear);
     return () => { map.off('click', clear); layer.remove(); };
-  }, [data, mode, onSelect, pointId]);
+  }, [data, mode, density, onSelect, pointId]);
 
   useEffect(() => {
     const map = ref.current!;
@@ -153,7 +176,7 @@ export default function MapCanvas({ data, mode, focus, focusKey, onSelect }: Pro
   }, [focusKey, latitude, longitude, kind]);
 
   return <>
-    <div ref={host} className="community-canvas absolute inset-0 isolate" role="region" aria-label="Harta comunității"/>
+    <div ref={host} className="community-canvas absolute inset-0 isolate" role="region" aria-label={density ? "Harta de densitate" : "Harta comunității"}/>
     <div className="absolute right-3 top-3 flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-md">
       <button className="p-3 hover:bg-ground" aria-label="Apropie" onClick={() => ref.current?.zoomIn()}><Plus size={19}/></button>
       <button className="p-3 hover:bg-ground" aria-label="Depărtează" onClick={() => ref.current?.zoomOut()}><Minus size={19}/></button>

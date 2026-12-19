@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Added a density layer and combined age, gender, membership type, locality and tag filters to the community map.
+
 - Search the community map by member name and open a member’s current address directly from their record.
 
 - Added a live community map with separate permissions for area counts and precise pins, household grouping, offline geocoding for Romania without an API key, and manual address correction. Map backgrounds load from OpenStreetMap.

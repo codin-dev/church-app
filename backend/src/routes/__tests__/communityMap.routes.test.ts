@@ -42,9 +42,17 @@ function request(path: string, name?: string) {
   });
 }
 
+function filtered(path: string, filters: Record<string, unknown>) {
+  return fetch(base + path, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(filters),
+  });
+}
+
 describe.skipIf(!binDir && !mustRun)('community map access with the live permission store', () => {
   beforeAll(async () => {
-    await pg.start('096');
+    await pg.start('097');
     const fresh = await pg.freshDb();
     db = fresh.db;
     holder.pool = fresh.pool;
@@ -78,7 +86,8 @@ describe.skipIf(!binDir && !mustRun)('community map access with the live permiss
   it.each([0, 1, 2, 3, 4, 5, 6, 7])('checks each endpoint for permission mask %i', async mask => {
     await grant(...[map, precise, directory].filter((_, bit) => mask & (1 << bit)));
     expect((await request('/overview')).status).toBe(mask & 1 ? 200 : 403);
-    for (const response of [await request('/changes'), await request('/points'), await request('/points/' + id), await request('/pins'), await request('/search', 'Test'), await request('/members/' + id)]) {
+    for (const response of [await request('/changes'), await request('/points'), await request('/points/' + id), await filtered('/points', {}),
+      await filtered('/points/' + id, {}), await request('/pins'), await request('/search', 'Test'), await request('/members/' + id)]) {
       expect(response.status).toBe(mask === 7 ? 200 : 403);
       expect(response.headers.get('cache-control')).toContain('no-store');
     }
@@ -93,6 +102,73 @@ describe.skipIf(!binDir && !mustRun)('community map access with the live permiss
     expect(await response.json()).toEqual({ success: true, data: {
       cellSizeDegrees: 0.02, cells: [{ x: 1250, y: 2250, count: 5 }], visibleCount: 5,
     } });
+  });
+
+  it('keeps cohort filters away from aggregate access even when a cell is large enough', async () => {
+    await grant(map);
+    const original = await (await request('/overview')).json();
+    expect(original.data.visibleCount).toBe(5);
+    expect(await (await request('/overview?gender=F&minAge=20&tagId=1')).json()).toEqual(original);
+    expect((await filtered('/points', { gender: 'F' })).status).toBe(403);
+  });
+
+  it('combines filters, preserves shared pin IDs and counts approximate matches as unplaced', async () => {
+    await grant(map, precise, directory);
+    holder.connection = db;
+    await db.query('BEGIN');
+    try {
+      const tag = (await db.query("INSERT INTO member_tags (name, name_key) VALUES ('Example', 'example-filter') RETURNING id")).rows[0].id;
+      const { rows } = await db.query(`
+        INSERT INTO members (first_name, last_name, full_name, birth_date, gender, is_registered_member,
+                             address_city, address_street, address_street_no)
+        SELECT 'Example', n::text, 'Example ' || n, (current_date - interval '24 years')::date,
+               CASE WHEN n = 1 OR n = 4 THEN 'M' ELSE 'F' END,
+               n <> 5, CASE WHEN n = 6 THEN 'Other' ELSE 'Filter Example' END, 'Sample', '1'
+        FROM generate_series(1, 7) n RETURNING id`);
+      const ids = rows.map(row => row.id);
+      await db.query(`
+        INSERT INTO member_locations (member_id, latitude, longitude, precision_level)
+        SELECT id, 47, 21, CASE WHEN n = 3 THEN 'street' ELSE 'house' END
+        FROM unnest($1::int[]) WITH ORDINALITY AS people(id, n)`, [ids]);
+      await db.query("UPDATE members SET birth_date = (current_date - interval '50 years')::date WHERE id = $1", [ids[6]]);
+      await db.query('INSERT INTO member_tag_assignments (member_id, tag_id) SELECT unnest($1::int[]), $2',
+        [ids.slice(0, 7), tag]);
+      const filters = { minAge: 18, maxAge: 29, gender: 'F', membership: 'registered', locality: 'filter example', tagId: tag };
+      const response = await filtered('/points', filters);
+      expect(response.status).toBe(200);
+      const data = (await response.json()).data;
+      expect(data.points).toEqual([{ id: ids[0], latitude: 47, longitude: 21, people: 1, households: 1, uncertain: 0 }]);
+      expect(data.unplaced).toBe(1);
+      expect(data.options.localities).toEqual(expect.arrayContaining(['Filter Example', 'Other']));
+      expect(data.options.tags).toContainEqual({ id: tag, name: 'Example' });
+      const { units } = (await (await filtered('/points/' + ids[0], filters)).json()).data;
+      expect(units[0].residents.map((resident: { id: number }) => resident.id)).toEqual([ids[1]]);
+      expect(units[0].residents[0]).not.toHaveProperty('matches');
+      expect((await filtered('/points', { minAge: 70, maxAge: 18 })).status).toBe(400);
+      expect((await filtered('/points', { tagId: '1' })).status).toBe(400);
+    } finally {
+      await db.query('ROLLBACK');
+      holder.connection = null;
+    }
+  });
+
+  it('invalidates live filters after tag assignments and demographic updates', async () => {
+    await grant(map, precise, directory);
+    const stop = await mapChanges.listen(holder.pool!);
+    const revision = async () => (await (await request('/changes')).json()).data.revision;
+    try {
+      const tag = (await db.query("INSERT INTO member_tags (name, name_key) VALUES ('Sample', 'sample-filter') RETURNING id")).rows[0].id;
+      const before = await revision();
+      await db.query('INSERT INTO member_tag_assignments (member_id, tag_id) VALUES ($1, $2)', [id, tag]);
+      await expect.poll(revision).not.toBe(before);
+      const assigned = await revision();
+      await db.query("UPDATE members SET gender = 'M' WHERE id = $1", [id]);
+      await expect.poll(revision).not.toBe(assigned);
+    } finally {
+      stop();
+      await db.query("UPDATE members SET gender = 'F' WHERE id = $1", [id]);
+      await db.query("DELETE FROM member_tags WHERE name_key = 'sample-filter'");
+    }
   });
 
   it('distinguishes namesakes and only returns current coordinates when a result is opened', async () => {

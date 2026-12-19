@@ -4,6 +4,7 @@ import { ChevronRight, House, MapPin, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatted, type AddressRow } from './address-quality/quality';
 import type { MapPoint } from './useLiveMap';
+import { countFilters, emptyFilters, type MapFilters } from './filters';
 
 interface Occupants {
   latitude: number;
@@ -11,7 +12,7 @@ interface Occupants {
   units: { uncertain: boolean; residents: Pick<AddressRow, 'id' | 'full_name' | Extract<keyof AddressRow, `address_${string}`>>[] }[];
 }
 
-export default function OccupantPanel({ point, close }: { point: MapPoint; close: () => void }) {
+export default function OccupantPanel({ point, filters, close }: { point: MapPoint; filters: MapFilters; close: () => void }) {
   return (
     <aside className="absolute inset-x-2 bottom-6 max-h-[55%] overflow-auto rounded-2xl border border-line bg-surface shadow-sheet sm:inset-auto sm:left-4 sm:top-4 sm:max-h-[88%] sm:w-80"
       aria-label="Persoane la această poziție" onKeyDown={event => { if (event.key === 'Escape') close(); }}>
@@ -20,12 +21,12 @@ export default function OccupantPanel({ point, close }: { point: MapPoint; close
           {point.people === 1 ? 'O persoană' : point.people + ' persoane'} · {point.households === 1 ? 'o gospodărie' : point.households + ' gospodării'}</h2>
         <button autoFocus onClick={close} className="rounded-lg p-2 hover:bg-ground" aria-label="Închide detaliile"><X size={18}/></button>
       </div>
-      <OccupantList point={point}/>
+      <OccupantList point={point} filters={filters}/>
     </aside>
   );
 }
 
-export function OccupantList({ point, highlightId }: { point: MapPoint; highlightId?: number }) {
+export function OccupantList({ point, highlightId, filters = emptyFilters }: { point: MapPoint; highlightId?: number; filters?: MapFilters }) {
   const [data, setData] = useState<Occupants>();
   const [failed, setFailed] = useState(false);
 
@@ -34,13 +35,15 @@ export function OccupantList({ point, highlightId }: { point: MapPoint; highligh
     const { signal } = controller;
     setData(undefined);
     setFailed(false);
-    api.get<Occupants>('/community-map/points/' + point.id, signal).then(({ data }) => {
+    const path = '/community-map/points/' + point.id;
+    const request = countFilters(filters) ? api.post<Occupants>(path, filters, true, signal) : api.get<Occupants>(path, signal);
+    request.then(({ data }) => {
       if (signal.aborted) return;
       if (!data || data.latitude !== point.latitude || data.longitude !== point.longitude) setFailed(true);
       else setData(data);
     }).catch(() => { if (!signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [point]);
+  }, [point, filters]);
 
   return failed ? <p role="alert" className="p-4 text-sm">Poziția nu mai este disponibilă. Selectează din nou pe hartă.</p>
         : !data ? <p role="status" className="p-4">Se încarcă…</p>

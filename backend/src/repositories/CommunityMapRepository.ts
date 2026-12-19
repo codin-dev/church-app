@@ -1,4 +1,5 @@
 import { pool } from '../config/database';
+import type { CommunityMapFilters } from '../types/communityMap';
 import { buildDiacriticRegex } from '../utils/stringUtils';
 
 const currentMembers = `
@@ -26,7 +27,7 @@ export class CommunityMapRepository {
     return rows;
   }
 
-  async directory(selectedId?: number) {
+  async directory(filters: CommunityMapFilters, selectedId?: number) {
     // Only the requested point needs names. Other rows let the service detect
     // incomplete unit information and conflicting positions across the directory.
     const { rows } = await pool.query(`
@@ -35,8 +36,28 @@ export class CommunityMapRepository {
              l.latitude, l.longitude, l.precision_level,
              CASE WHEN (l.latitude, l.longitude) = (
                SELECT latitude, longitude FROM member_locations WHERE member_id = $1
-             ) THEN m.full_name END AS full_name
-      ${currentMembers} ORDER BY m.id`, [selectedId ?? null]);
+             ) THEN m.full_name END AS full_name,
+             ( ($2::int IS NULL OR extract(year FROM age(current_date, m.birth_date)) >= $2)
+               AND ($3::int IS NULL OR extract(year FROM age(current_date, m.birth_date)) <= $3)
+               AND ($4::text IS NULL OR m.gender = $4)
+               AND ($5::boolean IS NULL OR m.is_registered_member = $5)
+               AND ($6::text IS NULL OR lower(btrim(m.address_city)) = lower($6))
+               AND ($7::int IS NULL OR EXISTS (
+                 SELECT 1 FROM member_tag_assignments a WHERE a.member_id = m.id AND a.tag_id = $7
+               ))
+             ) AS matches
+      ${currentMembers} ORDER BY m.id`, [
+      selectedId ?? null, filters.minAge ?? null, filters.maxAge ?? null, filters.gender ?? null,
+      filters.membership ? filters.membership === 'registered' : null,
+      filters.locality ?? null, filters.tagId ?? null,
+    ]);
+    return rows;
+  }
+
+  async tagOptions() {
+    const { rows } = await pool.query<{ id: number; name: string }>(
+      'SELECT id, name FROM member_tags ORDER BY lower(name), id',
+    );
     return rows;
   }
 

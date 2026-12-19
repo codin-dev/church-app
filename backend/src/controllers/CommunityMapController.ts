@@ -14,12 +14,14 @@ export class CommunityMapController {
     if (!res.destroyed) res.json({ success: true, data });
   });
 
-  points = asyncHandler(async (_req, res) => {
-    res.json({ success: true, data: await this.service.points() });
+  points = asyncHandler(async (req, res) => {
+    const filters = req.method === 'POST' ? req.body : undefined;
+    res.json({ success: true, data: await this.service.points(filters) });
   });
 
   occupants = asyncHandler(async (req, res) => {
-    res.json({ success: true, data: await this.service.occupants(Number(req.params.id)) });
+    const filters = req.method === 'POST' ? req.body : undefined;
+    res.json({ success: true, data: await this.service.occupants(Number(req.params.id), filters) });
   });
 
   pins = asyncHandler(async (_req, res) => {
