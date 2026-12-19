@@ -9,6 +9,7 @@ import { config } from '../../config/env';
 import { errorHandler } from '../../middleware/errorHandler';
 import { mapChanges } from '../../services/MapChanges';
 import routes from '../communityMap.routes';
+import publicChurchRoutes from '../publicChurch.routes';
 
 const holder = vi.hoisted(() => ({ pool: null as Pool | null, connection: null as Client | null }));
 vi.mock('../../config/database', () => ({
@@ -19,7 +20,7 @@ const pg = new ThrowawayPostgres();
 const map = 'view_community_map';
 const precise = 'view_map_locations';
 const directory = 'view_members';
-const app = express().use(express.json()).use('/map', routes).use(errorHandler);
+const app = express().use(express.json()).use('/map', routes).use('/church', publicChurchRoutes).use(errorHandler);
 let server: ReturnType<typeof app.listen>;
 let db: Client;
 let token: string;
@@ -52,7 +53,7 @@ function filtered(path: string, filters: Record<string, unknown>) {
 
 describe.skipIf(!binDir && !mustRun)('community map access with the live permission store', () => {
   beforeAll(async () => {
-    await pg.start('097');
+    await pg.start('100');
     const fresh = await pg.freshDb();
     db = fresh.db;
     holder.pool = fresh.pool;
@@ -77,6 +78,57 @@ describe.skipIf(!binDir && !mustRun)('community map access with the live permiss
   afterAll(async () => {
     server?.close();
     await pg.stop();
+  });
+
+  it('publishes only the reviewed church pin and removes it when the address changes or an admin hides it', async () => {
+    const point = { latitude: 45.1234, longitude: 25.4321 };
+    const address = 'Strada Exemplului 12';
+    const locality = 'Oraș Fictiv';
+    const publicResponse = () => fetch(base.replace(/map$/, 'church') + '/location');
+    const publicLocation = async () => {
+      const response = await publicResponse();
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      return (await response.json()).data;
+    };
+    const adminId = (await db.query("INSERT INTO users (email, password) VALUES ('admin-test@example.com', 'unused') RETURNING id")).rows[0].id;
+    await db.query("INSERT INTO user_roles SELECT $1, id FROM roles WHERE name = 'admin'", [adminId]);
+    const adminToken = jwt.sign({ userId: adminId, email: 'admin-test@example.com' }, config.jwt.secret);
+    const churchRequest = (path = '', payload?: object, bearer = adminToken) => fetch(base + '/church-location' + path, {
+      method: payload ? 'PUT' : 'GET',
+      headers: { Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' },
+      body: payload && JSON.stringify(payload),
+    });
+    const preview = async () => (await (await churchRequest()).json()).data;
+
+    expect(await publicLocation()).toBeNull();
+    await db.query("INSERT INTO church_settings (setting_key, setting_value) VALUES ('church_address', $1), ('church_locality', $2)", [address, locality]);
+    expect(await publicLocation()).toEqual({ address, locality, pin: null });
+
+    const version = (await preview()).version;
+    expect((await churchRequest('', { version, ...point })).status).toBe(204);
+    const publishData = { version: (await preview()).version, published: true };
+    await grant(map, precise, directory, 'manage_settings');
+    expect((await churchRequest('/publication', publishData, token)).status).toBe(403);
+    expect(await publicLocation()).toEqual({ address, locality, pin: null });
+    expect((await churchRequest('/publication', publishData)).status).toBe(204);
+    expect(await publicLocation()).toEqual({ address, locality, pin: point });
+
+    await db.query("UPDATE church_settings SET setting_value = $1 WHERE setting_key = 'church_address'", [address]);
+    expect(await publicLocation()).toEqual({ address, locality, pin: point });
+
+    const previous = await preview();
+    await db.query("UPDATE church_settings SET setting_value = 'Altă localitate' WHERE setting_key = 'church_locality'");
+    await db.query("UPDATE church_settings SET setting_value = $1 WHERE setting_key = 'church_locality'", [locality]);
+    expect(await publicLocation()).toEqual({ address, locality, pin: null });
+    expect((await churchRequest('', { ...point, version: previous.version })).status).toBe(409);
+    expect((await churchRequest('/publication', { version: (await preview()).version, published: true })).status).toBe(409);
+    expect((await churchRequest('', { ...point, version: (await preview()).version })).status).toBe(204);
+    expect((await churchRequest('/publication', { version: (await preview()).version, published: true })).status).toBe(204);
+    expect((await churchRequest('/publication', { version: (await preview()).version, published: false })).status).toBe(204);
+    expect(await publicLocation()).toEqual({ address, locality, pin: null });
+    expect(await preview()).toMatchObject({ pin: point, published: false });
+    await db.query("DELETE FROM church_settings WHERE setting_key IN ('church_address', 'church_locality', 'church_map_location')");
   });
 
   it('rejects anonymous access', async () => {
