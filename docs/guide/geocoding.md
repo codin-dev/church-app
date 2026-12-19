@@ -56,3 +56,9 @@ With precise access, combine age, gender, membership type, locality and tag filt
 From a precise member pin, open the nearby members view. The center person is excluded, and other residents at the same address can appear at zero distance. The church distance view uses a pin confirmed by a user who can manage settings and has full map access. Use the same view to move the pin if the church relocates.
 
 Choose a radius between 500 m and 50 km from the presets. The map shows straight-line distances and distance rings. Only active people with house-level or confirmed coordinates enter the results, which are sorted by distance. The panel counts people omitted due to insufficient precision.
+
+## Public church location
+
+The signed-out homepage shows the address and locality from Church Settings. Open the church distance view and edit the church pin to preview its address and position. An administrator can use “Publică pinul” to show the map and directions on the homepage. Both use the confirmed building coordinates. Use “Ascunde pinul public” to remove the public map and directions while keeping the same internal reference for distances.
+
+Changing the address or locality hides the public pin immediately. Open the editor again, verify the building, confirm the pin, and publish it when ready. Changes to the pin itself also require a new publication. The public endpoint returns only the building address, locality and published coordinates.

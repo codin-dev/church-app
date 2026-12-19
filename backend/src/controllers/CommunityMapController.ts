@@ -1,9 +1,11 @@
+import { ChurchLocationService } from '../services/ChurchLocationService';
 import type { AuthenticatedRequest } from '../types';
 import { mapChanges } from '../services/MapChanges';
 import { asyncHandler } from '../middleware/errorHandler';
 import { CommunityMapService } from '../services/CommunityMapService';
 
 export class CommunityMapController {
+  private readonly churchLocation = new ChurchLocationService();
   private readonly service = new CommunityMapService();
 
   overview = asyncHandler(async (_req, res) => {
@@ -36,8 +38,17 @@ export class CommunityMapController {
   });
 
   confirmChurchLocation = asyncHandler(async (req: AuthenticatedRequest, res) => {
-    const { latitude, longitude } = req.body;
-    await this.service.confirmChurchLocation({ latitude, longitude }, req.user!.id);
+    const { latitude, longitude, version } = req.body;
+    await this.churchLocation.confirm({ latitude, longitude }, req.user!.id, version);
+    res.sendStatus(204);
+  });
+
+  previewChurchLocation = asyncHandler(async (_req, res) => {
+    res.json({ success: true, data: await this.churchLocation.preview() });
+  });
+
+  publishChurchLocation = asyncHandler(async (req, res) => {
+    await this.churchLocation.setVisibility(req.body.version, req.body.published);
     res.sendStatus(204);
   });
 

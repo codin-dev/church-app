@@ -24,6 +24,7 @@ export const settingsModule: SeedModule = {
         [key, value]
       );
     }
+    await client.query('INSERT INTO church_location_publication DEFAULT VALUES ON CONFLICT DO NOTHING');
     log(`church_settings: ${Object.keys(SETTINGS).length} chei`);
 
     // The fake data covers every feature: servant types, terms, commitments and the texts of the Pentecostal template
