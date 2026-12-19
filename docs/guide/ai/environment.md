@@ -25,7 +25,6 @@ Coolify's magic variables are generated on the first deploy, kept across redeplo
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (default empty) | the same | Empty: the backend makes a pair on its first start and keeps it in the database, encrypted with the e-mail key. Both set: they win (a migration or a restore keeps the old pair). Only one set: both are ignored with a warning |
 | `UPDATE_FEED_URL` (not in the file) | none: the Coolify file does not pass it, so the address baked into the image is used | No. The backend fetches that public file every 12 hours to tell administrators and secretaries about new versions; it needs outbound HTTPS to `gist.githubusercontent.com`. An unreachable address only hides the notice |
 | `BACKUP_KEEP`, `JWT_ACCESS_EXPIRY`, `JWT_REFRESH_EXPIRY`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX_REQUESTS`, `PUBLIC_CERTIFICATE_OTP_RATE_LIMIT_PER_HOUR`, `NOTIFICATION_PROVIDER` | the same | Yes (defaults `7`, `15m`, `7d`, `900000`, `1000`, `200`, `console`), then Redeploy |
-
 | `GEOCODING_PROVIDER_ORDER`, `GEOAPIFY_GEOCODING_KEY`, `TOMTOM_GEOCODING_KEY`, `TOMTOM_GEOCODING_STORAGE_APPROVED`, `TOMTOM_GEOCODING_COMPARISON_APPROVED` | the same | Optional. Enter keys through the resource's environment settings and redeploy. See [hybrid geocoding](../hybrid-geocoding.md) before enabling a provider |
 
 The songs hub needs no variable: an administrator connects it in Setări → "Bibliotecă de cântări", and the "Cântări" menu item then opens the hub. The reverse proxy must overwrite `X-Forwarded-Host` (Coolify's does).

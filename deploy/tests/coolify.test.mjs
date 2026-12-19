@@ -156,12 +156,18 @@ test('optional settings are listed with defaults, and an empty value is what the
     GEOCODING_PROVIDER_ORDER: '', GEOAPIFY_GEOCODING_KEY: '', TOMTOM_GEOCODING_KEY: '',
     TOMTOM_GEOCODING_STORAGE_APPROVED: 'false', TOMTOM_GEOCODING_COMPARISON_APPROVED: 'false',
   });
-  const set = config(rendered.stdout, { ...MAGIC, VAPID_PUBLIC_KEY: 'old-public', VAPID_PRIVATE_KEY: 'old-private', BACKUP_KEEP: '14' });
+  const set = config(rendered.stdout, {
+    ...MAGIC, VAPID_PUBLIC_KEY: 'old-public', VAPID_PRIVATE_KEY: 'old-private', BACKUP_KEEP: '14',
+    GEOCODING_PROVIDER_ORDER: 'geoapify', GEOAPIFY_GEOCODING_KEY: 'example',
+  });
   assert.equal(set.status, 0, set.stderr);
   assert.equal(set.json.services.backend.environment.VAPID_PUBLIC_KEY, 'old-public');
   assert.equal(set.json.services.backend.environment.VAPID_PRIVATE_KEY, 'old-private');
   assert.equal(set.json.services.backend.environment.BACKUP_KEEP, '14');
   assert.equal('VAPID_PUBLIC_KEY' in set.json.services.frontend.environment, false);
+  assert.equal(set.json.services.backend.environment.GEOCODING_PROVIDER_ORDER, 'geoapify');
+  assert.equal(set.json.services.backend.environment.GEOAPIFY_GEOCODING_KEY, 'example');
+  assert.equal('GEOAPIFY_GEOCODING_KEY' in set.json.services.frontend.environment, false);
 });
 
 test('the backend keeps uploads and backups in volumes, next to the database volume', () => {
