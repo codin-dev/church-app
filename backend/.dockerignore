@@ -7,4 +7,6 @@ dist
 uploads
 *.md
 !CHANGELOG.md
-geodata/
+geodata/*
+!geodata/NOTICE
+!geodata/romania.sqlite

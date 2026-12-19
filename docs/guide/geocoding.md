@@ -27,17 +27,15 @@ SELECT precision_level, count(*) FROM member_locations GROUP BY precision_level;
 
 ## Building from source
 
-The Docker stage `geodata` downloads the public Romanian OpenStreetMap extract from Geofabrik during the build. The runtime image ships only the derived index and its license notice under `/app/geodata/`. See [the data notice](../../backend/scripts/geocoding-notice.txt) for the source and license. Map data © OpenStreetMap contributors, ODbL 1.0.
+The release and source install scripts prepare the address index before building the backend image. Preparation downloads the public Romanian OpenStreetMap extract from Geofabrik with `curl` and uses Docker to generate the SQLite index. The backend image packages the resulting file and its license notice under `/app/geodata/`. See [the data notice](../../backend/geodata/NOTICE) for the source and license. Map data © OpenStreetMap contributors, ODbL 1.0.
 
-For development outside Docker, run the following from the repository root with Docker available.
+Before building the image directly or starting the backend outside Docker, run this from the repository root with Docker and `curl` available.
 
 ```sh
-docker build --target geodata -t church-geodata backend
-mkdir -p backend/geodata
-docker run --rm church-geodata cat /geo/romania.sqlite > backend/geodata/romania.sqlite
+bash backend/scripts/prepare-geodata.sh
 ```
 
-Start the backend from `backend/`. Without the database file the worker leaves jobs pending. A new image updates the reference data. Existing pins stay in place until the address is edited or reviewed.
+Preparation reuses an existing `backend/geodata/romania.sqlite`. Remove that generated file before preparing a fresh index. Start a local backend from `backend/`. A build without a prepared index is suitable for CI and leaves geocoding jobs pending. Existing pins stay in place until the address is edited or reviewed.
 
 ## Community map
 
