@@ -22,6 +22,7 @@ const callsTo = (marker: string) => query.mock.calls.filter(([sql]) => String(sq
 
 beforeEach(() => {
   vi.clearAllMocks();
+  query.mockReset();
   findByEmail.mockResolvedValue({ id: 20, email: 'dan.lupu@example.ro' });
   sendPasswordResetEmail.mockResolvedValue(undefined);
 });
@@ -38,25 +39,26 @@ describe('password reset tokens', () => {
   });
 
   it('consumes the token in one conditional update, looked up by its hash', async () => {
-    query.mockResolvedValue({ rows: [{ user_id: 20, expires_at: new Date(Date.now() + 60_000) }] });
+    query.mockResolvedValue({ rows: [{ user_id: 20 }] });
     await new AuthService().resetPassword('a'.repeat(64), 'NewPassw0rd');
     const [sql, params] = callsTo('UPDATE password_reset_tokens')[0];
     expect(sql).toMatch(/used = false/);
+    expect(sql).toContain('expires_at > $2');
     expect(sql).toMatch(/RETURNING/);
-    expect(params).toEqual([sha256('a'.repeat(64))]);
-    expect(callsTo('SELECT user_id')).toHaveLength(0);
+    expect(params).toEqual([sha256('a'.repeat(64)), expect.any(Date)]);
+    expect(callsTo('SELECT expires_at')).toHaveLength(0);
     expect(setPassword).toHaveBeenCalledWith(20, expect.any(String));
   });
 
-  it('refuses a token that is unknown or already used, without changing the password', async () => {
-    query.mockResolvedValue({ rows: [] });
-    await expect(new AuthService().resetPassword('b'.repeat(64), 'NewPassw0rd')).rejects.toThrow();
-    expect(setPassword).not.toHaveBeenCalled();
-  });
-
-  it('refuses an expired token', async () => {
-    query.mockResolvedValue({ rows: [{ user_id: 20, expires_at: new Date(Date.now() - 60_000) }] });
-    await expect(new AuthService().resetPassword('c'.repeat(64), 'NewPassw0rd')).rejects.toThrow('expirat');
+  it.each([
+    [[], 'este invalid'],
+    [[{ expired: true }], 'a expirat'],
+    [[{ expired: false }], 'a fost deja folosit'],
+  ])('reports reset link failures for status rows %j', async (rows, message) => {
+    query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows });
+    await expect(new AuthService().resetPassword('b'.repeat(64), 'NewPassw0rd')).rejects.toThrow(message);
+    const [updateParams, lookupParams] = query.mock.calls.map(([, params]) => params);
+    expect(lookupParams).toEqual(updateParams);
     expect(setPassword).not.toHaveBeenCalled();
   });
 });

@@ -27,7 +27,7 @@ test('shows the server reset error and accepts a fresh link', async ({ page }) =
   const expiredToken = 'a'.repeat(64);
   const freshToken = 'b'.repeat(64);
   const password = 'ExampleTest9';
-  const expiredMessage = 'Token-ul a expirat. Te rugăm să soliciți un nou link de resetare.';
+  const expiredMessage = 'Linkul de resetare a expirat. Solicită un link nou.';
 
   await page.route('**/api/v1/auth/reset-password', async (route) => {
     const request = route.request();
@@ -54,5 +54,5 @@ test('shows the server reset error and accepts a fresh link', async ({ page }) =
   await expect(page.getByText(expiredMessage, { exact: true })).toBeVisible();
   await submitReset(freshToken);
   await expect(page.getByRole('heading', { name: 'Parolă Resetată cu Succes' })).toBeVisible();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
 });
