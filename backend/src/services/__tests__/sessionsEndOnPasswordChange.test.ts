@@ -78,6 +78,22 @@ describe.skipIf(!binDir)('sessions after a password change or reset', () => {
 
     expect(await refreshes(stolen.refreshToken)).toBe(false);
     expect(await accepted(stolen.accessToken)).toBe(false);
+    await expect(new AuthService().resetPassword('tok', OLD)).rejects.toThrow('a fost deja folosit');
+  });
+
+  it('reports an expired reset link on every attempt without spending it', async () => {
+    const userId = await account();
+    const token = 'expired-test-link';
+    await db.query(
+      `INSERT INTO password_reset_tokens (user_id, token, expires_at)
+       VALUES ($1, encode(sha256($2::bytea), 'hex'), NOW() - INTERVAL '1 hour')`,
+      [userId, token]);
+
+    const service = new AuthService();
+    await expect(service.resetPassword(token, NEW)).rejects.toThrow('a expirat');
+    await expect(service.resetPassword(token, NEW)).rejects.toThrow('a expirat');
+    const { rows: [link] } = await db.query('SELECT used FROM password_reset_tokens WHERE user_id = $1', [userId]);
+    expect(link.used).toBe(false);
   });
 
   it('logout ends the session of the refresh token it is given, not the others', async () => {

@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Tell users whether a password reset link is invalid, expired or already used, and let them reveal either password field to check what they typed. Updated Axios to fix security advisories.
+
 ## [1.9.0] - 2026-12-19
 
 - Show the church address on the public homepage and let administrators publish or hide a confirmed building pin with directions.

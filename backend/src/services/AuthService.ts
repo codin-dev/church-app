@@ -466,24 +466,32 @@ export class AuthService {
       throw new ValidationError('Parola trebuie să conțină cel puțin o cifră');
     }
 
-    // One conditional update spends the token, so two requests with the same link cannot both succeed
+    const tokenHash = hashResetToken(token);
+    const now = new Date();
+    // Only a valid, unused token can be spent, even when two requests arrive together.
     const spent = await pool.query(
       `UPDATE password_reset_tokens
        SET used = true, used_at = CURRENT_TIMESTAMP
-       WHERE token = $1 AND used = false
-       RETURNING user_id, expires_at`,
-      [hashResetToken(token)]
+       WHERE token = $1 AND used = false AND expires_at > $2
+       RETURNING user_id`,
+      [tokenHash, now]
     );
 
     if (spent.rows.length === 0) {
-      throw new ValidationError('Token invalid sau expirat. Te rugăm să soliciți un nou link de resetare.');
+      const { rows: [link] } = await pool.query<{ expired: boolean }>(
+        'SELECT expires_at <= $2 AS expired FROM password_reset_tokens WHERE token = $1',
+        [tokenHash, now]
+      );
+      if (!link) {
+        throw new ValidationError('Linkul de resetare este invalid. Solicită un link nou.');
+      }
+      if (link.expired) {
+        throw new ValidationError('Linkul de resetare a expirat. Solicită un link nou.');
+      }
+      throw new ValidationError('Linkul de resetare a fost deja folosit. Solicită un link nou.');
     }
 
     const tokenData = spent.rows[0];
-    if (new Date() > new Date(tokenData.expires_at)) {
-      throw new ValidationError('Token-ul a expirat. Te rugăm să soliciți un nou link de resetare.');
-    }
-
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await setPasswordAndGrantPendingRole(tokenData.user_id, hashedPassword);
     // A reset is how someone takes their account back: every session ends
