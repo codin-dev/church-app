@@ -1,3 +1,4 @@
+import { notifyApprovers, notifyApplicant } from './approvalNotifier';
 import { hasEmailFormat } from '../utils/emailFormat';
 import { RegistrationRepository } from '../repositories/RegistrationRepository';
 import { MemberRepository } from '../repositories/MemberRepository';
@@ -11,8 +12,6 @@ import { Logger } from '../utils/logger';
 import { pdfGenerator } from '../utils/pdfGenerator';
 import { RegistrationRequest, RegistrationChild, Member } from '../types';
 import { normalizePhoneNumber } from '../utils/phoneValidator';
-import { EmailService } from './EmailService';
-import { mayConfirmTo } from '../utils/confirmationEmailGate';
 import { DocumentSignatoriesService } from './DocumentSignatoriesService';
 import { SettingsService } from './SettingsService';
 import { childrenRows } from '../utils/childrenRows';
@@ -50,13 +49,11 @@ export class RegistrationService {
   private registrationRepository: RegistrationRepository;
   private memberRepository: MemberRepository;
   private registryRepository: RegistryRepository;
-  private emailService: EmailService;
 
   constructor() {
     this.registrationRepository = new RegistrationRepository();
     this.memberRepository = new MemberRepository();
     this.registryRepository = new RegistryRepository();
-    this.emailService = new EmailService();
   }
 
   private allocateIncoming(client: PoolClient, registration: RegistrationRequest, userId: number) {
@@ -131,13 +128,9 @@ export class RegistrationService {
       email,
     });
 
+    void notifyApprovers('registration');
     logger.info('Registration request created', { registrationId: registration.id });
-    if (email) {
-      void mayConfirmTo('registration', email, registration.id)
-        .then(may => (may ? this.emailService.sendRegistrationRequestConfirmation(email, `${data.first_name} ${data.last_name}`) : undefined))
-        .catch(() => logger.error('Registration confirmation email could not be sent'));
-    }
-
+    void notifyApplicant({ form: 'registration', row: registration }, 'received');
     return registration;
   }
 
@@ -194,6 +187,7 @@ export class RegistrationService {
       return { member: created, updatedRegistration: row, entry: await this.allocateIncoming(client, row, reviewedBy) };
     });
 
+    void notifyApplicant({ form: 'registration', row: registration }, 'approved');
     // After commit: a failed PDF keeps the number, the request was really received
     const pdfPath = await this.generateRegistrationPDF(
       updatedRegistration,
@@ -245,6 +239,7 @@ export class RegistrationService {
       return row;
     });
 
+    void notifyApplicant({ form: 'registration', row: registration }, 'rejected');
     logger.info('Registration rejected', {
       registrationId: id,
       reviewedBy,

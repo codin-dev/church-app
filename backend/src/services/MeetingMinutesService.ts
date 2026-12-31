@@ -1,3 +1,4 @@
+import { notifyApprovers } from './approvalNotifier';
 import {
   MeetingMinutesRepository,
   MeetingMinute,
@@ -98,6 +99,7 @@ export class MeetingMinutesService {
       meeting_number: meetingNumber,
     });
 
+    void notifyApprovers('minutes');
     logger.info('Meeting minute created', {
       id: meetingMinute.id,
       meeting_number: meetingMinute.meeting_number,

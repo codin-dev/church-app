@@ -1,3 +1,4 @@
+import { notifyApprovers, notifyApplicant } from './approvalNotifier';
 import {
   CertificateRepository,
   CertificateRequest,
@@ -11,7 +12,6 @@ import { CERTIFICATE_TYPES } from './certificateRegistry';
 import { deleteUploadedCertificateFile, streamCertificateFile, streamRequestFile } from './certificateFiles';
 import { NotFoundError, ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
-import { pushNotifications } from './pushNotifications';
 import path from 'path';
 import type * as fsSync from 'fs';
 
@@ -85,7 +85,8 @@ export class CertificateService {
       memberId,
       type: certificateType,
     });
-    pushNotifications.certificateRequested();
+    void notifyApprovers('certificate');
+    void notifyApplicant({ form: 'certificate', userId: requestedBy }, 'received');
 
     // Generate the request PDF immediately for ALL certificate types
     try {

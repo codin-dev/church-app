@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ModuleKey } from '@/lib/modules';
 import { CERTIFICATE_STAFF_PERMISSIONS } from '@/lib/access';
 import {
+  Bell,
   BookOpen,
   FilePen,
   CalendarCheck,
@@ -143,6 +144,7 @@ export function buildMenuCategories(leaderOfThePlural = 'pastorilor'): MenuCateg
       adminExpandedByDefault: false,
       items: [
         { href: '/dashboard/settings', label: 'Setări generale', icon: Settings, permission: 'manage_settings' },
+        { href: "/dashboard/settings/notifications", label: "Notificări de aprobare", icon: Bell, permission: "manage_settings" },
         { href: '/dashboard/settings/webauthn', label: 'Passkeys', icon: KeyRound, permission: 'manage_settings' },
         { href: '/dashboard/settings/sms', label: 'SMS', icon: Smartphone, permission: 'manage_settings' },
         { href: '/dashboard/settings/legal-documents', label: 'Documente legale', icon: FileLock, permission: 'manage_settings' },

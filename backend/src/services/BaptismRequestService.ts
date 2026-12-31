@@ -1,3 +1,4 @@
+import { notifyApprovers, notifyApplicant } from './approvalNotifier';
 import { hasEmailFormat } from '../utils/emailFormat';
 import { BaptismRequestRepository } from '../repositories/BaptismRequestRepository';
 import { RegistryRepository } from '../repositories/RegistryRepository';
@@ -10,9 +11,6 @@ import { Logger } from '../utils/logger';
 import { pdfGenerator } from '../utils/pdfGenerator';
 import { BaptismRequest } from '../types';
 import { normalizePhoneNumber } from '../utils/phoneValidator';
-import { EmailService } from './EmailService';
-import { mayConfirmTo } from '../utils/confirmationEmailGate';
-import { pushNotifications } from './pushNotifications';
 import path from 'path';
 import fs from 'fs/promises';
 
@@ -22,13 +20,11 @@ export class BaptismRequestService {
   private baptismRequestRepository: BaptismRequestRepository;
   private registryRepository: RegistryRepository;
   private settingsService: SettingsService;
-  private emailService: EmailService;
 
   constructor() {
     this.baptismRequestRepository = new BaptismRequestRepository();
     this.registryRepository = new RegistryRepository();
     this.settingsService = new SettingsService();
-    this.emailService = new EmailService();
   }
 
   private allocateIncoming(client: PoolClient, request: BaptismRequest, userId: number) {
@@ -70,13 +66,8 @@ export class BaptismRequestService {
     const request = await this.baptismRequestRepository.create({ ...data, phone, email });
 
     logger.info('Baptism request created', { requestId: request.id });
-    pushNotifications.baptismRequested();
-    if (email) {
-      void mayConfirmTo('baptism', email, request.id)
-        .then(may => (may ? this.emailService.sendBaptismRequestConfirmation(email, `${data.first_name} ${data.last_name}`) : undefined))
-        .catch(() => logger.error('Baptism request confirmation email could not be sent'));
-    }
-
+    void notifyApprovers('baptism');
+    void notifyApplicant({ form: 'baptism', row: request }, 'received');
     return request;
   }
 
@@ -141,6 +132,7 @@ export class BaptismRequestService {
       return row;
     });
 
+    void notifyApplicant({ form: 'baptism', row: request }, 'approved');
     logger.info('Baptism request approved', {
       requestId: id,
       approvedBy,
@@ -183,6 +175,7 @@ export class BaptismRequestService {
       return row;
     });
 
+    void notifyApplicant({ form: 'baptism', row: request }, 'rejected');
     logger.info('Baptism request rejected', {
       requestId: id,
       approvedBy,

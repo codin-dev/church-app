@@ -3,7 +3,7 @@ import { withAuditActor } from '../audit/actor';
 import { assignClaimRoles } from '../access/autoRoles';
 import { invalidateAccess } from '../access/accessCache';
 import { isPlaceholderEmail } from '../access/format';
-import { EmailService } from './EmailService';
+import { notifyApplicant } from './approvalNotifier';
 import { ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
 
@@ -17,8 +17,7 @@ const MEMBER_NOT_ACTIVE = 'Membrul nu mai este activ în evidență. Respinge ce
  */
 export class AccountClaimReviewService {
   constructor(
-    private repository = new AccountClaimReviewRepository(),
-    private emailService = new EmailService()
+    private repository = new AccountClaimReviewRepository()
   ) {}
 
   listPending(): Promise<PendingClaim[]> {
@@ -43,18 +42,17 @@ export class AccountClaimReviewService {
     invalidateAccess(userId);
     logger.info('Account claim approved', { userId, actorId });
 
-    if (!isPlaceholderEmail(claim.login)) {
-      void this.emailService.sendAccountWelcomeEmail(claim.login, claim.memberName).catch(() => {
-        logger.error('Account welcome notification could not be sent');
-      });
-    }
+    void notifyApplicant({ form: 'account', channel: claim.channel, contact: claim.contact, login: claim.login }, 'approved');
   }
 
   async reject(actorId: number, userId: number): Promise<void> {
-    await withAuditActor({ userId: actorId, source: 'account_claim' }, async client => {
-      if (!await this.repository.lockPending(client, userId)) throw new ValidationError(NOT_PENDING);
+    const claim = await withAuditActor({ userId: actorId, source: 'account_claim' }, async client => {
+      const locked = await this.repository.lockPending(client, userId);
+      if (!locked) throw new ValidationError(NOT_PENDING);
       await this.repository.deletePending(client, userId);
+      return locked;
     });
+    void notifyApplicant({ form: 'account', channel: claim.channel, contact: claim.contact }, 'rejected');
     logger.info('Account claim rejected', { userId, actorId });
   }
 }

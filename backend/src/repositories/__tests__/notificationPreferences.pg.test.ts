@@ -12,6 +12,9 @@ vi.mock('../../config/database', () => ({
 import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
 import { insertMember, insertUser } from '../../test/pgFixtures';
 import { NotificationPreferencesService } from '../../services/NotificationPreferencesService';
+import { ApprovalAlertSettings } from '../../services/ApprovalAlertSettings';
+import { SettingsService } from '../../services/SettingsService';
+import { ApprovalAlertRepository } from '../ApprovalAlertRepository';
 import { NotificationRecipientsRepository } from '../NotificationRecipientsRepository';
 
 const pg = new ThrowawayPostgres();
@@ -19,7 +22,7 @@ let db: Client;
 
 describe.skipIf(!binDir)('notification preferences', () => {
   beforeAll(async () => {
-    await pg.start('087');
+    await pg.start('088');
     const fresh = await pg.freshDb();
     db = fresh.db;
     holder.pool = fresh.pool;
@@ -63,5 +66,38 @@ describe.skipIf(!binDir)('notification preferences', () => {
     expect(map.get(withAccount)).toEqual({ memberId: withAccount, phone: '0711111111', accounts: [
       { userId: account, email: 'r1@example.test', email_on: true, push_on: true, sms_on: true },
     ] });
+  });
+
+  it('includes all active admins and permitted approvers once, honoring their channel choices', async () => {
+    const repo = new ApprovalAlertRepository();
+    const admin = await insertUser(db, 'admin-alert@example.test', null);
+    const staff = await insertUser(db, 'staff-alert@example.test', await insertMember(db, 'Ion', '+40722000001'));
+    const inactive = await insertUser(db, 'inactive-alert@example.test', null);
+    await db.query(`INSERT INTO user_roles (user_id, role_id)
+      SELECT $1, id FROM roles WHERE name IN ('admin', 'pastor')`, [admin]);
+    await db.query(`INSERT INTO user_roles (user_id, role_id)
+      SELECT $1, id FROM roles WHERE name = 'secretary'`, [staff]);
+    await db.query(`INSERT INTO user_roles (user_id, role_id)
+      SELECT $1, id FROM roles WHERE name = 'admin'`, [inactive]);
+    await db.query('UPDATE users SET is_active = false WHERE id = $1', [inactive]);
+    await new NotificationPreferencesService().save(staff, { email: false, push: false, sms: true });
+    const alerts = await repo.approvers('approve_account_claims');
+    expect(alerts.filter(row => row.id === admin)).toEqual([
+      { id: admin, email: 'admin-alert@example.test', push: true, phone: null },
+    ]);
+    expect(alerts).toContainEqual({ id: staff, email: null, push: false, phone: '+40722000001' });
+    expect(alerts.some(row => row.id === inactive)).toBe(false);
+    expect(await repo.requester(inactive)).toEqual([]);
+    expect((await repo.approvers('unassigned_permission')).map(row => row.id)).toContain(admin);
+  });
+
+  it('round-trips edits without publishing templates to general settings readers', async () => {
+    const user = await insertUser(db, 'editor@example.test', null);
+    const service = new ApprovalAlertSettings();
+    const draft = structuredClone(await service.read());
+    draft.rules[0].body = 'Verificați cererea nouă.';
+    await service.save(draft, user);
+    expect(await service.read()).toEqual(draft);
+    expect(await new SettingsService().getSettings()).not.toHaveProperty('approval_alerts');
   });
 });

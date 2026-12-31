@@ -9,7 +9,7 @@ import { setAuditActor } from '../audit/actor';
 import { formatRegistryDate, registryDateFor } from '../utils/registryDate';
 import { MemberService } from './MemberService';
 import { CertificatePdfService, cleanUpdatedData, memberDataFrom } from './CertificatePdfService';
-import { CertificateNotificationService } from './CertificateNotificationService';
+import { notifyApplicant, certificateApplicant } from './approvalNotifier';
 import {
   ALREADY_PROCESSED, GENERATION_FAILED, allocateIncoming, cancelOutgoingNumber, certificateSubject,
 } from './certificateRegistry';
@@ -27,7 +27,6 @@ export class CertificateIssueService {
   private registryRepository = new RegistryRepository();
   private memberService = new MemberService();
   private pdfService = new CertificatePdfService();
-  private notifications = new CertificateNotificationService();
 
   /** Number the request's certificate should get: the request takes next_number first, unless it already has one. */
   async getNextCertificateNumber(requestId: number): Promise<string> {
@@ -128,10 +127,7 @@ export class CertificateIssueService {
     }
 
     logger.info('Certificate request approved and issued', { requestId: id, approvedBy });
-    this.notifications.notifyCertificateReady(request, certificate.certificate_number);
-    if (request.request_source === 'public') {
-      void this.notifications.notifyPublicRequest(issuedRequest, 'issued');
-    }
+    void notifyApplicant(certificateApplicant(request), 'approved');
 
     logger.info('Certificate issued after approval', {
       requestId: id,
@@ -291,9 +287,7 @@ export class CertificateIssueService {
       rejectedBy,
     });
 
-    if (request.request_source === 'public') {
-      void this.notifications.notifyPublicRequest(rejected, 'rejected', rejectionReason);
-    }
+    void notifyApplicant(certificateApplicant(request), 'rejected');
 
     return rejected;
   }

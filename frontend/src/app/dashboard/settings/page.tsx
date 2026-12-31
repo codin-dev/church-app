@@ -2,7 +2,7 @@
 
 import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
-import { Bot, FileLock, Library, FileText, KeyRound, Mail, Package, ShieldCheck, Smartphone, Users, Wrench } from 'lucide-react';
+import { Bell, Bot, FileLock, Library, FileText, KeyRound, Mail, Package, ShieldCheck, Smartphone, Users, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import SettingsLinkCard from '@/components/settings/SettingsLinkCard';
@@ -248,6 +248,8 @@ export default function SettingsPage() {
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
             <ModulesSection stored={storedModules} />
           </div>
+
+          <SettingsLinkCard href="/dashboard/settings/notifications" icon={Bell} title="Notificări de aprobare" description="Alegeți canalele și editați mesajele pentru fiecare tip de cerere" />
 
           <SettingsLinkCard href="/dashboard/settings/email" icon={Mail} title="Setări email" description="Configurați Gmail și testați livrarea mesajelor" />
 

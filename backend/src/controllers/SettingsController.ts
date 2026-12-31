@@ -1,3 +1,4 @@
+import { ApprovalAlertSettings } from '../services/ApprovalAlertSettings';
 import { Response } from 'express';
 import { SettingsService } from '../services/SettingsService';
 import { asyncHandler } from '../middleware/errorHandler';
@@ -20,6 +21,16 @@ export class SettingsController {
     this.emailService = new EmailService();
     this.logoService = new ChurchLogoService();
   }
+
+  private alerts = new ApprovalAlertSettings();
+
+  getAlerts = asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await this.alerts.describe() });
+  });
+
+  saveAlerts = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await this.alerts.save(req.body, req.user!.id) });
+  });
 
   getSettings = asyncHandler(
     async (_req: AuthenticatedRequest, res: Response) => {

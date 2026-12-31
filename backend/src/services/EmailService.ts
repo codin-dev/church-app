@@ -192,43 +192,8 @@ export class EmailService {
     );
   }
 
-  async sendRegistrationRequestConfirmation(to: string, userName: string): Promise<void> {
-    const churchName = await this.getChurchName();
-    const safeUserName = escapeHtml(userName);
-    const message = `Am primit cererea ta de înscriere ca membru la ${churchName}. Aceasta este doar o cerere și nu creează un cont pe site-ul bisericii. Administratorii vor analiza solicitarea și te vor contacta.`;
-    await this.send(
-      to,
-      `Confirmare cerere de înscriere ca membru - ${churchName}`,
-      `Bună ${userName},\n\n${message}`,
-      `<p>Bună ${safeUserName},</p><p>${escapeHtml(message)}</p>`
-    );
-  }
-
-  async sendBaptismRequestConfirmation(to: string, userName: string): Promise<void> {
-    const churchName = await this.getChurchName();
-    const message = `Am primit cererea ta de botez. Un reprezentant al bisericii te va contacta pentru a discuta pașii următori, inclusiv cursurile de cateheză și stabilirea datei botezului.`;
-    await this.send(
-      to,
-      `Confirmare cerere de botez - ${churchName}`,
-      `Bună ${userName},\n\n${message}`,
-      `<p>Bună ${escapeHtml(userName)},</p><p>${escapeHtml(message)}</p>`
-    );
-  }
-
-  async sendCertificateReadyEmail(
-    to: string,
-    userName: string,
-    certificateNumber: string | null
-  ): Promise<void> {
-    const churchName = await this.getChurchName();
-    const requestsUrl = `${config.publicUrl.frontendUrl}/dashboard/requests`;
-    const numberText = certificateNumber ? ` cu numărul ${certificateNumber}` : '';
-    await this.send(
-      to,
-      'Adeverința ta este gata de descărcare',
-      `Bună ${userName},\n\nAdeverința ta${numberText} a fost emisă și este disponibilă în secțiunea „Adeverințele mele” din portalul ${churchName}.\n\nDescarcă adeverința: ${requestsUrl}`,
-      `<p>Bună ${escapeHtml(userName)},</p><p>Adeverința ta${escapeHtml(numberText)} a fost emisă și este disponibilă în secțiunea „Adeverințele mele” din portalul ${escapeHtml(churchName)}.</p><p><a href="${escapeHtml(requestsUrl)}">Descarcă adeverința</a></p>`
-    );
+  async sendRequestUpdate(to: string, subject: string, text: string): Promise<void> {
+    await this.send(to, subject, text, `<p>${escapeHtml(text).replace(/\n/g, '<br>')}</p>`);
   }
 
   async sendCertificateVerificationCode(
@@ -242,25 +207,6 @@ export class EmailService {
       'Auto-Submitted': 'auto-generated',
       'X-Auto-Response-Suppress': 'All',
     });
-  }
-
-  async sendPublicCertificateRequestUpdate(
-    to: string,
-    reference: number,
-    status: 'issued' | 'rejected',
-    reason?: string
-  ): Promise<void> {
-    const churchName = await this.getChurchName();
-    const statusText = status === 'issued'
-      ? 'Cererea a fost aprobată, iar adeverința a fost emisă.'
-      : `Cererea nu a putut fi aprobată. Motiv: ${reason || 'Vă rugăm să contactați secretariatul.'}`;
-    const message = `${statusText}\n\nNumărul de referință: #${reference}. Pentru detalii sau pentru a ridica adeverința, contactați secretariatul bisericii.`;
-    await this.send(
-      to,
-      `Actualizare cerere de adeverință - ${churchName}`,
-      message,
-      `<p>${escapeHtml(statusText)}</p><p>Numărul de referință: <strong>#${reference}</strong>.</p><p>Pentru detalii sau pentru a ridica adeverința, contactați secretariatul bisericii.</p>`
-    );
   }
 
   async sendPasswordResetEmail(

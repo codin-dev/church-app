@@ -9,7 +9,7 @@ const { regRepo, identity, generate } = vi.hoisted(() => ({
 vi.mock('../../repositories/RegistrationRepository', () => ({ RegistrationRepository: class { constructor() { return regRepo; } } }));
 vi.mock('../../repositories/MemberRepository', () => ({ MemberRepository: class {} }));
 vi.mock('../../repositories/RegistryRepository', () => ({ RegistryRepository: class { findBySource = vi.fn().mockResolvedValue(null); } }));
-vi.mock('../EmailService', () => ({ EmailService: class { sendRegistrationRequestConfirmation = vi.fn().mockResolvedValue(undefined); } }));
+vi.mock('../approvalNotifier', () => ({ notifyApprovers: vi.fn(), notifyApplicant: vi.fn() }));
 vi.mock('../DocumentSignatoriesService', () => ({ DocumentSignatoriesService: class { getSignatoryNames = vi.fn().mockResolvedValue({ pastorName: '', secretaryName: '', leaderTitle: 'Pastor' }); } }));
 vi.mock('../../utils/pdfGenerator', () => ({ pdfGenerator: { generateFromTemplate: generate } }));
 vi.mock('fs/promises', () => ({ default: { mkdtemp: vi.fn().mockResolvedValue('/tmp/x'), mkdir: vi.fn() } }));

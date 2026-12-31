@@ -1,8 +1,8 @@
+import { notifyApprovers, notifyApplicant, certificateApplicant } from './approvalNotifier';
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { pool } from '../config/database';
 import { CertificateRepository, CertificateRequest } from '../repositories/CertificateRepository';
 import { EmailService } from './EmailService';
-import { pushNotifications } from './pushNotifications';
 import { smsService } from '../utils/smsService';
 import { verificationSms } from '../utils/verificationMessages';
 import { rateLimitAddress } from '../utils/rateLimitAddress';
@@ -728,7 +728,10 @@ export class PublicCertificateRequestService {
       client.release();
     }
 
-    pushNotifications.certificateRequested();
+    for (const request of requests) {
+      void notifyApprovers('certificate');
+      void notifyApplicant(certificateApplicant(request), 'received');
+    }
     return requests;
   }
 }
