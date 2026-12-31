@@ -1,16 +1,14 @@
+import { onClient } from '../access/transaction';
+import { queue } from '../repositories/NotificationQueueRepository';
+import { challengeCode } from '../utils/verificationMessages';
+import { notifyApprovers, notifyApplicant, certificateApplicant } from './approvalNotifier';
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { pool } from '../config/database';
 import { CertificateRepository, CertificateRequest } from '../repositories/CertificateRepository';
-import { EmailService } from './EmailService';
-import { pushNotifications } from './pushNotifications';
-import { smsService } from '../utils/smsService';
-import { verificationSms } from '../utils/verificationMessages';
 import { rateLimitAddress } from '../utils/rateLimitAddress';
-import { SettingsService } from './SettingsService';
 import { AppError, ValidationError } from '../utils/errors';
 import { config } from '../config/env';
 import { Logger } from '../utils/logger';
-import { displayChurchName } from '../utils/churchName';
 
 const logger = new Logger('PublicCertificateRequestService');
 const allowedTypes = ['sunday_school', 'sunday_school_initial'];
@@ -153,7 +151,6 @@ const maxChallengesPerIpPerHour = 30;
 
 export class PublicCertificateRequestService {
   private certificateRepository = new CertificateRepository();
-  private emailService = new EmailService();
 
   constructor() {
     const cleanupTimer = setInterval(() => {
@@ -167,10 +164,6 @@ export class PublicCertificateRequestService {
       });
     }, 60 * 60 * 1000);
     cleanupTimer.unref();
-  }
-
-  private async churchName(): Promise<string> {
-    return displayChurchName(await new SettingsService().getSetting('church_name').catch(() => null));
   }
 
   private hash(value: string): string {
@@ -218,15 +211,6 @@ export class PublicCertificateRequestService {
     return result.rows[0]?.exists === true;
   }
 
-  /**
-   * The code of a challenge, derived with the server secret from a random seed that is stored
-   * but never sent to the client, so a resend can repeat the very same code (a first message
-   * that landed in spam still works) while the challenge id the client holds reveals nothing.
-   */
-  private challengeCode(seed: string): string {
-    return (100000 + parseInt(this.hash(`otp:${seed}`).slice(0, 12), 16) % 900000).toString();
-  }
-
   async sendVerificationCode(
     channel: 'email' | 'phone',
     rawContact: string,
@@ -247,7 +231,7 @@ export class PublicCertificateRequestService {
     const ipHash = this.hash(`ip:${rateLimitAddress(ipAddress)}`);
     const client = await pool.connect();
     let challengeId: string = randomUUID();
-    let seed = randomBytes(32).toString('hex');
+    const seed = randomBytes(32).toString('hex');
     let reused = false;
     let resend = false;
 
@@ -299,7 +283,9 @@ export class PublicCertificateRequestService {
 
       const activeChallenge = await client.query(
         `SELECT id, code_seed, send_count,
-           last_sent_at > CURRENT_TIMESTAMP - INTERVAL '1 minute' AS sent_recently
+           last_sent_at > CURRENT_TIMESTAMP - INTERVAL '1 minute' AS sent_recently,
+           EXISTS (SELECT 1 FROM notification_queue q
+                   WHERE q.verification_id = certificate_request_verifications.id) AS queued
          FROM certificate_request_verifications
          WHERE contact_hash = $1 AND verified_at IS NULL AND consumed_at IS NULL
            AND expires_at > CURRENT_TIMESTAMP AND attempts < $2
@@ -308,17 +294,16 @@ export class PublicCertificateRequestService {
         [contactHash, maxAttemptsPerChallenge]
       );
       const active = activeChallenge.rows[0] as
-        | { id: string; code_seed: string | null; send_count: number; sent_recently: boolean }
+        | { id: string; code_seed: string | null; send_count: number; queued: boolean; sent_recently: boolean }
         | undefined;
       if (active) {
         // The same code again, at most three times and once a minute. A challenge from before
         // codes had a seed cannot be repeated and simply stays active.
         challengeId = active.id;
         reused = true;
-        resend = !active.sent_recently && active.send_count < maxSendsPerChallenge &&
+        resend = !active.queued && !active.sent_recently && active.send_count < maxSendsPerChallenge &&
           active.code_seed !== null && dailySendsLeft && await smsBudgetLeft();
         if (resend) {
-          seed = active.code_seed!;
           await client.query(
             `UPDATE certificate_request_verifications
              SET send_count = send_count + 1, delivered_count = delivered_count + $2,
@@ -328,7 +313,6 @@ export class PublicCertificateRequestService {
             [active.id, willDeliver ? 1 : 0]
           );
         }
-        await client.query('COMMIT');
       } else {
         const rate = await client.query(
           `SELECT
@@ -370,10 +354,14 @@ export class PublicCertificateRequestService {
             (id, channel, contact, contact_hash, ip_hash, code_hash, code_seed, delivered_count, expires_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP + INTERVAL '10 minutes')`,
           [challengeId, channel, contact, contactHash, ipHash,
-            this.hash(`code:${challengeId}:${this.challengeCode(seed)}`), seed, willDeliver ? 1 : 0]
+            this.hash(`code:${challengeId}:${challengeCode(seed)}`), seed, willDeliver ? 1 : 0]
         );
-        await client.query('COMMIT');
       }
+      if (willDeliver && (!reused || resend)) {
+        await queue.enqueue({ channel: channel === 'phone' ? 'sms' : 'email', challenge: challengeId, purpose },
+          { client, urgent: true, ttl: 600 });
+      }
+      await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw error;
@@ -381,36 +369,7 @@ export class PublicCertificateRequestService {
       client.release();
     }
 
-    if (reused && !resend) {
-      return { challengeId, reused: true, resent: false };
-    }
-
-    if (!willDeliver) {
-      return { challengeId, reused, resent: reused };
-    }
-
-    const code = this.challengeCode(seed);
-    try {
-      const sent = channel === 'phone'
-        ? await smsService.sendVerificationCode(
-          contact, code, verificationSms(await this.churchName(), code, purpose)
-        )
-        : await this.emailService.sendCertificateVerificationCode(contact, code, purpose).then(() => true);
-      if (!sent) throw new Error('Verification message could not be delivered');
-    } catch (error) {
-      // A first message that never left is not a challenge; a failed resend leaves the
-      // challenge and its earlier messages as they were.
-      if (!reused) {
-        await pool.query('DELETE FROM certificate_request_verifications WHERE id = $1', [challengeId]);
-      }
-      logger.warn('Certificate request verification delivery failed', {
-        channel,
-        errorType: error instanceof Error ? error.name : 'UnknownError',
-      });
-      throw new AppError(503, 'Nu am putut trimite codul. Verificați datele și încercați din nou.');
-    }
-
-    return { challengeId, reused, resent: reused };
+    return { challengeId, reused, resent: resend };
   }
 
   private async getPrefill(channel: 'email' | 'phone', contact: string): Promise<PublicCertificatePrefill> {
@@ -720,6 +679,12 @@ export class PublicCertificateRequestService {
           notes: JSON.stringify(additionalData),
         }, client));
       }
+      await onClient(client, async () => {
+        for (const request of requests) {
+          await notifyApprovers('certificate');
+          await notifyApplicant(certificateApplicant(request), 'received');
+        }
+      });
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -728,7 +693,7 @@ export class PublicCertificateRequestService {
       client.release();
     }
 
-    pushNotifications.certificateRequested();
+
     return requests;
   }
 }

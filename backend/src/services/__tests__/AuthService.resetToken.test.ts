@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { query, findByEmail, sendPasswordResetEmail, setPassword } = vi.hoisted(() => ({
   query: vi.fn(), findByEmail: vi.fn(), sendPasswordResetEmail: vi.fn(), setPassword: vi.fn(),
 }));
-vi.mock('../../config/database', () => ({ pool: { query } }));
+vi.mock('../../config/database', () => ({ pool: { query, connect: async () => ({ query, release: vi.fn() }) } }));
 vi.mock('../../repositories/UserRepository', () => ({
   UserRepository: vi.fn(function UserRepository() { return { findByEmail }; }),
 }));

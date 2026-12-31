@@ -83,7 +83,7 @@ describe('member update request routes', () => {
     expect((await call('GET', '/members/5/update-request')).status).toBe(200);
     const sent = await call('POST', '/members/5/update-request', { channels: ['whatsapp'] });
     expect(sent.status).toBe(200);
-    expect(await sent.json()).toMatchObject({ message: 'Cererea a fost trimisă', data: { tagged: true } });
+    expect(await sent.json()).toMatchObject({ message: 'Cererea a fost procesată', data: { tagged: true } });
   });
 
   it('refuses unknown channels, an empty list and ids the database cannot hold', async () => {

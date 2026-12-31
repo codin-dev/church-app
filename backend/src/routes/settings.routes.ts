@@ -38,6 +38,11 @@ function acceptLogo(req: Request, res: Response, next: NextFunction) {
 router.post('/logo', requireManageSettings, acceptLogo, settingsController.uploadLogo);
 router.delete('/logo', requireManageSettings, settingsController.deleteLogo);
 
+router.post('/notification-queue/resolve', requireManageSettings, settingsController.resolveDelivery);
+router.get('/notification-queue', requireManageSettings, settingsController.getQueue);
+router.get('/approval-alerts', requireManageSettings, settingsController.getAlerts);
+router.put('/approval-alerts', requireManageSettings, settingsController.saveAlerts);
+
 router.get('/email', requireManageSettings, settingsController.getEmailSettings);
 
 router.put(

@@ -1,4 +1,4 @@
-import { pool } from '../config/database';
+import { db, inTransaction } from '../access/transaction';
 import { MyScheduleEntry, SingingCandidateRow, toSingingEntries } from '../services/mySchedules';
 import type { MemberChange, ScheduleKind } from '../services/scheduleReconcile';
 
@@ -30,7 +30,7 @@ export class ScheduleNotificationRepository {
   }
 
   private async currentPreaching(scheduleId: number, fromDate: string): Promise<Map<number, MyScheduleEntry[]>> {
-    const result = await pool.query<EntryRow>(
+    const result = await db().query<EntryRow>(
       `SELECT ss.member_id, to_char(ss.slot_date, 'YYYY-MM-DD') AS date, ss.service_label AS service, 'preaching' AS kind, srt.name AS role, 'rt:' || srt.id AS "roleKey"
        FROM schedule_slots ss
        JOIN schedules s ON s.id = ss.schedule_id AND s.status = 'published'
@@ -44,7 +44,7 @@ export class ScheduleNotificationRepository {
   }
 
   private async currentSinging(scheduleId: number, fromDate: string): Promise<Map<number, MyScheduleEntry[]>> {
-    const result = await pool.query<SingingCandidateRow & { member_id: number }>(
+    const result = await db().query<SingingCandidateRow & { member_id: number }>(
       `WITH future AS (
          SELECT sl.id, sl.slot_date, sl.service_label, sl.singing_group_id, g.name AS group_name
          FROM singing_group_slots sl
@@ -81,7 +81,7 @@ export class ScheduleNotificationRepository {
   }
 
   async toldAssignments(kind: ScheduleKind, scheduleId: number, fromDate: string): Promise<Map<number, MyScheduleEntry[]>> {
-    const result = await pool.query<EntryRow>(
+    const result = await db().query<EntryRow>(
       `SELECT member_id, to_char(slot_date, 'YYYY-MM-DD') AS date, service_label AS service, schedule_kind AS kind, role, role_key AS "roleKey"
        FROM schedule_notification_log
        WHERE schedule_kind = $1 AND schedule_id = $2 AND slot_date >= $3::date
@@ -92,9 +92,7 @@ export class ScheduleNotificationRepository {
   }
 
   async recordChanges(kind: ScheduleKind, scheduleId: number, changes: MemberChange[]): Promise<void> {
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
+    const write = async (client: import('pg').PoolClient) => {
       for (const { memberId, added, removed } of changes) {
         for (const entry of removed) {
           await client.query(
@@ -109,37 +107,34 @@ export class ScheduleNotificationRepository {
             [kind, scheduleId, memberId, entry.date, entry.service, entry.roleKey, entry.role]);
         }
       }
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+    };
+    const executor = db();
+    if ('release' in executor) return write(executor);
+    await inTransaction(write);
   }
 
   async forgetSchedule(kind: ScheduleKind, scheduleId: number): Promise<void> {
-    await pool.query('DELETE FROM schedule_notification_log WHERE schedule_kind = $1 AND schedule_id = $2', [kind, scheduleId]);
+    await db().query('DELETE FROM schedule_notification_log WHERE schedule_kind = $1 AND schedule_id = $2', [kind, scheduleId]);
   }
 
   /** The published schedule a row belongs to, or null (draft, or no such row). */
   async publishedScheduleIdFor(target: ScheduleTouch): Promise<number | null> {
-    return (await pool.query<{ id: number }>(PUBLISHED_SCHEDULE_OF[target.kind], [target.id])).rows[0]?.id ?? null;
+    return (await db().query<{ id: number }>(PUBLISHED_SCHEDULE_OF[target.kind], [target.id])).rows[0]?.id ?? null;
   }
 
   async scheduleStatus(kind: ScheduleKind, scheduleId: number): Promise<string | null> {
     const table = kind === 'preaching' ? 'schedules' : 'singing_group_schedules';
-    return (await pool.query<{ status: string }>(`SELECT status FROM ${table} WHERE id = $1`, [scheduleId])).rows[0]?.status ?? null;
+    return (await db().query<{ status: string }>(`SELECT status FROM ${table} WHERE id = $1`, [scheduleId])).rows[0]?.status ?? null;
   }
 
   async groupIdOfMembership(membershipId: number): Promise<number | null> {
-    return (await pool.query<{ group_id: number }>(
+    return (await db().query<{ group_id: number }>(
       'SELECT singing_group_id AS group_id FROM singing_group_members WHERE id = $1', [membershipId])).rows[0]?.group_id ?? null;
   }
 
   /** Published singing schedules with future slots of this group (a roster change concerns them). */
   async publishedSingingScheduleIdsWithGroup(groupId: number, fromDate: string): Promise<number[]> {
-    const result = await pool.query<{ id: number }>(
+    const result = await db().query<{ id: number }>(
       `SELECT DISTINCT s.id FROM singing_group_schedules s
        JOIN singing_group_slots sl ON sl.schedule_id = s.id
        WHERE s.status = 'published' AND sl.singing_group_id = $1 AND sl.slot_date >= $2::date

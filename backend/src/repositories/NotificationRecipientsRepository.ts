@@ -1,4 +1,4 @@
-import { pool } from '../config/database';
+import { db } from '../access/transaction';
 
 export type RecipientAccount = { userId: number; email: string; email_on: boolean; push_on: boolean; sms_on: boolean };
 
@@ -10,7 +10,7 @@ export class NotificationRecipientsRepository {
   async forMembers(memberIds: number[]): Promise<Map<number, Recipient>> {
     const map = new Map<number, Recipient>();
     if (memberIds.length === 0) return map;
-    const result = await pool.query<{ member_id: number; phone: string | null } & RecipientAccount>(
+    const result = await db().query<{ member_id: number; phone: string | null } & RecipientAccount>(
       `SELECT m.id AS member_id, m.phone_number AS phone, u.id AS "userId", u.email,
               u.notify_email AS email_on, u.notify_push AS push_on, u.notify_sms AS sms_on
        FROM members m

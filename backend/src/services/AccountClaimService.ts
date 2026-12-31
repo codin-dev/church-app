@@ -1,3 +1,5 @@
+import { onClient } from '../access/transaction';
+import { notifyApprovers, notifyApplicant } from './approvalNotifier';
 import { hasEmailFormat } from '../utils/emailFormat';
 import { createHmac } from 'crypto';
 import { ValidationError } from '../utils/errors';
@@ -7,7 +9,6 @@ import { pool } from '../config/database';
 import type { PoolClient } from 'pg';
 import { setAuditActor } from '../audit/actor';
 import { config } from '../config/env';
-import { pushNotifications } from './pushNotifications';
 import { contactClaimant, phoneDigitVariants } from '../utils/contactOwner';
 import { isPlaceholderEmail, placeholderEmailVariants, PLACEHOLDER_DOMAIN } from '../access/format';
 
@@ -228,6 +229,7 @@ export class AccountClaimService {
       .update(`token:${verificationToken}`)
       .digest('hex');
     const client = await pool.connect();
+    let verified: { channel: 'email' | 'phone'; contact: string };
     let emailForAccount = '';
     let memberId = 0;
     let userId = 0;
@@ -236,6 +238,7 @@ export class AccountClaimService {
       await client.query('BEGIN');
       await setAuditActor(client, { userId: null, source: 'account_claim' });
       const member = await this.getEligibleMember(client, tokenHash);
+      verified = { channel: member.channel, contact: member.contact };
       memberId = member.id;
       emailForAccount = member.emailForAccount;
 
@@ -280,6 +283,10 @@ export class AccountClaimService {
          WHERE verification_token_hash = $1 AND consumed_at IS NULL`,
         [tokenHash]
       );
+      await onClient(client, async () => {
+        await notifyApprovers('account');
+        await notifyApplicant({ form: 'account', ...verified }, 'received');
+      });
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -293,7 +300,7 @@ export class AccountClaimService {
     }
 
     logger.info('Account claim waits for approval', { memberId, userId });
-    pushNotifications.accountClaimRequested();
+
 
     return { email: emailForAccount, pending: true };
   }

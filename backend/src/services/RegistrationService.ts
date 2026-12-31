@@ -1,3 +1,4 @@
+import { notifyApprovers, notifyApplicant } from './approvalNotifier';
 import { hasEmailFormat } from '../utils/emailFormat';
 import { RegistrationRepository } from '../repositories/RegistrationRepository';
 import { MemberRepository } from '../repositories/MemberRepository';
@@ -11,8 +12,6 @@ import { Logger } from '../utils/logger';
 import { pdfGenerator } from '../utils/pdfGenerator';
 import { RegistrationRequest, RegistrationChild, Member } from '../types';
 import { normalizePhoneNumber } from '../utils/phoneValidator';
-import { EmailService } from './EmailService';
-import { mayConfirmTo } from '../utils/confirmationEmailGate';
 import { DocumentSignatoriesService } from './DocumentSignatoriesService';
 import { SettingsService } from './SettingsService';
 import { childrenRows } from '../utils/childrenRows';
@@ -50,13 +49,11 @@ export class RegistrationService {
   private registrationRepository: RegistrationRepository;
   private memberRepository: MemberRepository;
   private registryRepository: RegistryRepository;
-  private emailService: EmailService;
 
   constructor() {
     this.registrationRepository = new RegistrationRepository();
     this.memberRepository = new MemberRepository();
     this.registryRepository = new RegistryRepository();
-    this.emailService = new EmailService();
   }
 
   private allocateIncoming(client: PoolClient, registration: RegistrationRequest, userId: number) {
@@ -103,42 +100,41 @@ export class RegistrationService {
     const email = data.email?.trim() || null;
     const married = data.marital_status === 'M';
     const acceptedAt = new Date();
-    const registration = await this.registrationRepository.create({
-      first_name: data.first_name?.trim(),
-      last_name: data.last_name?.trim(),
-      birth_date: data.birth_date,
-      gender: data.gender,
-      marital_status: data.marital_status,
-      baptism_date: textOrNull(data.baptism_date),
-      baptism_church: textOrNull(data.baptism_church),
-      baptised_by: textOrNull(data.baptised_by),
-      address_city: textOrNull(data.address_city),
-      address_street: textOrNull(data.address_street),
-      address_street_no: textOrNull(data.address_street_no),
-      address_block_no: textOrNull(data.address_block_no),
-      address_stairway: textOrNull(data.address_stairway),
-      address_floor: textOrNull(data.address_floor),
-      address_appartment_no: textOrNull(data.address_appartment_no),
-      spouse_name: married ? textOrNull(data.spouse_name) : null,
-      spouse_religion: married ? textOrNull(data.spouse_religion) : null,
-      notes: textOrNull(data.notes),
-      children,
-      commitments_accepted_at: commitmentsRequired ? acceptedAt : null,
-      // What the form listed, kept so the signed form never changes with the settings
-      commitments_text: commitmentsRequired ? commitments : null,
-      consent_accepted_at: acceptedAt,
-      phone_number: phoneNumber,
-      email,
+    return inTransaction(async () => {
+      const registration = await this.registrationRepository.create({
+        first_name: data.first_name?.trim(),
+        last_name: data.last_name?.trim(),
+        birth_date: data.birth_date,
+        gender: data.gender,
+        marital_status: data.marital_status,
+        baptism_date: textOrNull(data.baptism_date),
+        baptism_church: textOrNull(data.baptism_church),
+        baptised_by: textOrNull(data.baptised_by),
+        address_city: textOrNull(data.address_city),
+        address_street: textOrNull(data.address_street),
+        address_street_no: textOrNull(data.address_street_no),
+        address_block_no: textOrNull(data.address_block_no),
+        address_stairway: textOrNull(data.address_stairway),
+        address_floor: textOrNull(data.address_floor),
+        address_appartment_no: textOrNull(data.address_appartment_no),
+        spouse_name: married ? textOrNull(data.spouse_name) : null,
+        spouse_religion: married ? textOrNull(data.spouse_religion) : null,
+        notes: textOrNull(data.notes),
+        children,
+        commitments_accepted_at: commitmentsRequired ? acceptedAt : null,
+        // What the form listed, kept so the signed form never changes with the settings
+        commitments_text: commitmentsRequired ? commitments : null,
+        consent_accepted_at: acceptedAt,
+        phone_number: phoneNumber,
+        email,
+      });
+
+      await notifyApprovers('registration');
+      logger.info('Registration request created', { registrationId: registration.id });
+      await notifyApplicant({ form: 'registration', row: registration }, 'received');
+      return registration;
     });
 
-    logger.info('Registration request created', { registrationId: registration.id });
-    if (email) {
-      void mayConfirmTo('registration', email, registration.id)
-        .then(may => (may ? this.emailService.sendRegistrationRequestConfirmation(email, `${data.first_name} ${data.last_name}`) : undefined))
-        .catch(() => logger.error('Registration confirmation email could not be sent'));
-    }
-
-    return registration;
   }
 
   async approveRegistration(
@@ -191,6 +187,7 @@ export class RegistrationService {
       if (!row) {
         throw new ValidationError('Cererea nu mai este în așteptare');
       }
+      await notifyApplicant({ form: 'registration', row: registration }, 'approved');
       return { member: created, updatedRegistration: row, entry: await this.allocateIncoming(client, row, reviewedBy) };
     });
 
@@ -242,6 +239,7 @@ export class RegistrationService {
         throw new ValidationError('Cererea nu mai este în așteptare');
       }
       await this.allocateIncoming(client, row, reviewedBy);
+      await notifyApplicant({ form: 'registration', row: registration }, 'rejected');
       return row;
     });
 

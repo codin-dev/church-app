@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import type { Client } from 'pg';
 import bcrypt from 'bcrypt';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -49,7 +50,11 @@ const roleNames = async (userId: number) => (await db.query(
   `SELECT r.name FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = $1 ORDER BY r.name`, [userId])).rows.map(r => r.name);
 
 describe.skipIf(!binDir)('leader roles and account creation', () => {
-  beforeAll(() => pg.start('999'), 120000);
+  beforeAll(() => {
+    vi.stubEnv('EMAIL_SETTINGS_ENCRYPTION_KEY', randomBytes(32).toString('hex'));
+    return pg.start('999');
+  }, 120000);
+  afterAll(() => vi.unstubAllEnvs());
   afterAll(() => pg.stop());
 
   it('a self-claim of the leader\'s file gets Member only, and an admin then grants Pastor and the senior pastor role follows', async () => {

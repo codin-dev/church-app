@@ -1,3 +1,4 @@
+vi.mock('../approvalNotifier', () => ({ notifyApplicant: vi.fn() }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { regRepo, memberRepo, registryRepo, client, generateFromTemplate, setAuditActor, withAuditActor, inTransaction } = vi.hoisted(() => ({

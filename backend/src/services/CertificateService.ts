@@ -1,3 +1,5 @@
+import { inTransaction } from '../access/transaction';
+import { notifyApprovers, notifyApplicant } from './approvalNotifier';
 import {
   CertificateRepository,
   CertificateRequest,
@@ -11,7 +13,6 @@ import { CERTIFICATE_TYPES } from './certificateRegistry';
 import { deleteUploadedCertificateFile, streamCertificateFile, streamRequestFile } from './certificateFiles';
 import { NotFoundError, ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
-import { pushNotifications } from './pushNotifications';
 import path from 'path';
 import type * as fsSync from 'fs';
 
@@ -73,20 +74,24 @@ export class CertificateService {
       ? JSON.stringify(additionalData)
       : undefined;
 
-    const request = await this.certificateRepository.createRequest(
-      memberId,
-      certificateType,
-      requestedBy,
-      notes
-    );
+    const request = await inTransaction(async () => {
+      const request = await this.certificateRepository.createRequest(
+        memberId,
+        certificateType,
+        requestedBy,
+        notes
+      );
 
-    logger.info('Certificate request created', {
-      requestId: request.id,
-      memberId,
-      type: certificateType,
+      logger.info('Certificate request created', {
+        requestId: request.id,
+        memberId,
+        type: certificateType,
+      });
+      await notifyApprovers('certificate');
+      await notifyApplicant({ form: 'certificate', userId: requestedBy }, 'received');
+
+      return request;
     });
-    pushNotifications.certificateRequested();
-
     // Generate the request PDF immediately for ALL certificate types
     try {
       const memberData = {

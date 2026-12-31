@@ -1,3 +1,4 @@
+import { db } from '../access/transaction';
 import { pool } from '../config/database';
 import { PoolClient } from 'pg';
 
@@ -126,7 +127,7 @@ export class CertificateRepository {
     notes?: string
   ): Promise<CertificateRequest> {
     // Insert certificate request with member snapshot data
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO certificate_requests (
         member_id, certificate_type, requested_by, notes, status,
         member_full_name, member_email, member_phone_number, member_birth_date, member_gender,

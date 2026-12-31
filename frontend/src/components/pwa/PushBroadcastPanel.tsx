@@ -79,7 +79,7 @@ export function PushBroadcastPanel({ filters }: PushBroadcastPanelProps) {
       {error && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {result && (
         <p role="status" className="mt-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900">
-          Notificare trimisă către <strong>{result.sent} persoane</strong>{result.failed > 0 && `; ${result.failed} dispozitive nu au putut fi contactate`}.
+          Notificare pusă în coadă pentru <strong>{result.sent} persoane</strong>{result.failed > 0 && `. Pentru ${result.failed} destinatari nu mai există dispozitive disponibile`}.
         </p>
       )}
 

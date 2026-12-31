@@ -1,3 +1,5 @@
+import { inTransaction } from '../access/transaction';
+import { notifyApprovers } from './approvalNotifier';
 import {
   MeetingMinutesRepository,
   MeetingMinute,
@@ -93,11 +95,15 @@ export class MeetingMinutesService {
     // Generate meeting number automatically
     const meetingNumber = await this.meetingMinutesRepository.generateMeetingNumber();
 
-    const meetingMinute = await this.meetingMinutesRepository.create({
-      ...data,
-      meeting_number: meetingNumber,
-    });
+    const meetingMinute = await inTransaction(async () => {
+      const meetingMinute = await this.meetingMinutesRepository.create({
+        ...data,
+        meeting_number: meetingNumber,
+      });
 
+      await notifyApprovers('minutes');
+      return meetingMinute;
+    });
     logger.info('Meeting minute created', {
       id: meetingMinute.id,
       meeting_number: meetingMinute.meeting_number,

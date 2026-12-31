@@ -1,3 +1,4 @@
+import { db, inTransaction, joinTransaction } from '../access/transaction';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
@@ -5,9 +6,9 @@ import { UserRepository } from '../repositories/UserRepository';
 import { config } from '../config/env';
 import { UnauthorizedError, ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
+import { notifyLogin } from './notifications/login';
 import { EmailService } from './EmailService';
 import { pool } from '../config/database';
-import { inTransaction } from '../access/transaction';
 import { invalidateAccess } from '../access/accessCache';
 import { AccessAuditRepository } from '../repositories/AccessAuditRepository';
 import { leaderRolePendingFor, roleNoteFor, setPasswordAndGrantPendingRole } from './TemporaryPassword';
@@ -58,7 +59,7 @@ export class AuthService {
     const decoded = jwt.decode(token) as { exp: number };
     const expiresAt = new Date(decoded.exp * 1000);
 
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, ip_address, user_agent)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id`,
@@ -239,8 +240,11 @@ export class AuthService {
     const refreshToken = this.generateRefreshToken(user.id);
 
     // Store refresh token in database
-    await this.storeRefreshToken(user.id, refreshToken, metadata);
-    await this.userRepository.touchLastLogin(user.id);
+    await inTransaction(async () => {
+      await this.storeRefreshToken(user.id, refreshToken, metadata);
+      await this.userRepository.touchLastLogin(user.id);
+      await notifyLogin(user.id);
+    });
 
     logger.info('User logged in successfully', { userId: user.id });
 
@@ -389,7 +393,16 @@ export class AuthService {
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await setPasswordAndGrantPendingRole(userId, hashedPassword);
+    await setPasswordAndGrantPendingRole(userId, hashedPassword, async () => {
+      const memberResult = await db().query(
+        'SELECT full_name FROM members WHERE id = $1',
+        [user.member_id]
+      );
+      await this.emailService.sendPasswordChangedEmail(
+        user.email,
+        memberResult.rows[0]?.full_name || 'Utilizator'
+      );
+    });
 
     // Whoever else holds a session (a lost phone, a stolen token) is signed out; this device gets new tokens
     await this.endAllSessions(userId, 'Password changed', true);
@@ -399,16 +412,6 @@ export class AuthService {
     await this.storeRefreshToken(userId, refreshToken, metadata);
 
     logger.info('Password changed successfully', { userId });
-
-    void pool.query(
-      'SELECT full_name FROM members WHERE id = $1',
-      [user.member_id]
-    ).then(memberResult => this.emailService.sendPasswordChangedEmail(
-      user.email,
-      memberResult.rows[0]?.full_name || 'Utilizator'
-    )).catch(() => {
-      logger.error('Password change notification could not be sent');
-    });
 
     return { accessToken, refreshToken };
   }
@@ -429,29 +432,32 @@ export class AuthService {
     const resetToken = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + validForHours * 60 * 60 * 1000);
 
-    // Only the hash is stored, so reading the database or a backup does not give a usable link
-    await pool.query(
-      `INSERT INTO password_reset_tokens (user_id, token, expires_at)
-       VALUES ($1, $2, $3)`,
-      [user.id, hashResetToken(resetToken), expiresAt]
-    );
+    return joinTransaction(async () => {
+      // Only the hash is stored, so reading the database or a backup does not give a usable link
+      await db().query(
+        `INSERT INTO password_reset_tokens (user_id, token, expires_at)
+         VALUES ($1, $2, $3)`,
+        [user.id, hashResetToken(resetToken), expiresAt]
+      );
 
-    // Get member name for personalized email
-    const memberResult = await pool.query(
-      `SELECT COALESCE(m.full_name, u.display_name) AS full_name
-       FROM users u LEFT JOIN members m ON m.id = u.member_id WHERE u.id = $1`,
-      [user.id]
-    );
-    const memberName = memberResult.rows[0]?.full_name || 'Utilizator';
+      // Get member name for personalized email
+      const memberResult = await db().query(
+        `SELECT COALESCE(m.full_name, u.display_name) AS full_name
+         FROM users u LEFT JOIN members m ON m.id = u.member_id WHERE u.id = $1`,
+        [user.id]
+      );
+      const memberName = memberResult.rows[0]?.full_name || 'Utilizator';
 
-    // Send reset email
-    try {
-      await this.emailService.sendPasswordResetEmail(email, resetToken, memberName, { invitation, validForHours });
-      logger.info('Password reset email sent', { email });
-    } catch (err) {
-      logger.error('Failed to send password reset email', err as Error);
-      throw new Error('Eroare la trimiterea email-ului de resetare');
-    }
+      // Send reset email
+      try {
+        await this.emailService.sendPasswordResetEmail(email, resetToken, memberName, { invitation, validForHours });
+        logger.info('Password reset email queued');
+      } catch (err) {
+        logger.error('Failed to queue password reset email');
+        throw new Error('Eroare la trimiterea email-ului de resetare');
+      }
+    });
+
   }
 
   async resetPassword(token: string, newPassword: string): Promise<void> {
@@ -527,16 +533,10 @@ export class AuthService {
         actorUserId: actor.id, action: 'account_created', targetUserId: user.id,
         details: { memberId, temporaryPassword: true, leaderRolePending },
       });
+      const member = await client.query('SELECT full_name FROM members WHERE id = $1', [memberId]);
+      await this.emailService.sendAccountWelcomeEmail(email, member.rows[0]?.full_name || 'Utilizator');
     });
-
-    logger.info('Account created for member', { memberId, email });
-    void pool.query('SELECT full_name FROM members WHERE id = $1', [memberId])
-      .then(member => this.emailService.sendAccountWelcomeEmail(
-        email,
-        member.rows[0]?.full_name || 'Utilizator'
-      )).catch(() => {
-      logger.error('Account welcome notification could not be sent');
-    });
+    logger.info('Account created for member', { memberId });
 
     return {
       email,

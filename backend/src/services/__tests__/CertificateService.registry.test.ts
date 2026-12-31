@@ -31,10 +31,7 @@ vi.mock('../MemberService', () => ({ MemberService: class { updateMemberStatus =
 vi.mock('../SettingsService', () => ({
   SettingsService: class { getSettings = vi.fn().mockResolvedValue({ church_name: 'Biserica', church_address: 'Adresa' }); },
 }));
-vi.mock('../EmailService', () => ({
-  EmailService: class { sendCertificateReadyEmail = vi.fn().mockResolvedValue(undefined); },
-}));
-vi.mock('../pushNotifications', () => ({ pushNotifications: { certificateRequested: vi.fn() } }));
+vi.mock('../approvalNotifier', () => ({ notifyApplicant: vi.fn(), certificateApplicant: vi.fn(), notifyApprovers: vi.fn() }));
 vi.mock('../../utils/smsService', () => ({ smsService: { sendMessage: vi.fn() } }));
 vi.mock('../../utils/pdfGenerator', () => ({ pdfGenerator: { generateFromTemplate } }));
 vi.mock('../CertificateTemplateService', () => ({

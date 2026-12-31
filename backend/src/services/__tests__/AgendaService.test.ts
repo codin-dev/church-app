@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../config/database', () => ({ pool: { query: vi.fn() } }));
+vi.mock('../../config/database', () => ({ pool: { query: vi.fn(), connect: async () => ({ query: vi.fn(), release: vi.fn() }) } }));
 
 import { AgendaService } from '../AgendaService';
 import type { AgendaEventRow, AgendaRepository } from '../../repositories/AgendaRepository';

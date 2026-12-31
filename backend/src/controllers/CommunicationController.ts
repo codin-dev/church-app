@@ -36,7 +36,7 @@ export class CommunicationController {
 
     res.json({
       success: true,
-      message: 'Trimiterea mesajelor s-a încheiat.',
+      message: 'Mesajele au fost puse în coadă.',
       data: result,
     });
   });
@@ -50,6 +50,6 @@ export class CommunicationController {
   sendBulkPush = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { title, message, filters = {} } = req.body;
     const result = await this.communicationService.sendBulkPush(title, message, filters, req.user!.id);
-    res.json({ success: true, message: 'Notificările au fost trimise.', data: result });
+    res.json({ success: true, message: 'Notificările au fost puse în coadă.', data: result });
   });
 }

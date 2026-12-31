@@ -1,3 +1,4 @@
+import { queue } from '../repositories/NotificationQueueRepository';
 import { hasEmailFormat } from '../utils/emailFormat';
 import { AuditActor, withAuditActor } from '../audit/actor';
 import { isPlaceholderEmail } from '../access/format';
@@ -5,7 +6,6 @@ import { Channel, MemberContactRow, MemberUpdateRequestRepository } from '../rep
 import { contactClaimant, phoneDigitVariants } from '../utils/contactOwner';
 import { displayChurchName } from '../utils/churchName';
 import { NotFoundError, ValidationError } from '../utils/errors';
-import { Logger } from '../utils/logger';
 import { smsService } from '../utils/smsService';
 import { EmailService } from './EmailService';
 import { MemberTagService } from './MemberTagService';
@@ -31,7 +31,7 @@ export interface UpdateRequestContext {
   lastRequest: { sentAt: string; channels: Channel[] } | null;
 }
 
-export type ChannelResult = 'sent' | 'opened' | 'failed';
+export type ChannelResult = 'queued' | 'opened' | 'failed';
 
 const CHANNEL_NAMES: Record<Channel, string> = { sms: 'SMS', email: 'Email', whatsapp: 'WhatsApp' };
 
@@ -41,7 +41,6 @@ const CANNOT_CLAIM = 'Cu datele de contact din fișă, membrul nu își poate ac
 const ACCOUNT_PENDING = 'Contul membrului așteaptă aprobarea. Aprobați-l înainte, ca să poată intra în cont.';
 const ACCOUNT_OFF = 'Contul membrului este dezactivat. Activați-l înainte, ca să poată intra în cont.';
 
-const logger = new Logger('MemberUpdateRequestService');
 
 /** The member's email when it can receive mail: not a placeholder, shaped like an address */
 function usableEmail(email: string | null): string | null {
@@ -82,36 +81,23 @@ export class MemberUpdateRequestService {
     }
 
     const results: Partial<Record<Channel, ChannelResult>> = {};
-    for (const channel of wanted) {
-      if (channel === 'whatsapp') {
-        results.whatsapp = 'opened';
-      } else if (channel === 'sms') {
-        // International form: the providers take the number as given (0722… would go out as +0722…)
-        const to = `+${whatsappNumber(member.phone_number!)}`;
-        results.sms = (await smsService.sendMessage(to, context.shortText)) ? 'sent' : 'failed';
-      } else {
-        try {
-          await this.emailService.sendHtmlEmail(email!.to, email!.subject, email!.text, email!.html);
-          results.email = 'sent';
-        } catch (error) {
-          logger.error('Update request email failed', error as Error, { memberId });
-          results.email = 'failed';
+    await withAuditActor(actor, async client => {
+      for (const channel of wanted) {
+        if (channel === 'whatsapp') {
+          results.whatsapp = 'opened';
+          continue;
         }
+        if (channel === 'sms') {
+          const to = '+' + whatsappNumber(member.phone_number!);
+          await queue.enqueue({ channel, memberId, to, text: context.shortText }, { client });
+        } else {
+          await queue.enqueue({ channel, memberId, ...email! }, { client });
+        }
+        results[channel] = 'queued';
       }
-    }
-
-    const done = wanted.filter(channel => results[channel] !== 'failed');
-    if (done.length === 0) return { results, tagged: false, recorded: false };
-    try {
-      await withAuditActor(actor, async client => {
-        await this.repository.record(memberId, done, actor.userId, client);
-        await this.tags.addSystemTag(memberId, 'needs_update', actor, client);
-      });
-    } catch (error) {
-      // The messages are already out: answering with an error would make the sender try again and send twice
-      logger.error('Update request delivered but not recorded', error as Error, { memberId, channels: done });
-      return { results, tagged: false, recorded: false };
-    }
+      await this.repository.record(memberId, wanted, actor.userId, client);
+      await this.tags.addSystemTag(memberId, 'needs_update', actor, client);
+    });
     return { results, tagged: true, recorded: true };
   }
 

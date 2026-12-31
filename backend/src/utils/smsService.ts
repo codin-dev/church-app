@@ -105,12 +105,7 @@ export class SMSService {
       return await consoleProvider.sendVerificationCode(phoneNumber, code, body);
     }
 
-    try {
-      return await this.provider.sendVerificationCode(phoneNumber, code, body);
-    } catch (error) {
-      logger.error('Failed to send verification code', error as Error);
-      return false;
-    }
+    return this.provider.sendVerificationCode(phoneNumber, code, body);
   }
 
   /** True when sendMessage can deliver: a configured provider, or the console in development. */
@@ -128,12 +123,7 @@ export class SMSService {
         ? new ConsoleProvider({}).sendMessage(phoneNumber, message)
         : false;
     }
-    try {
-      return await this.provider.sendMessage(phoneNumber, message);
-    } catch (error) {
-      logger.error('Failed to send SMS message', error as Error);
-      return false;
-    }
+    return this.provider.sendMessage(phoneNumber, message);
   }
 
   /**

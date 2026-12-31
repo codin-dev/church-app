@@ -1,4 +1,4 @@
-import { pool } from '../config/database';
+import { db } from '../access/transaction';
 
 export type AgendaCategory = 'wedding' | 'funeral' | 'baptism' | 'blessing' | 'visit' | 'meeting' | 'service' | 'other';
 
@@ -52,7 +52,7 @@ const COLUMNS = (v: AgendaEventValues) =>
 
 export class AgendaRepository {
   async list(from: string, to: string): Promise<AgendaEventRow[]> {
-    const result = await pool.query(
+    const result = await db().query(
       `${SELECT} WHERE e.event_date BETWEEN $1 AND $2 ORDER BY e.event_date, e.start_time NULLS FIRST, e.id`,
       [from, to]
     );
@@ -60,12 +60,12 @@ export class AgendaRepository {
   }
 
   async findById(id: number): Promise<AgendaEventRow | null> {
-    const result = await pool.query(`${SELECT} WHERE e.id = $1`, [id]);
+    const result = await db().query(`${SELECT} WHERE e.id = $1 FOR UPDATE OF e`, [id]);
     return result.rows[0] ?? null;
   }
 
   async create(values: AgendaEventValues, userId: number, reminderCovered: boolean): Promise<AgendaEventRow> {
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO agenda_events (title, category, event_date, start_time, end_time, location, notes,
          responsible_user_id, reminder_sent_at, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $9::boolean THEN NOW() END, $10, $10) RETURNING id`,
@@ -76,7 +76,7 @@ export class AgendaRepository {
 
   /** A moved date starts the reminder over, unless it would come too late anyway. */
   async update(id: number, values: AgendaEventValues, userId: number, dateMoved: boolean, reminderCovered: boolean): Promise<AgendaEventRow> {
-    await pool.query(
+    await db().query(
       `UPDATE agenda_events
        SET title = $1, category = $2, event_date = $3, start_time = $4, end_time = $5, location = $6, notes = $7,
            responsible_user_id = $8,
@@ -89,18 +89,18 @@ export class AgendaRepository {
   }
 
   async delete(id: number): Promise<void> {
-    await pool.query('DELETE FROM agenda_events WHERE id = $1', [id]);
+    await db().query('DELETE FROM agenda_events WHERE id = $1', [id]);
   }
 
   /** Events on that day whose reminder has not gone out, marked as sent in the same step. */
   async claimReminders(eventDate: string): Promise<AgendaEventRow[]> {
-    const claimed = await pool.query<{ id: number }>(
+    const claimed = await db().query<{ id: number }>(
       `UPDATE agenda_events SET reminder_sent_at = NOW()
        WHERE event_date = $1 AND reminder_sent_at IS NULL RETURNING id`,
       [eventDate]
     );
     if (claimed.rowCount === 0) return [];
-    const result = await pool.query(
+    const result = await db().query(
       `${SELECT} WHERE e.id = ANY($1::int[]) ORDER BY e.start_time NULLS FIRST, e.id`,
       [claimed.rows.map(row => row.id)]
     );
@@ -109,7 +109,7 @@ export class AgendaRepository {
 
   /** Active users holding the permission, by name; the admin role alone does not count. */
   async findPeopleWithPermission(permission: string): Promise<AgendaPerson[]> {
-    const result = await pool.query(
+    const result = await db().query(
       `SELECT DISTINCT u.id AS user_id, COALESCE(m.full_name, u.email) AS name
        FROM user_roles ur
        JOIN role_permissions rp ON rp.role_id = ur.role_id
@@ -123,17 +123,17 @@ export class AgendaRepository {
   }
 
   async findPersonName(userId: number): Promise<string | null> {
-    const result = await pool.query(`SELECT ${personName('$1::int')} AS name`, [userId]);
+    const result = await db().query(`SELECT ${personName('$1::int')} AS name`, [userId]);
     return result.rows[0]?.name ?? null;
   }
 
   async findFeedToken(userId: number): Promise<string | null> {
-    const result = await pool.query('SELECT token FROM agenda_feed_tokens WHERE user_id = $1', [userId]);
+    const result = await db().query('SELECT token FROM agenda_feed_tokens WHERE user_id = $1', [userId]);
     return result.rows[0]?.token ?? null;
   }
 
   async saveFeedToken(userId: number, token: string): Promise<void> {
-    await pool.query(
+    await db().query(
       `INSERT INTO agenda_feed_tokens (user_id, token) VALUES ($1, $2)
        ON CONFLICT (user_id) DO UPDATE SET token = EXCLUDED.token, created_at = NOW(), last_used_at = NULL`,
       [userId, token]
@@ -142,7 +142,7 @@ export class AgendaRepository {
 
   /** The owner of a feed link, while their account is active; marks the link as used. */
   async useFeedToken(token: string): Promise<{ userId: number; roles: string[]; permissions: string[] } | null> {
-    const result = await pool.query(
+    const result = await db().query(
       `UPDATE agenda_feed_tokens t SET last_used_at = NOW()
        FROM users u
        WHERE t.token = $1 AND u.id = t.user_id AND u.is_active = true

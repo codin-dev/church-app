@@ -45,7 +45,7 @@ export async function roleNoteFor(status: { pending: boolean; leads: boolean }):
  * access history, and the Senior pastor role follows if this member is the pick.
  * Returns whether the Pastor role was granted.
  */
-export async function setPasswordAndGrantPendingRole(userId: number, hashedPassword: string): Promise<boolean> {
+export async function setPasswordAndGrantPendingRole(userId: number, hashedPassword: string, onChange?: () => Promise<void>): Promise<boolean> {
   let granted = false;
   let changed: number[] = [];
   await inTransaction(async client => {
@@ -58,6 +58,7 @@ export async function setPasswordAndGrantPendingRole(userId: number, hashedPassw
          updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
       [hashedPassword, userId]
     );
+    await onChange?.();
     if (!account?.leader_role_pending || account.member_id === null) return;
     const position = await leadingPosition(client, account.member_id);
     const role = position ? await new AccessRoleRepository().findByKey(LEADER_ROLE) : null;

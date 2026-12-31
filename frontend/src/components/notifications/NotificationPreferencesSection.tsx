@@ -48,7 +48,7 @@ export default function NotificationPreferencesSection() {
   return (
     <section id="notificari" aria-labelledby="notification-preferences-title" className="mb-8 border-t pt-6">
       <h2 id="notification-preferences-title" className="text-xl font-semibold text-slate-900">Notificări</h2>
-      <p className="mt-1 mb-4 text-base text-slate-600">Cum vreți să fiți anunțat, de exemplu când sunteți programat să slujiți.</p>
+      <p className="mt-1 mb-4 text-base text-slate-600">Alegeți cum primiți anunțuri despre programări, cereri de aprobat și răspunsuri la cererile din cont.</p>
       <NotificationChoices value={choices} onChange={setChoices} hasPhone={prefs.hasPhone} disabled={busy} />
       <button
         type="button"

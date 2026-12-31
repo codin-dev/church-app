@@ -1,3 +1,4 @@
+import { db } from '../access/transaction';
 import type { PoolClient } from 'pg';
 import { pool } from '../config/database';
 import { BaptismRequest } from '../types';
@@ -33,7 +34,7 @@ export class BaptismRequestRepository {
   }
 
   async create(data: Partial<BaptismRequest>): Promise<BaptismRequest> {
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO baptism_requests (
         first_name, last_name, birth_date, birth_place, birth_county,
         residence_city, residence_address, phone, email, baptism_date,

@@ -239,10 +239,10 @@ export class AccessUserService {
         actorUserId: actorId, action: 'user_invited', targetUserId: userId,
         details: { roleNames: roles.map(r => r.displayName), roleIds: roles.map(r => r.id) },
       });
+      await this.deps.auth.requestPasswordReset(email, { invitation: true });
       if (input.memberId) changed = await syncSeniorPastorRole(client, actorId);
     });
     changed.forEach(invalidateAccess);
-    await this.deps.auth.requestPasswordReset(email, { invitation: true });
     return { userId };
   }
 

@@ -35,9 +35,7 @@ vi.mock('../EmailService', () => ({
 }));
 
 const { accountClaimRequested } = vi.hoisted(() => ({ accountClaimRequested: vi.fn() }));
-vi.mock('../pushNotifications', () => ({
-  pushNotifications: { accountClaimRequested },
-}));
+vi.mock('../approvalNotifier', () => ({ notifyApplicant: vi.fn(), certificateApplicant: vi.fn(), notifyApprovers: accountClaimRequested }));
 
 import { AccountClaimService } from '../AccountClaimService';
 import { isPlaceholderEmail } from '../../access/format';
