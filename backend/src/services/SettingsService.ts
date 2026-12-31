@@ -1,3 +1,4 @@
+import { ALERT_KEY } from '../repositories/ApprovalAlertRepository';
 import { CHURCH_MAP_LOCATION_KEY } from '../types/communityMap';
 import { pool } from '../config/database';
 import { Logger } from '../utils/logger';
@@ -79,6 +80,7 @@ export class SettingsService {
 
       const settings: ChurchSettings = {};
       result.rows.forEach((row) => {
+        if (row.setting_key === ALERT_KEY) return;
         if (row.setting_key === PENDING_PROXY_KEY) return; // internal, holds a proxy config
         if (row.setting_key === RECOVERY_KIT_FINGERPRINT_KEY) return; // internal, derived from the secrets
         if (row.setting_key === CHURCH_MAP_LOCATION_KEY) return; // available through the authorized map endpoints

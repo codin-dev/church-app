@@ -56,6 +56,7 @@ import scheduleRoutes from './routes/schedule.routes';
 import { startGeocoding } from './services/GeocodingService';
 import communityMapRoutes from './routes/communityMap.routes';
 import agendaRoutes from './routes/agenda.routes';
+import { startNotificationWorker } from './services/notifications/worker';
 import { startAgendaReminders } from './services/agendaReminders';
 import singingGroupRoutes from './routes/singingGroup.routes';
 import projectRoutes from './routes/project.routes';
@@ -274,6 +275,7 @@ const startServer = async () => {
     });
     mapChanges.start(pool);
     startGeocoding();
+    startNotificationWorker();
     startAgendaReminders();
     startOidcPurge();
     startUpdateFeed();

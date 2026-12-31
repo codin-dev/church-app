@@ -3,7 +3,7 @@ import { withAuditActor } from '../audit/actor';
 import { assignClaimRoles } from '../access/autoRoles';
 import { invalidateAccess } from '../access/accessCache';
 import { isPlaceholderEmail } from '../access/format';
-import { EmailService } from './EmailService';
+import { notifyApplicant } from './approvalNotifier';
 import { ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
 
@@ -17,8 +17,7 @@ const MEMBER_NOT_ACTIVE = 'Membrul nu mai este activ în evidență. Respinge ce
  */
 export class AccountClaimReviewService {
   constructor(
-    private repository = new AccountClaimReviewRepository(),
-    private emailService = new EmailService()
+    private repository = new AccountClaimReviewRepository()
   ) {}
 
   listPending(): Promise<PendingClaim[]> {
@@ -26,7 +25,7 @@ export class AccountClaimReviewService {
   }
 
   async approve(actorId: number, userId: number): Promise<void> {
-    const claim = await withAuditActor({ userId: actorId, source: 'account_claim' }, async client => {
+    await withAuditActor({ userId: actorId, source: 'account_claim' }, async client => {
       const locked = await this.repository.lockPending(client, userId);
       if (!locked) throw new ValidationError(NOT_PENDING);
       // The member may have left, died or been deleted since the claim: the account must not open then.
@@ -38,22 +37,19 @@ export class AccountClaimReviewService {
       if (!isPlaceholderEmail(locked.login) && (!fileEmail || isPlaceholderEmail(fileEmail))) {
         await this.repository.setMemberEmail(client, locked.memberId, locked.login);
       }
-      return locked;
+      await notifyApplicant({ form: 'account', channel: locked.channel, contact: locked.contact, login: locked.login }, 'approved');
     });
     invalidateAccess(userId);
     logger.info('Account claim approved', { userId, actorId });
 
-    if (!isPlaceholderEmail(claim.login)) {
-      void this.emailService.sendAccountWelcomeEmail(claim.login, claim.memberName).catch(() => {
-        logger.error('Account welcome notification could not be sent');
-      });
-    }
   }
 
   async reject(actorId: number, userId: number): Promise<void> {
     await withAuditActor({ userId: actorId, source: 'account_claim' }, async client => {
-      if (!await this.repository.lockPending(client, userId)) throw new ValidationError(NOT_PENDING);
+      const locked = await this.repository.lockPending(client, userId);
+      if (!locked) throw new ValidationError(NOT_PENDING);
       await this.repository.deletePending(client, userId);
+      await notifyApplicant({ form: 'account', channel: locked.channel, contact: locked.contact }, 'rejected');
     });
     logger.info('Account claim rejected', { userId, actorId });
   }

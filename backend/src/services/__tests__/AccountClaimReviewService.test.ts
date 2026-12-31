@@ -9,11 +9,9 @@ vi.mock('../../config/database', () => ({
   },
 }));
 
-const { sendAccountWelcomeEmail } = vi.hoisted(() => ({ sendAccountWelcomeEmail: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('../EmailService', () => ({
-  EmailService: class {
-    sendAccountWelcomeEmail = sendAccountWelcomeEmail;
-  },
+const { sendRequestUpdate } = vi.hoisted(() => ({ sendRequestUpdate: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('../../repositories/NotificationQueueRepository', () => ({
+  queue: { enqueue: sendRequestUpdate },
 }));
 
 import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
@@ -53,7 +51,7 @@ const roleNames = async (userId: number) => (await db.query(
 describe.skipIf(!binDir)('AccountClaimReviewService', () => {
   beforeAll(() => pg.start('999'), 120000);
   afterAll(() => pg.stop());
-  beforeEach(() => sendAccountWelcomeEmail.mockClear());
+  beforeEach(() => sendRequestUpdate.mockClear());
 
   it('lists pending claims with what the approver compares', async () => {
     const { member, pending } = await fixture();
@@ -100,12 +98,14 @@ describe.skipIf(!binDir)('AccountClaimReviewService', () => {
   it('approve sends the welcome email only for a real email login', async () => {
     const real = await fixture();
     await new AccountClaimReviewService().approve(real.approver, real.pending);
-    expect(sendAccountWelcomeEmail).toHaveBeenCalledWith('ana@example.ro', 'Florescu Ana');
+    await vi.waitFor(() => expect(sendRequestUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'ana@example.ro', subject: expect.stringContaining('Activare cont'), text: expect.stringContaining('/login') }), {}
+    ));
 
-    sendAccountWelcomeEmail.mockClear();
+    sendRequestUpdate.mockClear();
     const placeholder = await fixture({ memberEmail: null, login: '40722000001@temp.invalid' });
     await new AccountClaimReviewService().approve(placeholder.approver, placeholder.pending);
-    expect(sendAccountWelcomeEmail).not.toHaveBeenCalled();
+    expect(sendRequestUpdate).not.toHaveBeenCalled();
   });
 
   it('approve and reject refuse a request that is no longer pending', async () => {

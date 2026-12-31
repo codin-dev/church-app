@@ -34,6 +34,6 @@ export class MemberUpdateRequestController {
 
   send = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const data = await this.requests.send(Number(req.params.id), req.body.channels, { userId: req.user!.id });
-    res.json({ success: true, message: 'Cererea a fost trimisă', data });
+    res.json({ success: true, message: 'Cererea a fost procesată', data });
   });
 }

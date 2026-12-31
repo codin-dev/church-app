@@ -55,7 +55,7 @@ export default function NotificationPrompt() {
             <BellRing className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 id="notification-prompt-title" className="text-xl font-semibold text-slate-900">
-            {step === 'done' ? 'Am salvat alegerea dumneavoastră' : 'Cum vreți să fiți anunțat când sunteți programat?'}
+            {step === 'done' ? 'Am salvat alegerea dumneavoastră' : 'Cum vreți să primiți notificări despre programări și cereri?'}
           </h2>
         </div>
         {step === 'done' ? (

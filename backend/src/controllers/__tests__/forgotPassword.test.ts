@@ -10,13 +10,15 @@ vi.mock('../../services/WebAuthnService', () => ({ WebAuthnService: class {} }))
 import { AuthController } from '../AuthController';
 
 describe('forgot password', () => {
-  // A reset for a real account takes as long as the mail server, an unknown address answered at once:
-  // the answer must not wait for the email, nor fail when it cannot be sent
-  it('answers at once and the same way, without waiting for the email', async () => {
-    requestPasswordReset.mockReturnValue(new Promise(() => undefined));
+  it('waits for persistence and gives a uniform response', async () => {
+    let finish!: () => void;
+    requestPasswordReset.mockReturnValue(new Promise<void>(resolve => { finish = resolve; }));
     const json = vi.fn();
     const res = { json } as unknown as Response;
     new AuthController().requestPasswordReset({ body: { email: 'x@example.ro' } } as Request, res, vi.fn());
+    await new Promise(resolve => setTimeout(resolve, 320));
+    expect(json).not.toHaveBeenCalled();
+    finish();
     await vi.waitFor(() => expect(json).toHaveBeenCalledWith(expect.objectContaining({ success: true })));
     expect(requestPasswordReset).toHaveBeenCalledWith('x@example.ro');
   });

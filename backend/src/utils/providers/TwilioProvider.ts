@@ -1,3 +1,4 @@
+import { refusedBeforeSend } from '../deliveryError';
 import twilio, { Twilio } from 'twilio';
 import { ISMSProvider, TwilioConfig } from '../../types/sms';
 import { Logger } from '../logger';
@@ -12,7 +13,7 @@ export class TwilioProvider implements ISMSProvider {
   private client: Twilio;
 
   constructor(private config: TwilioConfig) {
-    this.client = twilio(config.accountSid, config.authToken);
+    this.client = twilio(config.accountSid, config.authToken, { timeout: 30000 });
   }
 
   /**
@@ -36,21 +37,17 @@ export class TwilioProvider implements ISMSProvider {
     }
 
     try {
-      const message = await this.client.messages.create({
+      await this.client.messages.create({
         body: body ?? `Codul tau de verificare este: ${code}. Valabil 10 minute.`,
         from: this.config.phoneNumber,
         to: phoneNumber,
       });
 
-      logger.info('SMS sent successfully via Twilio', {
-        phoneNumber,
-        messageSid: message.sid,
-      });
-
       return true;
     } catch (error) {
-      logger.error('Failed to send SMS via Twilio', error as Error);
-      return false;
+      const status = (error as { status?: number })?.status;
+      if (refusedBeforeSend(error) || (status && [400, 401, 402, 403, 404, 422, 429].includes(status))) return false;
+      throw new Error('Unconfirmed SMS submission');
     }
   }
 
@@ -64,8 +61,9 @@ export class TwilioProvider implements ISMSProvider {
       });
       return true;
     } catch (error) {
-      logger.error('Failed to send SMS via Twilio', error as Error);
-      return false;
+      const status = (error as { status?: number })?.status;
+      if (refusedBeforeSend(error) || (status && [400, 401, 402, 403, 404, 422, 429].includes(status))) return false;
+      throw new Error('Unconfirmed SMS submission');
     }
   }
 

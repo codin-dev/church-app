@@ -1,4 +1,4 @@
-import { pool } from '../config/database';
+import { db } from '../access/transaction';
 
 export interface Schedule {
   id: number;
@@ -55,7 +55,7 @@ export interface ScheduleRoleType {
 
 export class ScheduleRepository {
   async findAll(): Promise<ScheduleListItem[]> {
-    const result = await pool.query(
+    const result = await db().query(
       `SELECT s.*,
               COALESCE(m.full_name, u.email, 'Unknown') as created_by_name
        FROM schedules s
@@ -67,7 +67,7 @@ export class ScheduleRepository {
   }
 
   async findByDate(date: string): Promise<{ id: number; title: string } | null> {
-    const result = await pool.query(
+    const result = await db().query(
       `SELECT id, title FROM schedules
        WHERE start_date <= $1 AND end_date >= $1
        ORDER BY created_at DESC LIMIT 1`,
@@ -77,7 +77,7 @@ export class ScheduleRepository {
   }
 
   async findById(id: number): Promise<(Schedule & { slots: ScheduleSlot[] }) | null> {
-    const scheduleResult = await pool.query(
+    const scheduleResult = await db().query(
       'SELECT * FROM schedules WHERE id = $1',
       [id]
     );
@@ -88,7 +88,7 @@ export class ScheduleRepository {
 
     const schedule = scheduleResult.rows[0];
 
-    const slotsResult = await pool.query(
+    const slotsResult = await db().query(
       `SELECT ss.*,
               m.full_name as member_name,
               srt.name as role_type_name
@@ -113,7 +113,7 @@ export class ScheduleRepository {
     config: Record<string, unknown>;
     created_by: number;
   }): Promise<Schedule> {
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO schedules (title, start_date, end_date, config, created_by)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
@@ -123,7 +123,7 @@ export class ScheduleRepository {
   }
 
   async updateConfig(id: number, config: Record<string, unknown>): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       `UPDATE schedules SET config = $1, updated_at = NOW() WHERE id = $2`,
       [JSON.stringify(config), id]
     );
@@ -134,13 +134,13 @@ export class ScheduleRepository {
 
   /** Publishes a schedule; true only for the call that actually moved it to published. */
   async publish(id: number): Promise<boolean> {
-    const result = await pool.query(
+    const result = await db().query(
       `UPDATE schedules SET status = 'published', updated_at = NOW()
        WHERE id = $1 AND status IS DISTINCT FROM 'published'`,
       [id]
     );
     if (result.rowCount) return true;
-    const exists = await pool.query('SELECT 1 FROM schedules WHERE id = $1', [id]);
+    const exists = await db().query('SELECT 1 FROM schedules WHERE id = $1', [id]);
     if (exists.rowCount === 0) {
       throw new Error('Schedule not found');
     }
@@ -149,7 +149,7 @@ export class ScheduleRepository {
 
   /** Assigned slots of a schedule, dates as YYYY-MM-DD, for telling each member when they serve. */
   async findAssignments(id: number): Promise<{ member_id: number; slot_date: string; service_label: string; role_type_name: string }[]> {
-    const result = await pool.query(
+    const result = await db().query(
       `SELECT ss.member_id, to_char(ss.slot_date, 'YYYY-MM-DD') AS slot_date, ss.service_label,
               srt.name AS role_type_name
        FROM schedule_slots ss
@@ -163,7 +163,7 @@ export class ScheduleRepository {
   }
 
   async updateStatus(id: number, status: string): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       `UPDATE schedules SET status = $1, updated_at = NOW() WHERE id = $2`,
       [status, id]
     );
@@ -173,7 +173,7 @@ export class ScheduleRepository {
   }
 
   async delete(id: number): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       'DELETE FROM schedules WHERE id = $1',
       [id]
     );
@@ -200,7 +200,7 @@ export class ScheduleRepository {
       paramIndex += 6;
     }
 
-    await pool.query(
+    await db().query(
       `INSERT INTO schedule_slots (schedule_id, slot_date, service_label, role_type_id, member_id, slot_order)
        VALUES ${placeholders.join(', ')}`,
       values
@@ -208,7 +208,7 @@ export class ScheduleRepository {
   }
 
   async updateSlot(slotId: number, memberId: number | null): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       'UPDATE schedule_slots SET member_id = $1 WHERE id = $2',
       [memberId, slotId]
     );
@@ -218,7 +218,7 @@ export class ScheduleRepository {
   }
 
   async deleteSlotsBySchedule(scheduleId: number): Promise<void> {
-    await pool.query(
+    await db().query(
       'DELETE FROM schedule_slots WHERE schedule_id = $1',
       [scheduleId]
     );
@@ -234,7 +234,7 @@ export class ScheduleRepository {
     const placeholders = memberIds.map((_, i) => `$${i + 1}`).join(', ');
     const params: unknown[] = [...memberIds, startDate, endDate];
 
-    const result = await pool.query(
+    const result = await db().query(
       `SELECT * FROM member_unavailabilities
        WHERE member_id IN (${placeholders})
          AND unavailable_date >= $${memberIds.length + 1}
@@ -255,7 +255,7 @@ export class ScheduleRepository {
     const placeholders = memberIds.map((_, i) => `$${i + 1}`).join(', ');
     const params: unknown[] = [...memberIds, startDate, endDate];
 
-    const result = await pool.query(
+    const result = await db().query(
       `SELECT mu.*, m.full_name as member_name
        FROM member_unavailabilities mu
        JOIN members m ON m.id = mu.member_id
@@ -275,7 +275,7 @@ export class ScheduleRepository {
     createdBy: number,
     serviceLabel: string | null = null
   ): Promise<MemberUnavailability> {
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO member_unavailabilities (member_id, unavailable_date, service_label, reason, created_by)
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (member_id, unavailable_date, COALESCE(service_label, ''))
@@ -288,12 +288,12 @@ export class ScheduleRepository {
 
   async removeUnavailability(memberId: number, date: string, serviceLabel: string | null = null): Promise<void> {
     if (serviceLabel) {
-      await pool.query(
+      await db().query(
         'DELETE FROM member_unavailabilities WHERE member_id = $1 AND unavailable_date = $2 AND service_label = $3',
         [memberId, date, serviceLabel]
       );
     } else {
-      await pool.query(
+      await db().query(
         'DELETE FROM member_unavailabilities WHERE member_id = $1 AND unavailable_date = $2 AND service_label IS NULL',
         [memberId, date]
       );
@@ -301,7 +301,7 @@ export class ScheduleRepository {
   }
 
   async getRoleTypes(): Promise<ScheduleRoleType[]> {
-    const result = await pool.query(
+    const result = await db().query(
       `SELECT srt.*,
               mr.name as ministry_role_name
        FROM schedule_role_types srt
@@ -313,7 +313,7 @@ export class ScheduleRepository {
 
 
   async addToPersonPool(scheduleId: number, memberId: number, roleTypeId: number): Promise<void> {
-    const result = await pool.query('SELECT config FROM schedules WHERE id = $1', [scheduleId]);
+    const result = await db().query('SELECT config FROM schedules WHERE id = $1', [scheduleId]);
     if (result.rows.length === 0) throw new Error('Schedule not found');
 
     const config = result.rows[0].config;
@@ -325,7 +325,7 @@ export class ScheduleRepository {
       config.personPool[key].push(memberId);
     }
 
-    await pool.query(
+    await db().query(
       'UPDATE schedules SET config = $1, updated_at = NOW() WHERE id = $2',
       [JSON.stringify(config), scheduleId]
     );

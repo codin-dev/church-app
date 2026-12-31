@@ -16,23 +16,14 @@ vi.mock('../../config/database', () => ({
 vi.mock('../SettingsService', () => ({
   SettingsService: class { getSettings = async () => holder.settings; },
 }));
-vi.mock('../../utils/smsService', () => ({
-  smsService: {
-    isReady: async () => holder.sms.ready,
-    sendMessage: async (phone: string, text: string) => {
-      holder.sms.sent.push([phone, text]);
-      return holder.sms.sends;
-    },
-  },
-}));
-vi.mock('../EmailService', () => ({
-  EmailService: class {
-    isConfigured = async () => holder.email.configured;
-    sendHtmlEmail = async (to: string, subject: string, _text: string, html: string) => {
-      if (!holder.email.sends) throw new Error('smtp down');
-      holder.email.sent.push({ to, subject, html });
-    };
-  },
+vi.mock('../../utils/smsService', () => ({ smsService: { isReady: async () => holder.sms.ready } }));
+vi.mock('../EmailService', () => ({ EmailService: class { isConfigured = async () => holder.email.configured; } }));
+vi.mock('../../repositories/NotificationQueueRepository', () => ({
+  queue: { enqueue: async (job: { channel: 'sms' | 'email'; to: string; text: string; subject: string; html: string }) => {
+    if (!holder[job.channel].sends) throw new Error('Queue unavailable');
+    if (job.channel === 'sms') holder.sms.sent.push([job.to, job.text]);
+    else holder.email.sent.push(job);
+  } },
 }));
 
 import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
@@ -131,7 +122,9 @@ describe.skipIf(!binDir)('MemberUpdateRequestService', () => {
   it('records the channels that went out, tags the member, and keeps one history entry', async () => {
     const ana = await insertMember(db, 'Ana', '0733 123 456');
     holder.sms.sends = false;
-    expect(await service.send(ana, ['sms', 'whatsapp'], actor)).toEqual({ results: { sms: 'failed', whatsapp: 'opened' }, tagged: true, recorded: true });
+    await expect(service.send(ana, ['sms', 'whatsapp'], actor)).rejects.toThrow('Queue unavailable');
+    expect(await tagsOf(ana)).toEqual([]);
+    await service.send(ana, ['whatsapp'], actor);
     expect((await db.query('SELECT channel, sent_by FROM member_update_requests WHERE member_id = $1', [ana])).rows)
       .toEqual([{ channel: 'whatsapp', sent_by: actor.userId }]);
     expect(await tagsOf(ana)).toEqual(['Necesită actualizare']);
@@ -145,7 +138,7 @@ describe.skipIf(!binDir)('MemberUpdateRequestService', () => {
   it('sends the email to the member, and writes nothing when every channel failed', async () => {
     const dan = await insertMember(db, 'Dan', '0733 999 888');
     await setEmail(dan, 'dan@example.test');
-    expect((await service.send(dan, ['email', 'sms'], actor)).results).toEqual({ email: 'sent', sms: 'sent' });
+    expect((await service.send(dan, ['email', 'sms'], actor)).results).toEqual({ email: 'queued', sms: 'queued' });
     expect(holder.email.sent[0]).toMatchObject({ to: 'dan@example.test', subject: 'Actualizarea datelor din registrul bisericii' });
     expect(holder.email.sent[0].html).toContain('Activează contul</a>');
     expect(holder.sms.sent[0][0]).toBe('+40733999888');
@@ -153,7 +146,7 @@ describe.skipIf(!binDir)('MemberUpdateRequestService', () => {
 
     const ion = await insertMember(db, 'Ionel', '0733 111 222');
     holder.sms.sends = false;
-    expect(await service.send(ion, ['sms'], actor)).toEqual({ results: { sms: 'failed' }, tagged: false, recorded: false });
+    await expect(service.send(ion, ['sms'], actor)).rejects.toThrow('Queue unavailable');
     expect(await tagsOf(ion)).toEqual([]);
     expect((await db.query('SELECT 1 FROM member_update_requests WHERE member_id = $1', [ion])).rowCount).toBe(0);
   });
@@ -173,10 +166,10 @@ describe.skipIf(!binDir)('MemberUpdateRequestService', () => {
     await expect(service.send(ana, ['whatsapp'], actor)).rejects.toMatchObject({ statusCode: 404, message: 'Membrul nu există' });
   });
 
-  it('still reports what went out when recording it fails, so nobody sends it twice', async () => {
+  it('aborts the transaction when recording the request fails', async () => {
     const ana = await insertMember(db, 'Ana', '0733 123 456');
     const record = vi.spyOn(MemberUpdateRequestRepository.prototype, 'record').mockRejectedValueOnce(new Error('db down'));
-    expect(await service.send(ana, ['sms'], actor)).toEqual({ results: { sms: 'sent' }, tagged: false, recorded: false });
+    await expect(service.send(ana, ['sms'], actor)).rejects.toThrow('db down');
     expect(holder.sms.sent).toHaveLength(1);
     expect(await tagsOf(ana)).toEqual([]);
     record.mockRestore();

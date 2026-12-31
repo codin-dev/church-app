@@ -1,6 +1,7 @@
+vi.mock('../../config/database', () => ({ pool: { query: vi.fn(), connect: async () => ({ query: vi.fn(), release: vi.fn() }) } }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../config/database', () => ({ pool: { query: vi.fn() } }));
+
 
 import { ScheduleService } from '../ScheduleService';
 import { SingingGroupService } from '../SingingGroupService';

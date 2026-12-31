@@ -1,3 +1,6 @@
+import { inTransaction } from '../access/transaction';
+import { queuePush } from './notifications/dispatch';
+import { formatted, readRules } from './notifications/rules';
 import { pool } from '../config/database';
 import { ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
@@ -123,36 +126,39 @@ export class CommunicationService {
     });
     const invalidOrDuplicateCount = result.rows.length - recipients.length;
     const notEligibleCount = uniqueIds.length - result.rows.length;
-    const delivery = await this.emailService.sendBulkMessage(recipients, subject.trim(), message.trim());
-    const skipped = delivery.skipped + invalidOrDuplicateCount + notEligibleCount;
-    const failedEmails = new Set(delivery.failedEmails.map(email => email.toLowerCase()));
-    const failedMemberIds = recipients
-      .filter((recipient: { id: number; email: string }) => failedEmails.has(recipient.email.toLowerCase()))
-      .map((recipient: { id: number }) => recipient.id);
-    const counts = { sent: delivery.sent, failed: delivery.failed, skipped, failedMemberIds };
+    return inTransaction(async client => {
+      const delivery = await this.emailService.sendBulkMessage(recipients, subject.trim(), message.trim());
+      const skipped = delivery.skipped + invalidOrDuplicateCount + notEligibleCount;
+      const failedEmails = new Set(delivery.failedEmails.map(email => email.toLowerCase()));
+      const failedMemberIds = recipients
+        .filter((recipient: { id: number; email: string }) => failedEmails.has(recipient.email.toLowerCase()))
+        .map((recipient: { id: number }) => recipient.id);
+      const counts = { sent: delivery.sent, failed: delivery.failed, skipped, failedMemberIds };
 
-    await pool.query(
-      `INSERT INTO communication_logs
-         (sent_by, recipient_count, attempted_count, failed_count, message_type, subject, message, filter_criteria)
-       VALUES ($1, $2, $3, $4, 'email', $5, $6, $7)`,
-      [
+      await client.query(
+        `INSERT INTO communication_logs
+           (sent_by, recipient_count, attempted_count, failed_count, message_type, subject, message, filter_criteria)
+         VALUES ($1, $2, $3, $4, 'email', $5, $6, $7)`,
+        [
+          senderId,
+          counts.sent,
+          recipients.length,
+          counts.failed,
+          subject.trim(),
+          message.trim(),
+          JSON.stringify({ ...filters, requestedMemberCount: uniqueIds.length, skippedCount: skipped }),
+        ]
+      );
+
+      this.logger.info('Bulk email queued', {
         senderId,
-        counts.sent,
-        recipients.length,
-        counts.failed,
-        subject.trim(),
-        message.trim(),
-        JSON.stringify({ ...filters, requestedMemberCount: uniqueIds.length, skippedCount: skipped }),
-      ]
-    );
-
-    this.logger.info('Bulk email completed', {
-      senderId,
-      sent: counts.sent,
-      failed: counts.failed,
-      skipped: counts.skipped,
+        sent: counts.sent,
+        failed: counts.failed,
+        skipped: counts.skipped,
+      });
+      return counts;
     });
-    return counts;
+
   }
 
   /** Members (matching the filters) who allowed notifications on at least one device. */
@@ -176,20 +182,24 @@ export class CommunicationService {
     }
 
     const userIds = await this.pushSubscriptions.findSubscribedUserIdsForMembers(filters);
-    const delivery = await this.pushService.sendToUsers(userIds, {
-      title: title.trim(),
-      body: message.trim(),
-      url: '/dashboard',
+    const template = formatted((await readRules()).rules, 'broadcast', { title: title.trim(), content: message.trim() });
+    if (template.title.length > 100 || template.body.length > 300) {
+      throw new ValidationError('Mesajul cu șablon depășește limita de 100 de caractere pentru titlu sau 300 pentru text.');
+    }
+    return inTransaction(async client => {
+      const sent = await queuePush(userIds, { title: template.title, body: template.body, url: '/dashboard' }, {}, 'broadcast');
+      const delivery = { sent, failed: userIds.length - sent };
+
+      await client.query(
+        `INSERT INTO communication_logs
+           (sent_by, recipient_count, attempted_count, failed_count, message_type, subject, message, filter_criteria)
+         VALUES ($1, $2, $3, $4, 'push', $5, $6, $7)`,
+        [senderId, delivery.sent, userIds.length, delivery.failed, title.trim(), message.trim(), JSON.stringify(filters)]
+      );
+      this.logger.info('Bulk push queued', { senderId, ...delivery });
+      return delivery;
     });
 
-    await pool.query(
-      `INSERT INTO communication_logs
-         (sent_by, recipient_count, attempted_count, failed_count, message_type, subject, message, filter_criteria)
-       VALUES ($1, $2, $3, $4, 'push', $5, $6, $7)`,
-      [senderId, delivery.sent, userIds.length, delivery.failed, title.trim(), message.trim(), JSON.stringify(filters)]
-    );
-    this.logger.info('Bulk push completed', { senderId, ...delivery });
-    return delivery;
   }
 
   private validateAgeRange(filters: RecipientFilters): void {

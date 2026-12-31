@@ -9,7 +9,7 @@ vi.mock('../../repositories/BaptismRequestRepository', () => ({ BaptismRequestRe
 vi.mock('../../repositories/RegistryRepository', () => ({ RegistryRepository: class {} }));
 vi.mock('../SettingsService', () => ({ SettingsService: class { getSetting = getSetting; } }));
 vi.mock('../EmailService', () => ({ EmailService: class {} }));
-vi.mock('../pushNotifications', () => ({ pushNotifications: {} }));
+vi.mock('../approvalNotifier', () => ({ notifyApplicant: vi.fn(), certificateApplicant: vi.fn(), notifyApprovers: vi.fn() }));
 vi.mock('../../utils/pdfGenerator', () => ({ pdfGenerator: { generateFromTemplate } }));
 vi.mock('fs/promises', () => ({ default: { mkdir: vi.fn().mockResolvedValue(undefined) } }));
 

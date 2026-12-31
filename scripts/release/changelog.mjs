@@ -29,10 +29,18 @@ export function sectionLines(text, heading) {
 /** Lines of text (not blank, not a heading) */
 const content = (lines) => lines.filter((line) => /^\s*[^\s#]/.test(line));
 
+/** A feature PR may include the stamp step if it also adds a new release note. */
+export function preparedVersion(text) {
+  const match = text.match(/^## \[Unreleased\]\r?\n\s*^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}\r?$/m);
+  return match && content(sectionLines(text, `## [${match[1]}]`) ?? []).length ? match[1] : null;
+}
+
 /** Lines of text under Unreleased in `head` that `base` did not have */
 export function addedEntries(baseText, headText) {
   const before = new Set(content(sectionLines(baseText, UNRELEASED) ?? []).map((l) => l.trim()));
-  return content(sectionLines(headText, UNRELEASED) ?? []).filter((l) => !before.has(l.trim()));
+  const version = preparedVersion(headText);
+  const heading = version && !sectionLines(baseText, `## [${version}]`) ? `## [${version}]` : UNRELEASED;
+  return content(sectionLines(headText, heading) ?? []).filter((l) => !before.has(l.trim()));
 }
 
 /** The changelog with Unreleased renamed to the version, under a new empty Unreleased. Throws a Romanian message when it cannot */
@@ -59,7 +67,7 @@ function main(argv) {
     const baseText = execFileSync('git', ['show', `${base}:CHANGELOG.md`], { encoding: 'utf8' });
     const added = addedEntries(baseText, readFileSync('CHANGELOG.md', 'utf8'));
     if (added.length > 0) {
-      console.log(`CHANGELOG.md: ${added.length} rând(uri) nou(i) la „${UNRELEASED}”.`);
+      console.log(`CHANGELOG.md: ${added.length} rând(uri) nou(i) pentru publicare.`);
       return 0;
     }
     console.error(`Eroare: PR-ul schimbă aplicația (${relevant.slice(0, 3).join(', ')}${relevant.length > 3 ? ', …' : ''}), dar nu adaugă niciun rând în CHANGELOG.md la „${UNRELEASED}”.`);

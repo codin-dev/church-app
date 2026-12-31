@@ -1,3 +1,4 @@
+import { DeliveryRejected } from '../utils/deliveryError';
 import webpush, { WebPushError } from 'web-push';
 import { config } from '../config/env';
 import { currentVapidKeys } from './vapidKeys';
@@ -89,9 +90,10 @@ export class PushService {
     await this.repository.deleteForUser(userId, endpoint);
   }
 
-  async sendToUsers(userIds: number[], message: PushMessage): Promise<PushDelivery> {
+  async sendToUsers(userIds: number[], message: PushMessage, deviceId?: number): Promise<PushDelivery> {
     if (!ensureVapid()) return { sent: 0, failed: 0 };
-    const subscriptions = await this.repository.findByUserIds([...new Set(userIds)]);
+    const subscriptions = (await this.repository.findByUserIds([...new Set(userIds)]))
+      .filter(device => deviceId === undefined || device.id === deviceId);
     const payload = JSON.stringify({
       title: message.title.slice(0, 100),
       body: message.body.slice(0, 300),
@@ -106,7 +108,7 @@ export class PushService {
       webpush.sendNotification(
         { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
         payload,
-        { TTL: 24 * 60 * 60, urgency: 'normal' }
+        { TTL: 24 * 60 * 60, urgency: 'normal', timeout: 30000 }
       )
     ));
     results.forEach((result, index) => {
@@ -118,7 +120,13 @@ export class PushService {
       failed++;
       const statusCode = result.reason instanceof WebPushError ? result.reason.statusCode : undefined;
       if (statusCode === 404 || statusCode === 410) expired.push(subscription.endpoint);
-      else logger.warn('Push delivery failed', { statusCode, userId: subscription.user_id });
+      else {
+        logger.warn('Push delivery failed', { statusCode, userId: subscription.user_id });
+        if (deviceId !== undefined) {
+          if (statusCode && statusCode >= 400 && statusCode < 500 && statusCode !== 408) throw new DeliveryRejected();
+          throw new Error('Temporary push delivery failure');
+        }
+      }
     });
     await this.repository.deleteByEndpoints(expired);
     return { sent: reached.size, failed };

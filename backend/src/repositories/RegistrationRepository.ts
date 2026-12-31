@@ -1,3 +1,4 @@
+import { db } from '../access/transaction';
 import type { PoolClient } from 'pg';
 import { pool } from '../config/database';
 import { RegistrationRequest } from '../types';
@@ -33,7 +34,7 @@ export class RegistrationRepository {
   }
 
   async create(data: Partial<RegistrationRequest>): Promise<RegistrationRequest> {
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO registration_requests (
         first_name, last_name, birth_date, gender, email, phone_number,
         marital_status, baptism_date, baptism_church, baptised_by,

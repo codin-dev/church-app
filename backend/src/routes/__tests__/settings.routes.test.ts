@@ -178,3 +178,47 @@ describe('the AI api key', () => {
     expect(Object.keys((await res.json()).data)).not.toContain('ai_api_key');
   });
 });
+
+describe('approval alert settings', () => {
+  const request = (permission: string, value?: unknown) => fetch(baseUrl + '/settings/approval-alerts', {
+    method: value ? 'PUT' : 'GET',
+    headers: { Authorization: 'Bearer ' + sign([permission]), 'Content-Type': 'application/json' },
+    body: JSON.stringify(value),
+  });
+
+  it('requires settings permission for queue statistics', async () => {
+    const res = await fetch(baseUrl + '/settings/notification-queue', {
+      headers: { Authorization: 'Bearer ' + sign(['approve_certificates']) },
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it('protects review decisions and rejects unverified retries', async () => {
+    const review = (permission: string) => fetch(baseUrl + '/settings/notification-queue/resolve', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + sign([permission]), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision: 'retry' }),
+    });
+    expect((await review('approve_certificates')).status).toBe(403);
+    expect((await review('manage_settings')).status).toBe(400);
+  });
+
+  it('only lets settings managers read and write rules', async () => {
+    expect((await request('approve_certificates')).status).toBe(403);
+    expect((await request('approve_certificates', {})).status).toBe(403);
+  });
+
+  it('validates all templates and persists only channels and texts', async () => {
+    const { data } = await (await request('manage_settings')).json();
+    expect(data.rules).toHaveLength(20 + data.templates.length);
+    data.rules[0].subject = 'x\r\nBcc: other@example.com';
+    expect((await request('manage_settings', data)).status).toBe(400);
+    data.rules[0].subject = '  Mesaj nou  ';
+    data.rules[0].permission = 'view_members';
+    expect((await request('manage_settings', data)).status).toBe(200);
+    const write = poolQuery.mock.calls.find(([, params]) => params?.[0] === 'approval_alerts' && params.length === 3);
+    const stored = JSON.parse(write![1][1]);
+    expect(stored.rules[0].subject).toBe('Mesaj nou');
+    expect(stored.rules[0]).not.toHaveProperty('permission');
+    expect(stored).not.toHaveProperty('events');
+  });
+});

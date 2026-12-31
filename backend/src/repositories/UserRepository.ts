@@ -1,3 +1,4 @@
+import { db } from '../access/transaction';
 import { Pool, PoolClient } from 'pg';
 import { pool } from '../config/database';
 import { User } from '../types';
@@ -10,7 +11,7 @@ export interface SharedPhone {
 
 export class UserRepository {
   async findByEmail(email: string): Promise<User | null> {
-    const result = await pool.query(
+    const result = await db().query(
       'SELECT * FROM users WHERE LOWER(email) = LOWER($1)',
       [email]
     );
@@ -130,7 +131,7 @@ export class UserRepository {
   }
 
   async touchLastLogin(userId: number): Promise<void> {
-    await pool.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [userId]);
+    await db().query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [userId]);
   }
 
   async markSessionsRevoked(userId: number): Promise<void> {

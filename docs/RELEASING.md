@@ -2,6 +2,14 @@
 
 A guide for whoever publishes new versions of the app (not for whoever installs it; the [guide](guide/README.md) is addressed to them). Publishing always goes through `scripts/release/release.sh` and `scripts/release/github-release.sh`: either from GitHub Actions (one button, the usual way) or from your own computer (the fallback, when Actions minutes run out or GitHub Actions is down).
 
+## Preparing the version in the feature PR
+
+To include the version in the feature PR, add the new note under Unreleased and run
+`node scripts/release/changelog.mjs stamp X.Y.Z YYYY-MM-DD` on that branch. The check requires a new
+note in the new section. After the squash merge run **Release 1: prepare (dev)** on dev as usual.
+When that version is first and Unreleased is empty, the workflow opens the PR to main directly.
+Verify the release PR and continue at step 3 below.
+
 ## The usual way: one button in GitHub Actions
 
 Along the way, every PR to `dev` that changes the app adds its line under `## [Unreleased]` in `CHANGELOG.md`, written for whoever installs the app. The **Changelog check (PRs, automatic)** workflow fails the PR without one; a PR with nothing to tell them (tests, CI, internal docs) gets the `no-changelog` label. Dependabot PRs are not checked. The check lives in `.github/workflows/changelog-check.yml` and runs `scripts/release/changelog.mjs check`.

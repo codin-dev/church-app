@@ -19,7 +19,7 @@ vi.mock('../SettingsService', () => ({
   SettingsService: class { getSetting = vi.fn().mockResolvedValue('Biserica'); },
 }));
 vi.mock('../EmailService', () => ({ EmailService: class {} }));
-vi.mock('../pushNotifications', () => ({ pushNotifications: {} }));
+vi.mock('../approvalNotifier', () => ({ notifyApplicant: vi.fn(), certificateApplicant: vi.fn(), notifyApprovers: vi.fn() }));
 vi.mock('../../utils/pdfGenerator', () => ({
   pdfGenerator: { generateFromTemplate: vi.fn().mockResolvedValue(undefined) },
 }));

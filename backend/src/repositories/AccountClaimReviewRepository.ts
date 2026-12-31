@@ -20,6 +20,8 @@ export type PendingClaim = {
 
 /** A pending claim locked for approval or rejection. */
 export type LockedClaim = {
+  channel: 'email' | 'phone';
+  contact: string;
   userId: number;
   memberId: number;
   memberName: string;
@@ -58,7 +60,7 @@ export class AccountClaimReviewRepository {
   /** Locks the account while it is pending; null when it is not (approved, rejected, or never a claim). */
   async lockPending(client: PoolClient, userId: number): Promise<LockedClaim | null> {
     const { rows } = await client.query(
-      `SELECT u.id, u.member_id, u.email AS login, m.full_name, m.email AS member_email, m.church_position,
+      `SELECT u.id, u.member_id, u.email AS login, u.claim_channel, u.claim_contact, m.full_name, m.email AS member_email, m.church_position,
               (m.deleted = false AND m.member_status = 'active') AS member_active
        FROM users u
        JOIN members m ON m.id = u.member_id
@@ -73,6 +75,8 @@ export class AccountClaimReviewRepository {
       memberId: row.member_id,
       memberName: row.full_name,
       login: row.login,
+      channel: row.claim_channel,
+      contact: row.claim_contact,
       memberEmail: row.member_email,
       churchPosition: row.church_position,
       memberActive: row.member_active,

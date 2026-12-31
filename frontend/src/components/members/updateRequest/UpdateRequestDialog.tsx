@@ -20,7 +20,7 @@ const CHANNEL_LABELS: Record<UpdateRequestChannel, string> = {
 };
 const CHANNEL_NAMES: Record<UpdateRequestChannel, string> = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'email' };
 const CHANNEL_TITLES: Record<UpdateRequestChannel, string> = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email' };
-const RESULT_WORDS = { sent: 'trimis', opened: 'deschis', failed: 'nu a putut fi trimis' } as const;
+const RESULT_WORDS = { queued: 'în coadă', opened: 'deschis', failed: 'nu a putut fi trimis' } as const;
 
 const listOf = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} și ${words.slice(-1)[0]}` : words[0] ?? '');
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -86,7 +86,7 @@ export default function UpdateRequestDialog({ memberId, memberName, onClose, onS
               </ul>
               {result.tagged && <p className="mt-2 text-sm">Membrul are acum eticheta «Necesită actualizare».</p>}
               {!result.recorded && Object.values(result.results).some(r => r !== 'failed') && (
-                <p className="mt-2 text-sm text-amber-900">Mesajul a plecat, dar cererea nu a putut fi notată în fișă. Nu o trimiteți din nou; puneți eticheta de mână.</p>
+                <p className="mt-2 text-sm text-amber-900">Cererea a fost procesată, dar nu a putut fi notată în fișă. Nu o trimiteți din nou. Adăugați eticheta manual.</p>
               )}
             </div>
           ) : context && (
