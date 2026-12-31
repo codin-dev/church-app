@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { confirmAction } from '@/components/feedback/feedback';
 import { api } from '@/lib/api';
 
 type Review = {
@@ -26,7 +27,11 @@ export function QueueStatus() {
     const prompt = retry
       ? 'Furnizorul a confirmat că nu a acceptat mesajul? Dacă nu aveți confirmarea, anulați pentru a evita o dublură.'
       : 'Închideți cazul fără retrimitere? Mesajul va fi eliminat din coadă.';
-    if (!window.confirm(prompt)) return;
+    const confirmed = await confirmAction(
+      retry ? 'Confirmați refuzul furnizorului' : 'Închideți cazul?',
+      prompt, retry ? 'Confirm refuzul și reîncerc' : 'Închide fără retrimitere', true,
+    );
+    if (!confirmed) return;
     setBusy(true);
     try {
       await api.post('/settings/notification-queue/resolve', {
