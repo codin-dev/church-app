@@ -17,12 +17,16 @@ const delays = [10, 60, 300, 1800];
 export class NotificationQueueRepository {
   async enqueue(job: Delivery, options: { delay?: number; batch?: string; ttl?: number; urgent?: boolean; client?: PoolClient } = {}) {
     const payload = sealSecret(JSON.stringify(job));
-    await (options.client ?? db()).query(
-      `INSERT INTO notification_queue(channel, payloads, priority, available_at, expires_at, batch_key)
-       VALUES ($1, ARRAY[$2::text], $3, now() + $4 * interval '1 second', now() + $5 * interval '1 second', $6)
-       ON CONFLICT (batch_key) DO UPDATE SET payloads = notification_queue.payloads || EXCLUDED.payloads`,
-      [job.channel, payload, options.urgent ? 1 : 0, options.delay ?? 0, options.ttl ?? 86400, options.batch ?? null]
+    const result = await (options.client ?? db()).query(
+      `INSERT INTO notification_queue(channel, payloads, priority, available_at, expires_at, batch_key, verification_id)
+       VALUES ($1, ARRAY[$2::text], $3, now() + $4 * interval '1 second', now() + $5 * interval '1 second', $6, $7)
+       ON CONFLICT (batch_key) DO UPDATE SET payloads = notification_queue.payloads || EXCLUDED.payloads
+       WHERE notification_queue.expires_at > now() AND notification_queue.available_at > now()`,
+      [job.channel, payload, options.urgent ? 1 : 0, options.delay ?? 0, options.ttl ?? 86400, options.batch ?? null,
+        'challenge' in job ? job.challenge : null]
     );
+    // An overdue batch can still be waiting for a worker after an outage.
+    if (options.batch && result.rowCount === 0) await this.enqueue(job, { ...options, batch: undefined });
   }
 
   /** One immediate alert per kind. Later alerts share the original deadline, also across processes. */

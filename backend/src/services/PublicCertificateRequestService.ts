@@ -283,7 +283,9 @@ export class PublicCertificateRequestService {
 
       const activeChallenge = await client.query(
         `SELECT id, code_seed, send_count,
-           last_sent_at > CURRENT_TIMESTAMP - INTERVAL '1 minute' AS sent_recently
+           last_sent_at > CURRENT_TIMESTAMP - INTERVAL '1 minute' AS sent_recently,
+           EXISTS (SELECT 1 FROM notification_queue q
+                   WHERE q.verification_id = certificate_request_verifications.id) AS queued
          FROM certificate_request_verifications
          WHERE contact_hash = $1 AND verified_at IS NULL AND consumed_at IS NULL
            AND expires_at > CURRENT_TIMESTAMP AND attempts < $2
@@ -292,14 +294,14 @@ export class PublicCertificateRequestService {
         [contactHash, maxAttemptsPerChallenge]
       );
       const active = activeChallenge.rows[0] as
-        | { id: string; code_seed: string | null; send_count: number; sent_recently: boolean }
+        | { id: string; code_seed: string | null; send_count: number; queued: boolean; sent_recently: boolean }
         | undefined;
       if (active) {
         // The same code again, at most three times and once a minute. A challenge from before
         // codes had a seed cannot be repeated and simply stays active.
         challengeId = active.id;
         reused = true;
-        resend = !active.sent_recently && active.send_count < maxSendsPerChallenge &&
+        resend = !active.queued && !active.sent_recently && active.send_count < maxSendsPerChallenge &&
           active.code_seed !== null && dailySendsLeft && await smsBudgetLeft();
         if (resend) {
           await client.query(

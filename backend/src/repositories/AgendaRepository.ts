@@ -60,7 +60,7 @@ export class AgendaRepository {
   }
 
   async findById(id: number): Promise<AgendaEventRow | null> {
-    const result = await db().query(`${SELECT} WHERE e.id = $1`, [id]);
+    const result = await db().query(`${SELECT} WHERE e.id = $1 FOR UPDATE OF e`, [id]);
     return result.rows[0] ?? null;
   }
 

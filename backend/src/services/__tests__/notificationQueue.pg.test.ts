@@ -130,6 +130,28 @@ describe.skipIf(!binDir)('persistent delivery', () => {
     expect(sms.sendMessage).toHaveBeenCalledTimes(2);
   });
 
+  it('never folds a new message into an expired batch after downtime', async () => {
+    await queue.enqueue(message, { batch: 'a', ttl: -1 });
+    await queue.enqueue(message, { batch: 'a', delay: 60 });
+    await queue.cleanup();
+    await due();
+    await processOne(queue, deliver);
+    expect(email.sendRequestUpdate).toHaveBeenCalledExactlyOnceWith(message.to, 'Test', message.text);
+  });
+
+  it('does not enqueue another verification SMS while a send is unconfirmed', async () => {
+    await insertMember(db, 'Ana', '0722000001');
+    const service = new PublicCertificateRequestService();
+    const send = () => service.sendVerificationCode('phone', '0722000001', '127.0.0.1');
+    const { challengeId } = await send();
+    sms.sendVerificationCode.mockRejectedValueOnce(new Error('timeout'));
+    await processOne(queue, deliver);
+    await db.query("UPDATE certificate_request_verifications SET last_sent_at = now() - interval '2 minutes'");
+    expect(await send()).toEqual({ challengeId, reused: true, resent: false });
+    expect((await db.query('SELECT id FROM notification_queue')).rowCount).toBe(1);
+    expect(sms.sendVerificationCode).toHaveBeenCalledTimes(1);
+  });
+
   it('groups messages across processes without moving the first deadline', async () => {
     expect(await queue.window('account')).toBe(0);
     expect(await new NotificationQueueRepository().window('account')).toBeGreaterThan(0);
