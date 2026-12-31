@@ -8,7 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
-- Configure approval alerts and edit push, email and SMS templates in Settings. SMS for approvers is off by default.
+- Configure push, email and SMS templates for requests, schedules, agenda, sign-in and announcements in Settings. Messages now survive restarts and retry automatically. Apply migration 100 before starting the new backend.
 
 ## [1.9.0] - 2026-12-19
 

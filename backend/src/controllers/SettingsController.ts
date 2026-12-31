@@ -1,3 +1,4 @@
+import { queue } from '../repositories/NotificationQueueRepository';
 import { ApprovalAlertSettings } from '../services/ApprovalAlertSettings';
 import { Response } from 'express';
 import { SettingsService } from '../services/SettingsService';
@@ -23,6 +24,10 @@ export class SettingsController {
   }
 
   private alerts = new ApprovalAlertSettings();
+
+  getQueue = asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await queue.counts() });
+  });
 
   getAlerts = asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await this.alerts.describe() });

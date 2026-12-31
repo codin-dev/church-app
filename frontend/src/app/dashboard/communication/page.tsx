@@ -145,8 +145,8 @@ export default function CommunicationPage() {
       )}
       {result && (
         <div role="status" aria-live="polite" className={`mb-5 rounded-lg border p-4 text-sm ${result.failed ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-green-200 bg-green-50 text-green-900'}`}>
-          Trimitere încheiată: <strong>{result.sent} trimise</strong>, {result.failed} eșuate și {result.skipped} omise.
-          {result.failed > 0 && ` Doar cele ${result.failed} eșuate sunt selectate; corectați problema și trimiteți din nou pentru a evita dublarea mesajelor deja livrate.`}
+          <strong>{result.sent} mesaje în coadă</strong>, {result.failed} eșuate și {result.skipped} omise.
+          {result.failed > 0 && ` Sunt selectate doar cele ${result.failed} mesaje care nu au intrat în coadă. Corectați problema și încercați din nou.`}
         </div>
       )}
 

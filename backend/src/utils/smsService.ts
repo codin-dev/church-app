@@ -108,7 +108,7 @@ export class SMSService {
     try {
       return await this.provider.sendVerificationCode(phoneNumber, code, body);
     } catch (error) {
-      logger.error('Failed to send verification code', error as Error);
+      logger.error('Failed to send verification code');
       return false;
     }
   }
@@ -131,7 +131,7 @@ export class SMSService {
     try {
       return await this.provider.sendMessage(phoneNumber, message);
     } catch (error) {
-      logger.error('Failed to send SMS message', error as Error);
+      logger.error('Failed to send SMS message');
       return false;
     }
   }

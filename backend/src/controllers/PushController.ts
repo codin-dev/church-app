@@ -1,3 +1,4 @@
+import { formatted, readRules } from '../services/notifications/rules';
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../types';
 import { asyncHandler } from '../middleware/errorHandler';
@@ -25,9 +26,10 @@ export class PushController {
 
   /** POST /api/v1/push/test — sends a test notification to the signed-in user's devices. */
   sendTest = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const template = formatted((await readRules()).rules, 'testPush');
     const result = await this.pushService.sendToUsers([req.user!.id], {
-      title: 'Notificările funcționează',
-      body: 'Veți primi aici anunțurile bisericii.',
+      title: template.title,
+      body: template.body,
       url: '/dashboard/profile',
       tag: 'push-test',
     });

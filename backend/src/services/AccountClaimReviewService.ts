@@ -42,7 +42,7 @@ export class AccountClaimReviewService {
     invalidateAccess(userId);
     logger.info('Account claim approved', { userId, actorId });
 
-    void notifyApplicant({ form: 'account', channel: claim.channel, contact: claim.contact, login: claim.login }, 'approved');
+    await notifyApplicant({ form: 'account', channel: claim.channel, contact: claim.contact, login: claim.login }, 'approved');
   }
 
   async reject(actorId: number, userId: number): Promise<void> {
@@ -52,7 +52,7 @@ export class AccountClaimReviewService {
       await this.repository.deletePending(client, userId);
       return locked;
     });
-    void notifyApplicant({ form: 'account', channel: claim.channel, contact: claim.contact }, 'rejected');
+    await notifyApplicant({ form: 'account', channel: claim.channel, contact: claim.contact }, 'rejected');
     logger.info('Account claim rejected', { userId, actorId });
   }
 }

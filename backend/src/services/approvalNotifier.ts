@@ -1,99 +1,51 @@
-import { isPlaceholderEmail } from '../access/format';
-import { hasEmailFormat } from '../utils/emailFormat';
+import { queue } from '../repositories/NotificationQueueRepository';
+import { dispatch } from './notifications/dispatch';
 import { applicantEvents, Stage } from './applicantEvents';
 import { mayConfirmTo, mayTextTo } from '../utils/confirmationEmailGate';
 import type { CertificateRequest } from '../repositories/CertificateRepository';
 import type { RegistrationRequest, BaptismRequest } from '../types';
 import { ApprovalAlertRepository, Approver } from '../repositories/ApprovalAlertRepository';
 import { Logger } from '../utils/logger';
-import { normalizePhoneNumber } from '../utils/phoneValidator';
-import { smsService } from '../utils/smsService';
 import { ApprovalAlertSettings } from './ApprovalAlertSettings';
-import { EventId, events, Rule } from './approvalRules';
-import { EmailService } from './EmailService';
-import { PushService } from './PushService';
+import { EventId, events } from './approvalRules';
 
 const logger = new Logger('ApprovalNotifier');
 
 interface Dependencies {
-  settings: Pick<ApprovalAlertSettings, 'read' | 'url'>;
+  settings: Pick<ApprovalAlertSettings, 'read'>;
   recipients: Pick<ApprovalAlertRepository, 'approvers' | 'requester'>;
-  push: Pick<PushService, 'sendToUsers'>;
-  email: Pick<EmailService, 'sendNotificationEmail' | 'sendRequestUpdate'>;
-  sms: Pick<typeof smsService, 'sendMessage'>;
+  send: typeof dispatch;
+  window: (event: string) => Promise<number>;
 }
 
 async function safely(channel: string, send: () => Promise<unknown>) {
   try {
-    if (await send() === false) logger.warn('Approval notification unavailable', { channel });
+    await send();
   } catch {
     logger.error('Approval notification failed: ' + channel);
   }
 }
 
 export function createApprovalNotifier(deps: Dependencies) {
-  const windows = new Map<EventId, { waiting: number }>();
-
-  async function deliver(rule: Rule, people: Approver[], path: string, count = 1, reference = '') {
-    if (!rule.push && !rule.email && !rule.sms) return;
-
-    const prefix = count > 1 ? '(' + count + ') ' : '';
-    const jobs: Promise<void>[] = [];
-    const ids = people.filter(person => person.push).map(person => person.id);
-    if (rule.push && ids.length) {
-      jobs.push(safely('push', () => deps.push.sendToUsers(ids, {
-        title: rule.title, body: prefix + rule.body, url: path,
-      })));
-    }
-    const emails = new Set<string>();
-    const phones = new Set<string>();
-    for (const person of people) {
-      const address = person.email?.trim().toLowerCase();
-      if (rule.email && address && hasEmailFormat(address) && !isPlaceholderEmail(address) && !emails.has(address)) {
-        emails.add(address);
-        jobs.push(safely('email', () => {
-          const message = rule.message + reference + (path ? '\n' + deps.settings.url(path) : '');
-          return path.startsWith('/dashboard/')
-            ? deps.email.sendNotificationEmail(address, prefix + rule.subject, message)
-            : deps.email.sendRequestUpdate(address, rule.subject, message);
-        }));
-      }
-      const phone = normalizePhoneNumber(person.phone);
-      if (rule.sms && phone && !phones.has(phone)) {
-        phones.add(phone);
-        jobs.push(safely('sms', () => deps.sms.sendMessage(phone, prefix + rule.text + reference)));
-      }
-    }
-    await Promise.all(jobs);
-  }
-
-  // Send the first alert immediately. Recheck permissions and settings before flushing a burst.
-  async function notify(id: EventId, count = 1): Promise<void> {
+  async function notify(id: EventId) {
     const { group, rules } = await deps.settings.read();
     const rule = rules.find(item => item.id === id)!;
-    if (group) {
-      const current = windows.get(id);
-      if (current) {
-        current.waiting += count;
-        return;
-      }
-      const window = { waiting: 0 };
-      windows.set(id, window);
-      setTimeout(() => {
-        windows.delete(id);
-        if (window.waiting) void safely(id, () => notify(id, window.waiting));
-      }, 60_000).unref();
-    }
     if (!rule.push && !rule.email && !rule.sms) return;
-    const event = events.find(item => item.id === id)!;
-    await deliver(rule, await deps.recipients.approvers(event.permission), event.path, count);
+    const { permission, path } = events.find(item => item.id === id)!;
+    const delay = group ? await deps.window(id) : 0;
+    await deps.send(rule, await deps.recipients.approvers(permission), {
+      permission, path, delay, footer: rules.find(item => item.id === 'footer')!.message,
+    });
   }
 
   async function applicant(target: Applicant, stage: Stage) {
     const event = applicantEvents.find(item => item.id === target.form + '.' + stage)!;
-    const rule = (await deps.settings.read()).rules.find(item => item.id === event.id)!;
+    const { rules } = await deps.settings.read();
+    const rule = rules.find(item => item.id === event.id)!;
     if (target.form === 'certificate') {
-      if (target.userId) await deliver(rule, await deps.recipients.requester(target.userId), event.path);
+      if (target.userId) await deps.send(rule, await deps.recipients.requester(target.userId), {
+        path: event.path, footer: rules.find(item => item.id === 'footer')!.message,
+      });
       return;
     }
     const recipient: Approver = { id: 0, push: false, email: null, phone: null };
@@ -113,7 +65,8 @@ export function createApprovalNotifier(deps: Dependencies) {
       if (target.form === 'account' && stage === 'approved' && !recipient.email) recipient.email = target.login ?? null;
       if (target.form === 'publicCertificate') reference = ' #' + target.id;
     }
-    await deliver(rule, [recipient], event.path, 1, reference);
+    await deps.send({ ...rule, text: rule.text + reference, message: rule.message + reference },
+      [recipient], { path: event.path });
   }
 
   return {
@@ -138,7 +91,5 @@ export function certificateApplicant(row: CertificateRequest): Applicant {
 export const { notifyApprovers, notifyApplicant } = createApprovalNotifier({
   settings: new ApprovalAlertSettings(),
   recipients: new ApprovalAlertRepository(),
-  push: new PushService(),
-  email: new EmailService(),
-  sms: smsService,
+  send: dispatch, window: id => queue.window(id),
 });

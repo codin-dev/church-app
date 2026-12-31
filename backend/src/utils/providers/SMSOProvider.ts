@@ -67,19 +67,11 @@ export class SMSOProvider implements ISMSOProvider {
 
       const response = await this.client.post<SMSOSendResponse>('/send', params);
 
-      if (response.data && response.data.responseToken) {
-        logger.info('SMS sent successfully via SMSO', {
-          phoneNumber: formattedPhone,
-          responseToken: response.data.responseToken,
-          cost: response.data.cost,
-        } as Record<string, unknown>);
-        return true;
-      }
-
-      logger.warn('SMSO response missing responseToken', response.data as unknown as Record<string, unknown>);
+      if (response.data?.responseToken) return true;
+      logger.warn('SMSO did not confirm delivery');
       return false;
     } catch (error) {
-      logger.error('Failed to send SMS via SMSO', error as Error);
+      logger.error('Failed to send SMS via SMSO');
       return false;
     }
   }
@@ -98,7 +90,7 @@ export class SMSOProvider implements ISMSOProvider {
       const response = await this.client.post<SMSOSendResponse>('/send', params);
       return Boolean(response.data?.responseToken);
     } catch (error) {
-      logger.error('Failed to send SMSO message', error as Error);
+      logger.error('Failed to send SMSO message');
       return false;
     }
   }
@@ -200,25 +192,25 @@ export class SMSOProvider implements ISMSOProvider {
 
       switch (status) {
         case 400:
-          logger.error('SMSO Bad Request', new Error(JSON.stringify(data)));
+          logger.error('SMSO Bad Request');
           throw new Error(`Cerere invalidă: ${data.message || 'Verificați parametrii'}`);
 
         case 401:
-          logger.error('SMSO Unauthorized', new Error(JSON.stringify(data)));
+          logger.error('SMSO Unauthorized');
           throw new Error('API key SMSO invalid');
 
         case 402:
-          logger.error('SMSO Payment Required', new Error(JSON.stringify(data)));
+          logger.error('SMSO Payment Required');
           throw new Error('Credit insuficient în contul SMSO');
 
         default:
-          logger.error('SMSO Error', new Error(`Status ${status}: ${JSON.stringify(data)}`));
+          logger.error('SMSO Error');
           throw new Error(`Eroare SMSO (${status}): ${data.message || 'Eroare necunoscută'}`);
       }
     }
 
     if (error.request) {
-      logger.error('SMSO Network Error', error);
+      logger.error('SMSO Network Error');
       throw new Error('Eroare de rețea la conectarea cu SMSO');
     }
 

@@ -1,3 +1,4 @@
+import { queue } from '../repositories/NotificationQueueRepository';
 import { hasEmailFormat } from '../utils/emailFormat';
 import { AuditActor, withAuditActor } from '../audit/actor';
 import { isPlaceholderEmail } from '../access/format';
@@ -31,7 +32,7 @@ export interface UpdateRequestContext {
   lastRequest: { sentAt: string; channels: Channel[] } | null;
 }
 
-export type ChannelResult = 'sent' | 'opened' | 'failed';
+export type ChannelResult = 'queued' | 'opened' | 'failed';
 
 const CHANNEL_NAMES: Record<Channel, string> = { sms: 'SMS', email: 'Email', whatsapp: 'WhatsApp' };
 
@@ -85,18 +86,19 @@ export class MemberUpdateRequestService {
     for (const channel of wanted) {
       if (channel === 'whatsapp') {
         results.whatsapp = 'opened';
-      } else if (channel === 'sms') {
-        // International form: the providers take the number as given (0722… would go out as +0722…)
-        const to = `+${whatsappNumber(member.phone_number!)}`;
-        results.sms = (await smsService.sendMessage(to, context.shortText)) ? 'sent' : 'failed';
-      } else {
-        try {
-          await this.emailService.sendHtmlEmail(email!.to, email!.subject, email!.text, email!.html);
-          results.email = 'sent';
-        } catch (error) {
-          logger.error('Update request email failed', error as Error, { memberId });
-          results.email = 'failed';
+        continue;
+      }
+      try {
+        if (channel === 'sms') {
+          const to = '+' + whatsappNumber(member.phone_number!);
+          await queue.enqueue({ channel, memberId, to, text: context.shortText });
+        } else {
+          await queue.enqueue({ channel, memberId, ...email! });
         }
+        results[channel] = 'queued';
+      } catch {
+        results[channel] = 'failed';
+        logger.error('Update request could not be queued');
       }
     }
 
@@ -108,8 +110,8 @@ export class MemberUpdateRequestService {
         await this.tags.addSystemTag(memberId, 'needs_update', actor, client);
       });
     } catch (error) {
-      // The messages are already out: answering with an error would make the sender try again and send twice
-      logger.error('Update request delivered but not recorded', error as Error, { memberId, channels: done });
+      // The messages are already queued: answering with an error would make the sender try again and send twice
+      logger.error('Update request queued but not recorded', error as Error, { memberId, channels: done });
       return { results, tagged: false, recorded: false };
     }
     return { results, tagged: true, recorded: true };

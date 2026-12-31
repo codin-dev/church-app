@@ -10,10 +10,8 @@ vi.mock('../../config/database', () => ({
 }));
 
 const { sendRequestUpdate } = vi.hoisted(() => ({ sendRequestUpdate: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('../EmailService', () => ({
-  EmailService: class {
-    sendRequestUpdate = sendRequestUpdate;
-  },
+vi.mock('../../repositories/NotificationQueueRepository', () => ({
+  queue: { enqueue: sendRequestUpdate },
 }));
 
 import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
@@ -101,7 +99,7 @@ describe.skipIf(!binDir)('AccountClaimReviewService', () => {
     const real = await fixture();
     await new AccountClaimReviewService().approve(real.approver, real.pending);
     await vi.waitFor(() => expect(sendRequestUpdate).toHaveBeenCalledWith(
-      'ana@example.ro', expect.stringContaining('Activare cont'), expect.stringContaining('/login')
+      expect.objectContaining({ to: 'ana@example.ro', subject: expect.stringContaining('Activare cont'), text: expect.stringContaining('/login') }), {}
     ));
 
     sendRequestUpdate.mockClear();

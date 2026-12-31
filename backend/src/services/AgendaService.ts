@@ -156,6 +156,6 @@ export class AgendaService {
 
   private async announce(change: AgendaChange, row: AgendaEventRow, actor: Actor): Promise<void> {
     const name = (await this.repository.findPersonName(actor.id)) ?? 'Cineva';
-    this.notifications.changed(change, row, { id: actor.id, name });
+    await this.notifications.changed(change, row, { id: actor.id, name });
   }
 }

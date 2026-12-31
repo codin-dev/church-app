@@ -5,6 +5,7 @@ import { UserRepository } from '../repositories/UserRepository';
 import { config } from '../config/env';
 import { UnauthorizedError, ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
+import { notifyLogin } from './notifications/login';
 import { EmailService } from './EmailService';
 import { pool } from '../config/database';
 import { inTransaction } from '../access/transaction';
@@ -241,6 +242,7 @@ export class AuthService {
     // Store refresh token in database
     await this.storeRefreshToken(user.id, refreshToken, metadata);
     await this.userRepository.touchLastLogin(user.id);
+    await notifyLogin(user.id);
 
     logger.info('User logged in successfully', { userId: user.id });
 
@@ -400,7 +402,7 @@ export class AuthService {
 
     logger.info('Password changed successfully', { userId });
 
-    void pool.query(
+    await pool.query(
       'SELECT full_name FROM members WHERE id = $1',
       [user.member_id]
     ).then(memberResult => this.emailService.sendPasswordChangedEmail(
@@ -447,9 +449,9 @@ export class AuthService {
     // Send reset email
     try {
       await this.emailService.sendPasswordResetEmail(email, resetToken, memberName, { invitation, validForHours });
-      logger.info('Password reset email sent', { email });
+      logger.info('Password reset email queued');
     } catch (err) {
-      logger.error('Failed to send password reset email', err as Error);
+      logger.error('Failed to queue password reset email');
       throw new Error('Eroare la trimiterea email-ului de resetare');
     }
   }
@@ -522,7 +524,7 @@ export class AuthService {
     });
 
     logger.info('Account created for member', { memberId, email });
-    void pool.query('SELECT full_name FROM members WHERE id = $1', [memberId])
+    await pool.query('SELECT full_name FROM members WHERE id = $1', [memberId])
       .then(member => this.emailService.sendAccountWelcomeEmail(
         email,
         member.rows[0]?.full_name || 'Utilizator'

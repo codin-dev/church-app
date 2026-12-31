@@ -66,8 +66,8 @@ export class BaptismRequestService {
     const request = await this.baptismRequestRepository.create({ ...data, phone, email });
 
     logger.info('Baptism request created', { requestId: request.id });
-    void notifyApprovers('baptism');
-    void notifyApplicant({ form: 'baptism', row: request }, 'received');
+    await notifyApprovers('baptism');
+    await notifyApplicant({ form: 'baptism', row: request }, 'received');
     return request;
   }
 
@@ -132,7 +132,7 @@ export class BaptismRequestService {
       return row;
     });
 
-    void notifyApplicant({ form: 'baptism', row: request }, 'approved');
+    await notifyApplicant({ form: 'baptism', row: request }, 'approved');
     logger.info('Baptism request approved', {
       requestId: id,
       approvedBy,
@@ -175,7 +175,7 @@ export class BaptismRequestService {
       return row;
     });
 
-    void notifyApplicant({ form: 'baptism', row: request }, 'rejected');
+    await notifyApplicant({ form: 'baptism', row: request }, 'rejected');
     logger.info('Baptism request rejected', {
       requestId: id,
       approvedBy,

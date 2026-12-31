@@ -85,8 +85,8 @@ export class CertificateService {
       memberId,
       type: certificateType,
     });
-    void notifyApprovers('certificate');
-    void notifyApplicant({ form: 'certificate', userId: requestedBy }, 'received');
+    await notifyApprovers('certificate');
+    await notifyApplicant({ form: 'certificate', userId: requestedBy }, 'received');
 
     // Generate the request PDF immediately for ALL certificate types
     try {

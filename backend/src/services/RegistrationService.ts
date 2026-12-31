@@ -128,9 +128,9 @@ export class RegistrationService {
       email,
     });
 
-    void notifyApprovers('registration');
+    await notifyApprovers('registration');
     logger.info('Registration request created', { registrationId: registration.id });
-    void notifyApplicant({ form: 'registration', row: registration }, 'received');
+    await notifyApplicant({ form: 'registration', row: registration }, 'received');
     return registration;
   }
 
@@ -187,7 +187,7 @@ export class RegistrationService {
       return { member: created, updatedRegistration: row, entry: await this.allocateIncoming(client, row, reviewedBy) };
     });
 
-    void notifyApplicant({ form: 'registration', row: registration }, 'approved');
+    await notifyApplicant({ form: 'registration', row: registration }, 'approved');
     // After commit: a failed PDF keeps the number, the request was really received
     const pdfPath = await this.generateRegistrationPDF(
       updatedRegistration,
@@ -239,7 +239,7 @@ export class RegistrationService {
       return row;
     });
 
-    void notifyApplicant({ form: 'registration', row: registration }, 'rejected');
+    await notifyApplicant({ form: 'registration', row: registration }, 'rejected');
     logger.info('Registration rejected', {
       registrationId: id,
       reviewedBy,

@@ -99,7 +99,7 @@ export class MeetingMinutesService {
       meeting_number: meetingNumber,
     });
 
-    void notifyApprovers('minutes');
+    await notifyApprovers('minutes');
     logger.info('Meeting minute created', {
       id: meetingMinute.id,
       meeting_number: meetingMinute.meeting_number,

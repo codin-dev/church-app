@@ -13,14 +13,9 @@ vi.mock('../../config/database', () => ({
   pool: { connect, query },
 }));
 
-vi.mock('../../utils/smsService', () => ({
-  smsService: { sendVerificationCode },
-}));
-
-vi.mock('../EmailService', () => ({
-  EmailService: class {
-    sendCertificateVerificationCode = sendEmailVerificationCode;
-  },
+vi.mock('../../repositories/NotificationQueueRepository', () => ({
+  queue: { enqueue: (job: { channel: string }, options: unknown) =>
+    (job.channel === 'sms' ? sendVerificationCode : sendEmailVerificationCode)(job, options) },
 }));
 
 import { config } from '../../config/env';
@@ -187,9 +182,8 @@ describe('PublicCertificateRequestService verification', () => {
       ['member@example.ro']
     );
     expect(sendEmailVerificationCode).toHaveBeenCalledWith(
-      'member@example.ro',
-      expect.stringMatching(/^\d{6}$/),
-      'certificate'
+      { channel: 'email', challenge: expect.any(String), purpose: 'certificate' },
+      { client, urgent: true, ttl: 600 }
     );
   });
 
@@ -208,9 +202,8 @@ describe('PublicCertificateRequestService verification', () => {
       [['40712345678', '0712345678']]
     );
     expect(sendVerificationCode).toHaveBeenCalledWith(
-      '+40712345678',
-      expect.stringMatching(/^\d{6}$/),
-      expect.stringMatching(/^Biserica: codul pentru cererea de adeverinta este \d{6}\. Valabil 10 minute\./)
+      { channel: 'sms', challenge: expect.any(String), purpose: 'certificate' },
+      { client, urgent: true, ttl: 600 }
     );
 
     vi.clearAllMocks();
@@ -279,11 +272,11 @@ describe('PublicCertificateRequestService verification', () => {
     it('derives the code from a stored random seed, never from the challenge id the client gets', async () => {
       const { challengeId } = await new PublicCertificateRequestService().sendVerificationCode('phone', '0712345678', '127.0.0.1');
       const [id, , , , , codeHash, seed] = inserted();
-      const sentCode = sendVerificationCode.mock.calls[0][1];
+      const sentCode = codeFor(seed as string);
+      expect(sendVerificationCode.mock.calls[0][0]).toEqual({ channel: 'sms', challenge: id, purpose: 'certificate' });
 
       expect(id).toBe(challengeId);
       expect(seed).toMatch(/^[0-9a-f]{64}$/);
-      expect(sentCode).toBe(codeFor(seed as string));
       expect(sentCode).not.toBe(codeFor(challengeId));
       const hash = createHmac('sha256', config.publicCertificate.verificationSecret).update(`code:${challengeId}:${sentCode}`).digest('hex');
       expect(codeHash).toBe(hash);
@@ -400,7 +393,6 @@ describe('PublicCertificateRequestService verification', () => {
   describe('asking again while a code is still valid', () => {
     const challengeId = '0b1c2d3e-4f50-4617-8899-aabbccddeeff';
     const seed = 'c'.repeat(64);
-    const code = codeFor(seed);
     const activeWith = (overrides: Record<string, unknown>) => client.query.mockImplementation(async (sql: string) => {
       if (sql.includes('AS failed_attempts')) return { rows: [{ failed_attempts: '0', network_failed_attempts: '0', requested: '0' }] };
       if (sql.includes('SELECT id') && sql.includes('contact_hash')) {
@@ -416,7 +408,7 @@ describe('PublicCertificateRequestService verification', () => {
       await expect(new PublicCertificateRequestService().sendVerificationCode('phone', '0712345678', '127.0.0.1'))
         .resolves.toEqual({ challengeId, reused: true, resent: true });
 
-      expect(sendVerificationCode).toHaveBeenCalledWith('+40712345678', code, expect.stringContaining(code));
+      expect(sendVerificationCode).toHaveBeenCalledWith({ challenge: challengeId, channel: 'sms', purpose: 'certificate' }, expect.anything());
       expect(client.query).toHaveBeenCalledWith(expect.stringContaining('SET send_count = send_count + 1'), [challengeId, 1]);
     });
 

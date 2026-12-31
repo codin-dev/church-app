@@ -1,3 +1,4 @@
+import { definition, templateIds, TemplateId, validateTemplate } from './notifications/catalog';
 import { applicantEvents } from './applicantEvents';
 import { ValidationError } from '../utils/errors';
 
@@ -17,10 +18,10 @@ export const events = [
 export type EventId = typeof events[number]['id'];
 export const limits = { title: 100, body: 300, subject: 150, message: 2000, text: 320 };
 
-type RuleId = EventId | typeof applicantEvents[number]['id'];
+type RuleId = TemplateId | EventId | typeof applicantEvents[number]['id'];
 export type Rule = { id: RuleId; push: boolean; email: boolean; sms: boolean } & Record<keyof typeof limits, string>;
 
-export const defaults: Rule[] = [
+export const approvalDefaults: Rule[] = [
   ...events.map(({ id, title, body }) => ({
     id, push: id !== 'minutes', email: id !== 'minutes', sms: false,
     title, body, subject: title, message: body + '\n\nDeschideți lista pentru verificare:', text: body,
@@ -29,6 +30,12 @@ export const defaults: Rule[] = [
     id, push: canPush, email: true, sms, title, body, subject: title, message: body, text: body,
   })),
 ];
+
+export const defaults: Rule[] = [...approvalDefaults, ...templateIds.map(id => {
+  const { fields, enabled } = definition(id);
+  return { id, push: enabled.includes('push'), email: enabled.includes('email'), sms: enabled.includes('sms'),
+    title: '', body: '', subject: '', message: '', text: '', ...fields };
+})];
 
 function invalid(): never {
   throw new ValidationError('Verificați canalele și textele notificărilor. Completați toate câmpurile în limitele indicate.');
@@ -45,17 +52,20 @@ export function parseRules(input: unknown) {
   return { group, rules: defaults.map(base => {
     const row = record(rules.find(item => item?.id === base.id));
     const rule = { ...base };
+    const template = templateIds.find(id => id === base.id);
     for (const key of ['push', 'email', 'sms'] as const) {
       const value = row[key];
       if (typeof value !== 'boolean') invalid();
       rule[key] = value;
     }
     for (const key of Object.keys(limits) as Array<keyof typeof limits>) {
+      if (template && !definition(template).fields[key]) continue;
       const value = row[key];
       if (typeof value !== 'string' || !value.trim() || value.length > limits[key]) invalid();
       if ((key === 'subject' || key === 'title') && /[\r\n]/.test(value)) invalid();
       rule[key] = value.trim();
     }
+    if (template) validateTemplate(template, rule);
     if (rule.push && applicantEvents.some(item => item.id === rule.id && !item.canPush)) invalid();
     return rule;
   }) };

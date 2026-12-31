@@ -186,6 +186,13 @@ describe('approval alert settings', () => {
     body: JSON.stringify(value),
   });
 
+  it('requires settings permission for queue statistics', async () => {
+    const res = await fetch(baseUrl + '/settings/notification-queue', {
+      headers: { Authorization: 'Bearer ' + sign(['approve_certificates']) },
+    });
+    expect(res.status).toBe(403);
+  });
+
   it('only lets settings managers read and write rules', async () => {
     expect((await request('approve_certificates')).status).toBe(403);
     expect((await request('approve_certificates', {})).status).toBe(403);
@@ -193,7 +200,7 @@ describe('approval alert settings', () => {
 
   it('validates all templates and persists only channels and texts', async () => {
     const { data } = await (await request('manage_settings')).json();
-    expect(data.rules).toHaveLength(20);
+    expect(data.rules).toHaveLength(20 + data.templates.length);
     data.rules[0].subject = 'x\r\nBcc: other@example.com';
     expect((await request('manage_settings', data)).status).toBe(400);
     data.rules[0].subject = '  Mesaj nou  ';

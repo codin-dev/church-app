@@ -22,3 +22,17 @@ test('locates invalid templates on another tab or channel before saving', () => 
   draft.rules[0].text = 'x'.repeat(321);
   assert.deepEqual(firstInvalid(draft), { id: 'registration', channel: 'sms', field: 'text' });
 });
+
+test('validates required variables only in fields supported by this channel', () => {
+  const draft = structuredClone(data);
+  draft.rules[0].title = '';
+  draft.rules[0].body = '';
+  draft.rules[0].text = '';
+  draft.templates = [{ id: 'registration', label: 'Test', section: 'auth', channels: ['email'], locked: true,
+    tokens: { subject: [], message: ['link'] }, required: { message: ['link'] } }];
+  assert.equal(firstInvalid(draft)?.field, 'message');
+  draft.rules[0].message = 'Test\n{link}';
+  assert.equal(firstInvalid(draft), undefined);
+  draft.rules[0].message += '\n{unknown}';
+  assert.equal(firstInvalid(draft)?.field, 'message');
+});

@@ -1,3 +1,4 @@
+import { notifyLogin } from '../services/notifications/login';
 import { Response } from 'express';
 import { WebAuthnService } from '../services/WebAuthnService';
 import { AuthService } from '../services/AuthService';
@@ -146,6 +147,7 @@ export class WebAuthnController {
     };
     await (this.authService as any).storeRefreshToken(user.id, refreshToken, metadata);
     await this.userRepository.touchLastLogin(user.id);
+    await notifyLogin(user.id);
 
     logger.info('WebAuthn login successful', {
       userId: user.id,

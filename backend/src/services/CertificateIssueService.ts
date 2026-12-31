@@ -127,7 +127,7 @@ export class CertificateIssueService {
     }
 
     logger.info('Certificate request approved and issued', { requestId: id, approvedBy });
-    void notifyApplicant(certificateApplicant(request), 'approved');
+    await notifyApplicant(certificateApplicant(request), 'approved');
 
     logger.info('Certificate issued after approval', {
       requestId: id,
@@ -287,7 +287,7 @@ export class CertificateIssueService {
       rejectedBy,
     });
 
-    void notifyApplicant(certificateApplicant(request), 'rejected');
+    await notifyApplicant(certificateApplicant(request), 'rejected');
 
     return rejected;
   }

@@ -1,3 +1,5 @@
+import { queuePush } from './notifications/dispatch';
+import { formatted, readRules } from './notifications/rules';
 import { pool } from '../config/database';
 import { ValidationError } from '../utils/errors';
 import { Logger } from '../utils/logger';
@@ -146,7 +148,7 @@ export class CommunicationService {
       ]
     );
 
-    this.logger.info('Bulk email completed', {
+    this.logger.info('Bulk email queued', {
       senderId,
       sent: counts.sent,
       failed: counts.failed,
@@ -176,11 +178,12 @@ export class CommunicationService {
     }
 
     const userIds = await this.pushSubscriptions.findSubscribedUserIdsForMembers(filters);
-    const delivery = await this.pushService.sendToUsers(userIds, {
-      title: title.trim(),
-      body: message.trim(),
-      url: '/dashboard',
-    });
+    const template = formatted((await readRules()).rules, 'broadcast', { title: title.trim(), content: message.trim() });
+    if (template.title.length > 100 || template.body.length > 300) {
+      throw new ValidationError('Mesajul cu șablon depășește limita de 100 de caractere pentru titlu sau 300 pentru text.');
+    }
+    const sent = await queuePush(userIds, { title: template.title, body: template.body, url: '/dashboard' }, {}, 'broadcast');
+    const delivery = { sent, failed: userIds.length - sent };
 
     await pool.query(
       `INSERT INTO communication_logs
@@ -188,7 +191,7 @@ export class CommunicationService {
        VALUES ($1, $2, $3, $4, 'push', $5, $6, $7)`,
       [senderId, delivery.sent, userIds.length, delivery.failed, title.trim(), message.trim(), JSON.stringify(filters)]
     );
-    this.logger.info('Bulk push completed', { senderId, ...delivery });
+    this.logger.info('Bulk push queued', { senderId, ...delivery });
     return delivery;
   }
 

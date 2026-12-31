@@ -295,8 +295,8 @@ export class AccountClaimService {
     }
 
     logger.info('Account claim waits for approval', { memberId, userId });
-    void notifyApprovers('account');
-    void notifyApplicant({ form: 'account', ...verified }, 'received');
+    await notifyApprovers('account');
+    await notifyApplicant({ form: 'account', ...verified }, 'received');
 
     return { email: emailForAccount, pending: true };
   }

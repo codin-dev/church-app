@@ -249,7 +249,7 @@ export default function SettingsPage() {
             <ModulesSection stored={storedModules} />
           </div>
 
-          <SettingsLinkCard href="/dashboard/settings/notifications" icon={Bell} title="Notificări de aprobare" description="Alegeți canalele și editați mesajele pentru fiecare tip de cerere" />
+          <SettingsLinkCard href="/dashboard/settings/notifications" icon={Bell} title="Notificări" description="Configurați canalele, șabloanele și verificați livrările" />
 
           <SettingsLinkCard href="/dashboard/settings/email" icon={Mail} title="Setări email" description="Configurați Gmail și testați livrarea mesajelor" />
 
