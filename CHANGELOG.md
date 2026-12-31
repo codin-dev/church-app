@@ -8,7 +8,13 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-31
+
 - Configure push, email and SMS templates for requests, schedules, agenda, sign-in and announcements in Settings. Requests and notifications now save together. Confirmed failures retry automatically. Check uncertain deliveries in Settings before resending. Stop old workers and apply migrations 100 and 101 before starting the new backend.
+
+## [1.9.1] - 2026-12-24
+
+- Tell users whether a password reset link is invalid, expired or already used, and let them reveal either password field to check what they typed. Updated Axios to fix security advisories.
 
 ## [1.9.0] - 2026-12-19
 

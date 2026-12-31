@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addedEntries, needsEntry, sectionLines, stamp } from './changelog.mjs';
+import { preparedVersion, addedEntries, needsEntry, sectionLines, stamp } from './changelog.mjs';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'changelog.mjs');
 const LOG = '# Changelog\n\nIntro.\n\n## [Unreleased]\n\n- new thing\n\n## [1.2.3] - 2026-11-01\n\n- old thing\n';
@@ -91,4 +91,14 @@ test('stamp writes the file; a refusal leaves it as it was', () => {
     assert.match(readFileSync(join(r.dir, 'CHANGELOG.md'), 'utf8'), /## \[1\.2\.4\] - 2026-11-12/);
     assert.equal(r.run('nope').status, 2);
   } finally { r.done(); }
+});
+
+test('a feature may prepare a new version while retaining the requirement for a new note', () => {
+  const stamped = stamp(LOG, '1.2.4', '2026-11-12');
+  assert.equal(preparedVersion(stamped), '1.2.4');
+  assert.deepEqual(addedEntries(LOG, stamped), []);
+  assert.deepEqual(addedEntries(LOG, stamped.replace('- new thing', '- new thing\n- new feature')), ['- new feature']);
+  assert.deepEqual(addedEntries(stamped, stamped.replace('- new thing', '- modified')), []);
+  assert.equal(preparedVersion(LOG), null);
+  assert.equal(preparedVersion(stamped.replace('- new thing', '')), null);
 });

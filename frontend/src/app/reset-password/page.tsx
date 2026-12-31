@@ -3,8 +3,53 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { Eye, EyeOff } from 'lucide-react';
 import PublicPageLayout from '@/components/public/PublicPageLayout';
 import { api } from '@/lib/api';
+
+const RESET_ERROR = 'Eroare la resetarea parolei';
+
+type PasswordFieldProps = {
+  id: string;
+  label: string;
+  visibilityLabel: string;
+  value: string;
+  onChange: (value: string) => void;
+};
+
+function PasswordField({ id, label, visibilityLabel, value, onChange }: PasswordFieldProps) {
+  const [visible, setVisible] = useState(false);
+  const toggleLabel = `${visible ? 'Ascunde' : 'Afișează'} ${visibilityLabel}`;
+
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-semibold text-slate-800 mb-2">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type={visible ? 'text' : 'password'}
+          autoComplete="new-password"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          required
+          className="w-full rounded-xl border border-slate-300 py-3 pl-4 pr-14 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-focus/20"
+          placeholder="••••••••"
+        />
+        <button
+          type="button"
+          onClick={() => setVisible(!visible)}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-slate-600 hover:text-ink focus-visible:outline focus-visible:outline-focus"
+        >
+          {visible ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function ResetPasswordForm() {
   const [token, setToken] = useState('');
@@ -60,20 +105,24 @@ function ResetPasswordForm() {
     setLoading(true);
 
     try {
-      const response = await api.post('/auth/reset-password', {
-        token,
-        newPassword,
-      });
+      const { body } = await api.requestWithStatus<{ success?: boolean; message?: string }>(
+        'POST',
+        '/auth/reset-password',
+        { token, newPassword }
+      );
 
-      if (response.success) {
-        setSuccess(true);
-        // Redirect to login after 3 seconds
-        setTimeout(() => {
-          router.push('/login');
-        }, 3000);
+      if (!body?.success) {
+        setError(body?.message || RESET_ERROR);
+        return;
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Eroare la resetarea parolei');
+
+      setSuccess(true);
+      // Redirect to login after 3 seconds
+      setTimeout(() => {
+        router.push('/login');
+      }, 3000);
+    } catch {
+      setError(RESET_ERROR);
     } finally {
       setLoading(false);
     }
@@ -141,35 +190,20 @@ function ResetPasswordForm() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label htmlFor="newPassword" className="block text-sm font-semibold text-slate-800 mb-2">
-              Parolă Nouă
-            </label>
-            <input
-              id="newPassword"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-              className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:border-focus focus:ring-focus/20 focus:border-transparent focus:outline-none"
-              placeholder="••••••••"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-semibold text-slate-800 mb-2">
-              Confirmă Parola Nouă
-            </label>
-            <input
-              id="confirmPassword"
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-              className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:border-focus focus:ring-focus/20 focus:border-transparent focus:outline-none"
-              placeholder="••••••••"
-            />
-          </div>
+          <PasswordField
+            id="newPassword"
+            label="Parolă Nouă"
+            visibilityLabel="parola nouă"
+            value={newPassword}
+            onChange={setNewPassword}
+          />
+          <PasswordField
+            id="confirmPassword"
+            label="Confirmă Parola Nouă"
+            visibilityLabel="confirmarea parolei"
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+          />
 
           <div className="bg-brand-50 border border-brand-200 rounded-lg p-4">
             <p className="text-sm text-slate-700 font-semibold mb-2">Cerințe parolă:</p>
