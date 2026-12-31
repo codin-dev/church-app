@@ -2,7 +2,7 @@
 
 Open **Setări generale → Notificări** with the `manage_settings` permission.
 The same permission protects GET and PUT on `/api/v1/settings/approval-alerts`.
-GET on `/api/v1/settings/notification-queue` requires the same permission and returns aggregate counts.
+GET on `/api/v1/settings/notification-queue` requires the same permission and returns counts and up to 50 jobs for review.
 The server owns the event catalog, permissions and destinations. It stores channel choices and
 plain-text templates in one internal church setting, excluded from general settings responses.
 
@@ -53,7 +53,7 @@ Review the preview for each channel before saving. For asynchronous bulk sends, 
 
 ## Operating the queue
 
-Apply migration `100_notification_queue.sql` before starting the updated backend. Keep the existing
+Stop old workers and apply migrations 100 and 101 before starting the updated backend. Keep the existing
 `EMAIL_SETTINGS_ENCRYPTION_KEY` stable across restarts and backend replicas. Changing the key
 while encrypted jobs are pending prevents the worker from reading them.
 
@@ -62,12 +62,31 @@ workers to recover abandoned jobs. Grouping windows persist across restarts. The
 eligibility again before sending. Verification jobs reference the challenge and derive the code
 at delivery time. Used, expired or exhausted challenges are skipped.
 
-A job gets up to five attempts, with delays of 10 seconds, one minute, five minutes and
-30 minutes. Ordinary jobs expire after 24 hours. Verification codes expire after ten minutes
-and can reach their limit sooner. Successful jobs are removed. Failed jobs retain only
-metadata for seven days.
+## Preventing duplicate submissions
 
-Persistence begins at enqueue. Most business events enqueue after the original transaction,
-so a failure between the two can leave a request without an alert. Check the request lists
-as the source of truth. A crash after provider acceptance and before queue acknowledgement
-can result in a duplicate delivery.
+The business change and the encrypted jobs commit in the same PostgreSQL transaction.
+A failed enqueue rolls back the write. Schedule edits also commit the assignment history
+in that transaction. Workers can reclaim abandoned preparation work, using a fresh lease
+token each time. Before contacting a provider the worker must persist a dispatch marker
+under its current token. No worker automatically reclaims a marked job.
+
+A definite rejection allows up to five attempts with delays of 10 seconds, one minute,
+five minutes and 30 minutes. Successful jobs are removed. A missing acknowledgement, a
+timeout after submission or a crash after the marker leaves the job fenced. This includes
+a crash just before sending. The provider may have accepted the request. Exactly-once
+external delivery cannot be inferred from local database state.
+
+## Reviewing stopped deliveries
+
+Open **Verifică livrările oprite** under **Coada de livrare**. Unknown outcomes become
+visible after the three-minute lease. Check the provider history against the time, channel
+and masked phone suffix when available. Ensure the old worker has stopped before retrying.
+If the provider confirmed acceptance, close without resending. If the provider confirmed
+rejection, use **Refuz confirmat · Reîncearcă**. Leave ambiguous cases alone.
+POST on `/api/v1/settings/notification-queue/resolve` requires `manage_settings`.
+Each decision consumes a single attempt token, including when two administrators act at once.
+
+Ordinary payloads expire after 24 hours. Verification jobs expire after ten minutes.
+Expiry clears the encrypted payload and prevents manual retries. Failure metadata expires
+after seven days. The retry path rechecks permissions, preferences and token validity.
+The fence covers one queued job. Independent user submissions are separate operations.

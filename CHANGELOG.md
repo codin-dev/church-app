@@ -8,7 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
-- Configure push, email and SMS templates for requests, schedules, agenda, sign-in and announcements in Settings. Messages now survive restarts and retry automatically. Apply migration 100 before starting the new backend.
+- Configure push, email and SMS templates for requests, schedules, agenda, sign-in and announcements in Settings. Requests and notifications now save together. Confirmed failures retry automatically. Check uncertain deliveries in Settings before resending. Stop old workers and apply migrations 100 and 101 before starting the new backend.
 
 ## [1.9.0] - 2026-12-19
 

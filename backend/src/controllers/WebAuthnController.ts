@@ -1,3 +1,4 @@
+import { inTransaction } from '../access/transaction';
 import { notifyLogin } from '../services/notifications/login';
 import { Response } from 'express';
 import { WebAuthnService } from '../services/WebAuthnService';
@@ -145,9 +146,11 @@ export class WebAuthnController {
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
     };
-    await (this.authService as any).storeRefreshToken(user.id, refreshToken, metadata);
-    await this.userRepository.touchLastLogin(user.id);
-    await notifyLogin(user.id);
+    await inTransaction(async () => {
+      await (this.authService as any).storeRefreshToken(user.id, refreshToken, metadata);
+      await this.userRepository.touchLastLogin(user.id);
+      await notifyLogin(user.id);
+    });
 
     logger.info('WebAuthn login successful', {
       userId: user.id,

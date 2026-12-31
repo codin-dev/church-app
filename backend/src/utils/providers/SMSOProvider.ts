@@ -1,3 +1,4 @@
+import { refusedBeforeSend } from '../deliveryError';
 import axios, { AxiosInstance } from 'axios';
 import {
   ISMSOProvider,
@@ -26,13 +27,14 @@ export class SMSOProvider implements ISMSOProvider {
         'X-Authorization': config.apiKey,
         'Content-Type': 'application/x-www-form-urlencoded',
       },
+      maxRedirects: 0,
       timeout: 5000, // 5 seconds
     });
 
     // Add response interceptor for error handling
     this.client.interceptors.response.use(
       (response) => response,
-      (error) => this.handleError(error)
+      (error) => error.config?.url === '/send' ? Promise.reject(error) : this.handleError(error)
     );
   }
 
@@ -68,11 +70,11 @@ export class SMSOProvider implements ISMSOProvider {
       const response = await this.client.post<SMSOSendResponse>('/send', params);
 
       if (response.data?.responseToken) return true;
-      logger.warn('SMSO did not confirm delivery');
-      return false;
+      throw new Error('Missing SMS acknowledgement');
     } catch (error) {
-      logger.error('Failed to send SMS via SMSO');
-      return false;
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (refusedBeforeSend(error) || (status && [400, 401, 402, 403, 404, 422, 429].includes(status))) return false;
+      throw new Error('Unconfirmed SMS submission');
     }
   }
 
@@ -88,10 +90,12 @@ export class SMSOProvider implements ISMSOProvider {
         remove_special_chars: '1',
       });
       const response = await this.client.post<SMSOSendResponse>('/send', params);
-      return Boolean(response.data?.responseToken);
+      if (!response.data?.responseToken) throw new Error('Missing SMS acknowledgement');
+      return true;
     } catch (error) {
-      logger.error('Failed to send SMSO message');
-      return false;
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (refusedBeforeSend(error) || (status && [400, 401, 402, 403, 404, 422, 429].includes(status))) return false;
+      throw new Error('Unconfirmed SMS submission');
     }
   }
 

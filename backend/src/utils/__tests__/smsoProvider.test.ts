@@ -37,4 +37,12 @@ describe('SMSOProvider', () => {
     const params = post.mock.calls[0][1] as URLSearchParams;
     expect(params.get('type')).toBe('otp');
   });
+
+  it('distinguishes rejection from uncertain acceptance', async () => {
+    post.mockRejectedValueOnce({ response: { status: 429 } }).mockRejectedValueOnce({ code: 'ETIMEDOUT' })
+      .mockResolvedValueOnce({ data: {} });
+    await expect(provider.sendMessage('+40700000000', 'Test')).resolves.toBe(false);
+    await expect(provider.sendMessage('+40700000000', 'Test')).rejects.toThrow('Unconfirmed');
+    await expect(provider.sendVerificationCode('+40700000000', '123456')).rejects.toThrow('Unconfirmed');
+  });
 });

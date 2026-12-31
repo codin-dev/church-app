@@ -26,7 +26,19 @@ export class SettingsController {
   private alerts = new ApprovalAlertSettings();
 
   getQueue = asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
-    res.json({ success: true, data: await queue.counts() });
+    res.json({ success: true, data: { ...await queue.counts(), review: await queue.review() } });
+  });
+
+  resolveDelivery = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { token, decision } = req.body ?? {};
+    if (typeof token !== 'string' || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(token)
+      || !['confirmed_rejected', 'close'].includes(decision)) {
+      throw new ValidationError('Confirmarea este invalidă.');
+    }
+    if (!await queue.resolve(token, decision === 'confirmed_rejected')) {
+      throw new ValidationError('Starea s-a schimbat. Actualizați lista.');
+    }
+    res.json({ success: true });
   });
 
   getAlerts = asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {

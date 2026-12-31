@@ -1,3 +1,4 @@
+import { inTransaction } from '../access/transaction';
 import { randomBytes } from 'crypto';
 import { AgendaCategory, AgendaEventRow, AgendaEventValues, AgendaPerson, AgendaRepository } from '../repositories/AgendaRepository';
 import { NotFoundError, ValidationError } from '../utils/errors';
@@ -86,26 +87,35 @@ export class AgendaService {
   }
 
   async create(input: AgendaEventInput, actor: Actor): Promise<AgendaEventDto> {
-    await this.checkResponsible(input.responsibleUserId);
-    const row = await this.repository.create(input, actor.id, reminderAlreadyCovered(input.eventDate));
-    await this.announce('created', row, actor);
-    return toAgendaEventDto(row);
+    return inTransaction(async () => {
+      await this.checkResponsible(input.responsibleUserId);
+      const row = await this.repository.create(input, actor.id, reminderAlreadyCovered(input.eventDate));
+      await this.announce('created', row, actor);
+      return toAgendaEventDto(row);
+    });
+
   }
 
   async update(id: number, input: AgendaEventInput, actor: Actor): Promise<AgendaEventDto> {
-    const before = await this.findRow(id);
-    if (input.responsibleUserId !== before.responsible_user_id) await this.checkResponsible(input.responsibleUserId);
-    const dateMoved = before.event_date !== input.eventDate;
-    const row = await this.repository.update(id, input, actor.id, dateMoved, reminderAlreadyCovered(input.eventDate));
-    if (plansChanged(before, row)) await this.announce('updated', row, actor);
-    return toAgendaEventDto(row);
+    return inTransaction(async () => {
+      const before = await this.findRow(id);
+      if (input.responsibleUserId !== before.responsible_user_id) await this.checkResponsible(input.responsibleUserId);
+      const dateMoved = before.event_date !== input.eventDate;
+      const row = await this.repository.update(id, input, actor.id, dateMoved, reminderAlreadyCovered(input.eventDate));
+      if (plansChanged(before, row)) await this.announce('updated', row, actor);
+      return toAgendaEventDto(row);
+    });
+
   }
 
   async delete(id: number, actor: Actor): Promise<void> {
-    const row = await this.findRow(id);
-    await this.repository.delete(id);
-    // Nobody needs to hear that something already past was tidied away
-    if (row.event_date >= localNow().date) await this.announce('deleted', row, actor);
+    return inTransaction(async () => {
+      const row = await this.findRow(id);
+      await this.repository.delete(id);
+      // Nobody needs to hear that something already past was tidied away
+      if (row.event_date >= localNow().date) await this.announce('deleted', row, actor);
+    });
+
   }
 
   /** The evening before, once a day: tells everyone what tomorrow holds. Runs from a timer. */
@@ -114,9 +124,12 @@ export class AgendaService {
     if (now.hour < REMINDER_HOUR) return 0;
     // Switched off: leave the reminders unclaimed, so they still go out if it is switched back on in time
     if (!(await this.moduleOn())) return 0;
-    const events = await this.repository.claimReminders(addDays(now.date, 1));
-    await this.notifications.remind(events);
-    return events.length;
+    return inTransaction(async () => {
+      const events = await this.repository.claimReminders(addDays(now.date, 1));
+      await this.notifications.remind(events);
+      return events.length;
+    });
+
   }
 
   /** The secret link of the user's phone calendar; a new one stops the old one. */

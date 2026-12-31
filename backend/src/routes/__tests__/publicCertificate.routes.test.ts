@@ -1,3 +1,4 @@
+vi.mock('../../services/approvalNotifier', async original => ({ ...await original<object>(), notifyApprovers: vi.fn(), notifyApplicant: vi.fn() }));
 import { AddressInfo } from 'net';
 import express, { NextFunction, Request, Response } from 'express';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

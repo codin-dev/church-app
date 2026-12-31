@@ -4,23 +4,18 @@ import { ApprovalAlertRepository } from '../repositories/ApprovalAlertRepository
 import { defaults } from './approvalRules';
 import { AgendaEventRow } from '../repositories/AgendaRepository';
 import { formatWhen } from './agendaDates';
-import { Logger } from '../utils/logger';
 
 /**
  * Notifications that keep the pastors told about each other's agenda changes, so nobody has to call the others.
  * Wait for persistence. Provider failures are handled separately by the worker.
  */
 
-const logger = new Logger('AgendaNotifications');
 const recipients = new ApprovalAlertRepository();
 const AGENDA_URL = '/dashboard/agenda';
 const VIEW_PERMISSION = 'view_agenda';
 
 export type AgendaChange = 'created' | 'updated' | 'deleted';
 
-async function enqueueChange(name: string, task: () => Promise<unknown>): Promise<void> {
-  await task().catch(() => logger.error(`Agenda notification failed: ${name}`));
-}
 
 function whenAndWhere(event: AgendaEventRow): string {
   const when = formatWhen(event.event_date, event.start_time);
@@ -48,9 +43,9 @@ async function announce(id: AgendaChange | 'reminder', values: Record<string, st
 
 export const agendaNotifications = {
   changed(change: AgendaChange, event: AgendaEventRow, actor: { id: number; name: string }): Promise<void> {
-    return enqueueChange(change, () => announce(change, {
+    return announce(change, {
       actor: actor.name, event: event.title, when: whenAndWhere(event),
-    }, `agenda-${event.id}`, actor.id));
+    }, `agenda-${event.id}`, actor.id);
   },
 
   async remind(events: AgendaEventRow[]): Promise<void> {

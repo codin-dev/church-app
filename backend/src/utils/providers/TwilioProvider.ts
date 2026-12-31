@@ -1,3 +1,4 @@
+import { refusedBeforeSend } from '../deliveryError';
 import twilio, { Twilio } from 'twilio';
 import { ISMSProvider, TwilioConfig } from '../../types/sms';
 import { Logger } from '../logger';
@@ -44,8 +45,9 @@ export class TwilioProvider implements ISMSProvider {
 
       return true;
     } catch (error) {
-      logger.error('Failed to send SMS via Twilio');
-      return false;
+      const status = (error as { status?: number })?.status;
+      if (refusedBeforeSend(error) || (status && [400, 401, 402, 403, 404, 422, 429].includes(status))) return false;
+      throw new Error('Unconfirmed SMS submission');
     }
   }
 
@@ -59,8 +61,9 @@ export class TwilioProvider implements ISMSProvider {
       });
       return true;
     } catch (error) {
-      logger.error('Failed to send SMS via Twilio');
-      return false;
+      const status = (error as { status?: number })?.status;
+      if (refusedBeforeSend(error) || (status && [400, 401, 402, 403, 404, 422, 429].includes(status))) return false;
+      throw new Error('Unconfirmed SMS submission');
     }
   }
 

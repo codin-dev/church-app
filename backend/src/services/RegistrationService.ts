@@ -100,38 +100,41 @@ export class RegistrationService {
     const email = data.email?.trim() || null;
     const married = data.marital_status === 'M';
     const acceptedAt = new Date();
-    const registration = await this.registrationRepository.create({
-      first_name: data.first_name?.trim(),
-      last_name: data.last_name?.trim(),
-      birth_date: data.birth_date,
-      gender: data.gender,
-      marital_status: data.marital_status,
-      baptism_date: textOrNull(data.baptism_date),
-      baptism_church: textOrNull(data.baptism_church),
-      baptised_by: textOrNull(data.baptised_by),
-      address_city: textOrNull(data.address_city),
-      address_street: textOrNull(data.address_street),
-      address_street_no: textOrNull(data.address_street_no),
-      address_block_no: textOrNull(data.address_block_no),
-      address_stairway: textOrNull(data.address_stairway),
-      address_floor: textOrNull(data.address_floor),
-      address_appartment_no: textOrNull(data.address_appartment_no),
-      spouse_name: married ? textOrNull(data.spouse_name) : null,
-      spouse_religion: married ? textOrNull(data.spouse_religion) : null,
-      notes: textOrNull(data.notes),
-      children,
-      commitments_accepted_at: commitmentsRequired ? acceptedAt : null,
-      // What the form listed, kept so the signed form never changes with the settings
-      commitments_text: commitmentsRequired ? commitments : null,
-      consent_accepted_at: acceptedAt,
-      phone_number: phoneNumber,
-      email,
+    return inTransaction(async () => {
+      const registration = await this.registrationRepository.create({
+        first_name: data.first_name?.trim(),
+        last_name: data.last_name?.trim(),
+        birth_date: data.birth_date,
+        gender: data.gender,
+        marital_status: data.marital_status,
+        baptism_date: textOrNull(data.baptism_date),
+        baptism_church: textOrNull(data.baptism_church),
+        baptised_by: textOrNull(data.baptised_by),
+        address_city: textOrNull(data.address_city),
+        address_street: textOrNull(data.address_street),
+        address_street_no: textOrNull(data.address_street_no),
+        address_block_no: textOrNull(data.address_block_no),
+        address_stairway: textOrNull(data.address_stairway),
+        address_floor: textOrNull(data.address_floor),
+        address_appartment_no: textOrNull(data.address_appartment_no),
+        spouse_name: married ? textOrNull(data.spouse_name) : null,
+        spouse_religion: married ? textOrNull(data.spouse_religion) : null,
+        notes: textOrNull(data.notes),
+        children,
+        commitments_accepted_at: commitmentsRequired ? acceptedAt : null,
+        // What the form listed, kept so the signed form never changes with the settings
+        commitments_text: commitmentsRequired ? commitments : null,
+        consent_accepted_at: acceptedAt,
+        phone_number: phoneNumber,
+        email,
+      });
+
+      await notifyApprovers('registration');
+      logger.info('Registration request created', { registrationId: registration.id });
+      await notifyApplicant({ form: 'registration', row: registration }, 'received');
+      return registration;
     });
 
-    await notifyApprovers('registration');
-    logger.info('Registration request created', { registrationId: registration.id });
-    await notifyApplicant({ form: 'registration', row: registration }, 'received');
-    return registration;
   }
 
   async approveRegistration(
@@ -184,10 +187,10 @@ export class RegistrationService {
       if (!row) {
         throw new ValidationError('Cererea nu mai este în așteptare');
       }
+      await notifyApplicant({ form: 'registration', row: registration }, 'approved');
       return { member: created, updatedRegistration: row, entry: await this.allocateIncoming(client, row, reviewedBy) };
     });
 
-    await notifyApplicant({ form: 'registration', row: registration }, 'approved');
     // After commit: a failed PDF keeps the number, the request was really received
     const pdfPath = await this.generateRegistrationPDF(
       updatedRegistration,
@@ -236,10 +239,10 @@ export class RegistrationService {
         throw new ValidationError('Cererea nu mai este în așteptare');
       }
       await this.allocateIncoming(client, row, reviewedBy);
+      await notifyApplicant({ form: 'registration', row: registration }, 'rejected');
       return row;
     });
 
-    await notifyApplicant({ form: 'registration', row: registration }, 'rejected');
     logger.info('Registration rejected', {
       registrationId: id,
       reviewedBy,

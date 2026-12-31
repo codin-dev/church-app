@@ -1,3 +1,4 @@
+import { DeliveryRejected, refusedBeforeSend } from '../utils/deliveryError';
 import { createHash } from 'crypto';
 import { queue } from '../repositories/NotificationQueueRepository';
 import { formatted, readRules } from './notifications/rules';
@@ -53,7 +54,7 @@ export class EmailService {
     };
 
     if (!smtpSettings.username || !smtpSettings.appPassword) {
-      throw new Error('Email delivery is not configured. Configure Gmail in administration settings.');
+      throw new DeliveryRejected('Email delivery is not configured. Configure Gmail in administration settings.');
     }
 
     return {
@@ -81,6 +82,11 @@ export class EmailService {
     const { transporter, from } = await this.getTransport();
     try {
       await transporter.sendMail({ from, to, subject, text, ...(html ? { html } : {}), ...(headers ? { headers } : {}) });
+    } catch (error) {
+      const { responseCode, command } = error as { responseCode?: number; command?: string };
+      if (refusedBeforeSend(error) || (responseCode && responseCode >= 400 && responseCode < 600)
+        || (command && ['CONN', 'AUTH', 'MAIL FROM', 'RCPT TO'].includes(command))) throw new DeliveryRejected();
+      throw error;
     } finally {
       transporter.close();
     }
@@ -131,7 +137,7 @@ export class EmailService {
     message: string
   ): Promise<EmailSendResult> {
     let sent = 0;
-    let failed = 0;
+    const failed = 0;
     let skipped = 0;
     const failedEmails: string[] = [];
 
@@ -147,14 +153,9 @@ export class EmailService {
     const { rules } = await readRules();
     for (const recipient of eligibleRecipients) {
       const row = formatted(rules, 'broadcast', { name: recipient.full_name, title: subject, content: message });
-      try {
-        await queue.enqueue({ channel: 'email', ruleId: 'broadcast', memberId: recipient.id,
-          to: recipient.email, subject: row.subject, text: row.message });
-        sent++;
-      } catch {
-        failed++;
-        failedEmails.push(recipient.email);
-      }
+      await queue.enqueue({ channel: 'email', ruleId: 'broadcast', memberId: recipient.id,
+        to: recipient.email, subject: row.subject, text: row.message });
+      sent++;
     }
 
     return { sent, failed, skipped, failedEmails };

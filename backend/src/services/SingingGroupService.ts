@@ -17,7 +17,7 @@ import {
 } from '../utils/singingGroupGenerator';
 import { formatDateISO } from '../utils/dateUtils';
 import { ValidationError } from '../utils/errors';
-import { ScheduleChangeHooks, scheduleChangeHooks } from './scheduleChangeHooks';
+import { ScheduleChangeHooks, scheduleChangeHooks, scheduleWrite } from './scheduleChangeHooks';
 import { PUBLISHED_SCHEDULE_REGENERATE_MESSAGE } from './ScheduleService';
 
 export class SingingGroupService {
@@ -61,10 +61,12 @@ export class SingingGroupService {
     isFloating: boolean;
     serviceRestriction: string | null;
   }): Promise<SingingGroupMember> {
-    const after = await this.hooks.rosterChanging({ groupId: data.groupId });
-    const member = await this.repo.addMember(data);
-    after();
-    return member;
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.rosterChanging({ groupId: data.groupId });
+      const member = await this.repo.addMember(data);
+      await reconcile();
+      return member;
+    });
   }
 
   async updateMember(id: number, data: {
@@ -72,15 +74,19 @@ export class SingingGroupService {
     isFloating: boolean;
     serviceRestriction: string | null;
   }): Promise<void> {
-    const after = await this.hooks.rosterChanging({ membershipId: id });
-    await this.repo.updateMember(id, data);
-    after();
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.rosterChanging({ membershipId: id });
+      await this.repo.updateMember(id, data);
+      await reconcile();
+    });
   }
 
   async removeMember(id: number): Promise<void> {
-    const after = await this.hooks.rosterChanging({ membershipId: id });
-    await this.repo.removeMember(id);
-    after();
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.rosterChanging({ membershipId: id });
+      await this.repo.removeMember(id);
+      await reconcile();
+    });
   }
 
   // ========== Schedules CRUD ==========
@@ -109,23 +115,29 @@ export class SingingGroupService {
   }
 
   async updateScheduleStatus(id: number, status: string): Promise<void> {
-    const after = await this.hooks.statusChanging('singing', id, status);
-    await this.repo.updateScheduleStatus(id, status);
-    after();
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.statusChanging('singing', id, status);
+      await this.repo.updateScheduleStatus(id, status);
+      await reconcile();
+    });
   }
 
   async deleteSchedule(id: number): Promise<void> {
-    const after = await this.hooks.deleting('singing', id);
-    await this.repo.deleteSchedule(id);
-    after();
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.deleting('singing', id);
+      await this.repo.deleteSchedule(id);
+      await reconcile();
+    });
   }
 
   // ========== Slot Operations ==========
 
   async updateSlotGroup(slotId: number, groupId: number): Promise<void> {
-    const after = await this.hooks.touching({ kind: 'singingSlot', id: slotId });
-    await this.repo.updateSlotGroup(slotId, groupId);
-    after();
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.touching({ kind: 'singingSlot', id: slotId });
+      await this.repo.updateSlotGroup(slotId, groupId);
+      await reconcile();
+    });
   }
 
   async createManualOverride(_scheduleId: number, data: {
@@ -133,34 +145,42 @@ export class SingingGroupService {
     originalMemberId: number;
     replacementMemberId: number | null;
   }): Promise<SingingGroupSlotOverride> {
-    const after = await this.hooks.touching({ kind: 'singingSlot', id: data.slotId });
-    const override = await this.repo.createManualOverride({
-      slotId: data.slotId,
-      originalMemberId: data.originalMemberId,
-      replacementMemberId: data.replacementMemberId,
-      reason: 'Înlocuire manuală',
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.touching({ kind: 'singingSlot', id: data.slotId });
+      const override = await this.repo.createManualOverride({
+        slotId: data.slotId,
+        originalMemberId: data.originalMemberId,
+        replacementMemberId: data.replacementMemberId,
+        reason: 'Înlocuire manuală',
+      });
+      await reconcile();
+      return override;
     });
-    after();
-    return override;
   }
 
   async deleteOverride(overrideId: number): Promise<void> {
-    const after = await this.hooks.touching({ kind: 'singingOverride', id: overrideId });
-    await this.repo.deleteOverride(overrideId);
-    after();
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.touching({ kind: 'singingOverride', id: overrideId });
+      await this.repo.deleteOverride(overrideId);
+      await reconcile();
+    });
   }
 
   async addSlotExtra(slotId: number, memberId: number) {
-    const after = await this.hooks.touching({ kind: 'singingSlot', id: slotId });
-    const extra = await this.repo.addSlotExtra(slotId, memberId);
-    after();
-    return extra;
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.touching({ kind: 'singingSlot', id: slotId });
+      const extra = await this.repo.addSlotExtra(slotId, memberId);
+      await reconcile();
+      return extra;
+    });
   }
 
   async deleteSlotExtra(extraId: number): Promise<void> {
-    const after = await this.hooks.touching({ kind: 'singingExtra', id: extraId });
-    await this.repo.deleteSlotExtra(extraId);
-    after();
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.touching({ kind: 'singingExtra', id: extraId });
+      await this.repo.deleteSlotExtra(extraId);
+      await reconcile();
+    });
   }
 
   // ========== Generation ==========

@@ -5,11 +5,9 @@ import { mayConfirmTo, mayTextTo } from '../utils/confirmationEmailGate';
 import type { CertificateRequest } from '../repositories/CertificateRepository';
 import type { RegistrationRequest, BaptismRequest } from '../types';
 import { ApprovalAlertRepository, Approver } from '../repositories/ApprovalAlertRepository';
-import { Logger } from '../utils/logger';
 import { ApprovalAlertSettings } from './ApprovalAlertSettings';
 import { EventId, events } from './approvalRules';
 
-const logger = new Logger('ApprovalNotifier');
 
 interface Dependencies {
   settings: Pick<ApprovalAlertSettings, 'read'>;
@@ -18,13 +16,6 @@ interface Dependencies {
   window: (event: string) => Promise<number>;
 }
 
-async function safely(channel: string, send: () => Promise<unknown>) {
-  try {
-    await send();
-  } catch {
-    logger.error('Approval notification failed: ' + channel);
-  }
-}
 
 export function createApprovalNotifier(deps: Dependencies) {
   async function notify(id: EventId) {
@@ -70,8 +61,8 @@ export function createApprovalNotifier(deps: Dependencies) {
   }
 
   return {
-    notifyApprovers: (id: EventId) => safely(id, () => notify(id)),
-    notifyApplicant: (target: Applicant, stage: Stage) => safely(target.form, () => applicant(target, stage)),
+    notifyApprovers: (id: EventId) => notify(id),
+    notifyApplicant: (target: Applicant, stage: Stage) => applicant(target, stage),
   };
 }
 

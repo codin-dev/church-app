@@ -1,3 +1,4 @@
+vi.mock('../../config/database', () => ({ pool: { query: vi.fn(), connect: async () => ({ query: vi.fn(), release: vi.fn() }) } }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { regRepo, identity, generate } = vi.hoisted(() => ({

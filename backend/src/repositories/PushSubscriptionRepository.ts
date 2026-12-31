@@ -1,4 +1,4 @@
-import { pool } from '../config/database';
+import { db } from '../access/transaction';
 
 export interface PushSubscriptionRow {
   id: number;
@@ -38,7 +38,7 @@ export class PushSubscriptionRepository {
    * re-sends it (matching keys), so knowing someone's endpoint is not enough to take it over.
    */
   async upsert(userId: number, endpoint: string, p256dh: string, auth: string, userAgent: string | null): Promise<void> {
-    await pool.query(
+    await db().query(
       `INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, user_agent)
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (endpoint) DO UPDATE
@@ -48,7 +48,7 @@ export class PushSubscriptionRepository {
           OR (push_subscriptions.p256dh = EXCLUDED.p256dh AND push_subscriptions.auth = EXCLUDED.auth)`,
       [userId, endpoint, p256dh, auth, userAgent]
     );
-    await pool.query(
+    await db().query(
       `DELETE FROM push_subscriptions
        WHERE user_id = $1 AND id NOT IN (
          SELECT id FROM push_subscriptions WHERE user_id = $1 ORDER BY last_seen_at DESC LIMIT $2
@@ -58,17 +58,17 @@ export class PushSubscriptionRepository {
   }
 
   async deleteForUser(userId: number, endpoint: string): Promise<void> {
-    await pool.query('DELETE FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2', [userId, endpoint]);
+    await db().query('DELETE FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2', [userId, endpoint]);
   }
 
   async deleteByEndpoints(endpoints: string[]): Promise<void> {
     if (endpoints.length === 0) return;
-    await pool.query('DELETE FROM push_subscriptions WHERE endpoint = ANY($1::text[])', [endpoints]);
+    await db().query('DELETE FROM push_subscriptions WHERE endpoint = ANY($1::text[])', [endpoints]);
   }
 
   async findByUserIds(userIds: number[]): Promise<PushSubscriptionRow[]> {
     if (userIds.length === 0) return [];
-    const result = await pool.query<PushSubscriptionRow>(
+    const result = await db().query<PushSubscriptionRow>(
       `SELECT ps.id, ps.user_id, ps.endpoint, ps.p256dh, ps.auth
        FROM push_subscriptions ps
        JOIN users u ON u.id = ps.user_id AND u.is_active = true AND u.notify_push = true
@@ -79,7 +79,7 @@ export class PushSubscriptionRepository {
   }
 
   async findUserIdsWithPermission(permission: string): Promise<number[]> {
-    const result = await pool.query<{ user_id: number }>(
+    const result = await db().query<{ user_id: number }>(
       `SELECT DISTINCT ur.user_id
        FROM user_roles ur
        JOIN role_permissions rp ON rp.role_id = ur.role_id
@@ -94,7 +94,7 @@ export class PushSubscriptionRepository {
   async findUserIdsByMemberIds(memberIds: number[]): Promise<Map<number, number[]>> {
     const byMember = new Map<number, number[]>();
     if (memberIds.length === 0) return byMember;
-    const result = await pool.query<{ id: number; member_id: number }>(
+    const result = await db().query<{ id: number; member_id: number }>(
       `SELECT u.id, u.member_id
        FROM users u
        JOIN members m ON m.id = u.member_id AND m.deleted = false AND m.member_status = 'active'
@@ -109,7 +109,7 @@ export class PushSubscriptionRepository {
 
   /** Accounts of active members (matching the filters) that have at least one device subscribed. */
   async findSubscribedUserIdsForMembers(filters: PushMemberFilters): Promise<number[]> {
-    const result = await pool.query<{ user_id: number }>(
+    const result = await db().query<{ user_id: number }>(
       `SELECT DISTINCT u.id AS user_id
        FROM members m
        JOIN users u ON u.member_id = m.id AND u.notify_push = true

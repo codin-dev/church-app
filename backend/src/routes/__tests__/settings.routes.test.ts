@@ -193,6 +193,15 @@ describe('approval alert settings', () => {
     expect(res.status).toBe(403);
   });
 
+  it('protects review decisions and rejects unverified retries', async () => {
+    const review = (permission: string) => fetch(baseUrl + '/settings/notification-queue/resolve', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + sign([permission]), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision: 'retry' }),
+    });
+    expect((await review('approve_certificates')).status).toBe(403);
+    expect((await review('manage_settings')).status).toBe(400);
+  });
+
   it('only lets settings managers read and write rules', async () => {
     expect((await request('approve_certificates')).status).toBe(403);
     expect((await request('approve_certificates', {})).status).toBe(403);

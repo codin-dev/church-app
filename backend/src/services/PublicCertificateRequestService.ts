@@ -1,3 +1,4 @@
+import { onClient } from '../access/transaction';
 import { queue } from '../repositories/NotificationQueueRepository';
 import { challengeCode } from '../utils/verificationMessages';
 import { notifyApprovers, notifyApplicant, certificateApplicant } from './approvalNotifier';
@@ -676,6 +677,12 @@ export class PublicCertificateRequestService {
           notes: JSON.stringify(additionalData),
         }, client));
       }
+      await onClient(client, async () => {
+        for (const request of requests) {
+          await notifyApprovers('certificate');
+          await notifyApplicant(certificateApplicant(request), 'received');
+        }
+      });
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -684,10 +691,7 @@ export class PublicCertificateRequestService {
       client.release();
     }
 
-    for (const request of requests) {
-      await notifyApprovers('certificate');
-      await notifyApplicant(certificateApplicant(request), 'received');
-    }
+
     return requests;
   }
 }

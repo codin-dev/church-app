@@ -1,3 +1,5 @@
+import { DeliveryRejected } from '../../utils/deliveryError';
+import { inTransaction } from '../../access/transaction';
 import { randomBytes, randomUUID } from 'crypto';
 import type { Client, Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,7 +37,7 @@ const due = () => db.query("UPDATE notification_queue SET available_at = now() -
 describe.skipIf(!binDir)('persistent delivery', () => {
   beforeAll(async () => {
     vi.stubEnv('EMAIL_SETTINGS_ENCRYPTION_KEY', randomBytes(32).toString('hex'));
-    await pg.start('101');
+    await pg.start('102');
   }, 120000);
   afterAll(async () => { vi.unstubAllEnvs(); await pg.stop(); });
   beforeEach(async () => {
@@ -57,6 +59,7 @@ describe.skipIf(!binDir)('persistent delivery', () => {
     const next = await restarted.take();
     expect(next?.attempts).toBe(2);
     expect(restarted.decode(next!)).toEqual([message]);
+    expect(await queue.beginDispatch(leases[0]!)).toBe(false);
     await queue.complete(leases[0]!);
     expect((await queue.counts()).processing).toBe(1);
     await restarted.complete(next!);
@@ -65,7 +68,7 @@ describe.skipIf(!binDir)('persistent delivery', () => {
 
   it('delays retries and deletes the job after success', async () => {
     await queue.enqueue(message);
-    email.sendRequestUpdate.mockRejectedValueOnce(new Error('offline'));
+    email.sendRequestUpdate.mockRejectedValueOnce(new DeliveryRejected('offline'));
     await processOne(queue, deliver);
     expect(await processOne(queue, deliver)).toBe(false);
     await due();
@@ -74,16 +77,57 @@ describe.skipIf(!binDir)('persistent delivery', () => {
     expect(await queue.counts()).toEqual({ pending: 0, processing: 0, failed: 0 });
   });
 
-  it('treats a false provider response as a failure, scrubs dead letters and removes old metadata', async () => {
+  it('treats a false provider response as a failure, keeps failed jobs recoverable until expiration', async () => {
     sms.sendMessage.mockResolvedValue(false);
     await queue.enqueue({ channel: 'sms', to: '+40722000001', text: 'Test' });
     for (let i = 0; i < 6; i++) { await due(); await processOne(queue, deliver); }
     expect(sms.sendMessage).toHaveBeenCalledTimes(5);
     expect((await queue.counts()).failed).toBe(1);
+    expect((await queue.review())[0].retryable).toBe(true);
+    await db.query("UPDATE notification_queue SET expires_at = now()");
+    await queue.cleanup();
     expect((await db.query('SELECT payloads FROM notification_queue')).rows[0].payloads).toEqual([]);
     await db.query("UPDATE notification_queue SET failed_at = now() - interval '8 days'");
     await queue.cleanup();
     expect((await queue.counts()).failed).toBe(0);
+  });
+
+  it('rolls back both the business change and earlier jobs on an enqueue failure', async () => {
+    await expect(inTransaction(async client => {
+      await client.query("INSERT INTO notification_windows VALUES ('test', now())");
+      await queue.enqueue(message);
+      await queue.enqueue({ ...message, channel: 'invalid' } as never);
+    })).rejects.toThrow();
+    expect((await queue.counts()).pending).toBe(0);
+    expect((await db.query('SELECT * FROM notification_windows')).rowCount).toBe(0);
+  });
+
+  it('never retries an accepted SMS after losing the acknowledgement', async () => {
+    await queue.enqueue({ channel: 'sms', to: '+40722000001', text: 'Test' });
+    sms.sendMessage.mockResolvedValue(true);
+    const worker = new NotificationQueueRepository();
+    vi.spyOn(worker, 'complete').mockRejectedValueOnce(new Error('crash'));
+    await expect(processOne(worker, deliver)).rejects.toThrow('crash');
+    await db.query("UPDATE notification_queue SET lease_until = now() - interval '1 second'");
+    expect(await processOne(queue, deliver)).toBe(false);
+    const [item] = await queue.review();
+    expect(item.uncertain).toBe(true);
+    expect(await queue.resolve(item.token, false)).toBe(true);
+    expect(await queue.resolve(item.token, true)).toBe(false);
+    expect(sms.sendMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds a timeout and permits only one verified retry across concurrent reviewers', async () => {
+    await queue.enqueue({ channel: 'sms', to: '+40722000001', text: 'Test' });
+    sms.sendMessage.mockRejectedValueOnce(new Error('timeout')).mockResolvedValue(true);
+    await processOne(queue, deliver);
+    await db.query("UPDATE notification_queue SET lease_until = now() - interval '1 second'");
+    const [item] = await queue.review();
+    expect(await queue.take()).toBeUndefined();
+    const results = await Promise.all([queue.resolve(item.token, true), queue.resolve(item.token, true)]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    await Promise.all([processOne(queue, deliver), processOne(queue, deliver)]);
+    expect(sms.sendMessage).toHaveBeenCalledTimes(2);
   });
 
   it('groups messages across processes without moving the first deadline', async () => {
@@ -146,7 +190,7 @@ describe.skipIf(!binDir)('persistent delivery', () => {
     draft.rules.find(row => row.id === 'login')!.email = true;
     await settings.save(draft, userId);
     await notifyLogin(userId);
-    email.sendRequestUpdate.mockRejectedValueOnce(new Error('offline'));
+    email.sendRequestUpdate.mockRejectedValueOnce(new DeliveryRejected('offline'));
     await processOne(queue, deliver);
     expect(email.sendRequestUpdate).toHaveBeenCalledWith(message.to, 'Autentificare nouă în cont', expect.stringContaining('/dashboard/profile'));
     await db.query('UPDATE users SET notify_email = false WHERE id = $1', [userId]);

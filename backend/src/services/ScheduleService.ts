@@ -2,7 +2,7 @@ import { ScheduleRepository, Schedule, ScheduleSlot, ScheduleListItem, MemberUna
 import { generateSchedule, GenerationInput, UnavailabilityEntry } from '../utils/scheduleGenerator';
 import { formatDateISO } from '../utils/dateUtils';
 import { ValidationError } from '../utils/errors';
-import { ScheduleChangeHooks, scheduleChangeHooks } from './scheduleChangeHooks';
+import { ScheduleChangeHooks, scheduleChangeHooks, scheduleWrite } from './scheduleChangeHooks';
 
 export const PUBLISHED_SCHEDULE_REGENERATE_MESSAGE = 'Programarea este publicată. Treceți-o în ciornă înainte de a o genera din nou.';
 
@@ -140,24 +140,31 @@ export class ScheduleService {
   }
 
   async updateSlot(slotId: number, memberId: number | null): Promise<void> {
-    const after = await this.hooks.touching({ kind: 'preachingSlot', id: slotId });
-    await this.scheduleRepository.updateSlot(slotId, memberId);
-    after();
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.touching({ kind: 'preachingSlot', id: slotId });
+      await this.scheduleRepository.updateSlot(slotId, memberId);
+      await reconcile();
+    });
   }
 
   async updateStatus(id: number, status: string): Promise<void> {
-    if (status !== 'published') {
-      return this.scheduleRepository.updateStatus(id, status);
-    }
-    if (await this.scheduleRepository.publish(id)) {
-      this.hooks.published('preaching', id);
-    }
+    return scheduleWrite(async () => {
+      if (status !== 'published') {
+        return this.scheduleRepository.updateStatus(id, status);
+      }
+      if (await this.scheduleRepository.publish(id)) {
+        await this.hooks.published('preaching', id);
+      }
+    });
+
   }
 
   async deleteSchedule(id: number): Promise<void> {
-    const after = await this.hooks.deleting('preaching', id);
-    await this.scheduleRepository.delete(id);
-    after();
+    return scheduleWrite(async () => {
+      const reconcile = await this.hooks.deleting('preaching', id);
+      await this.scheduleRepository.delete(id);
+      await reconcile();
+    });
   }
 
   async getRoleTypes(): Promise<ScheduleRoleType[]> {

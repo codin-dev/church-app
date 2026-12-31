@@ -1,3 +1,4 @@
+import { DeliveryRejected } from '../../utils/deliveryError';
 import { NotificationQueueRepository, queue } from '../../repositories/NotificationQueueRepository';
 import { DeliveryEligibility } from '../../repositories/DeliveryEligibility';
 import { smsService } from '../../utils/smsService';
@@ -20,7 +21,7 @@ export function createDeliveryHandler(deps: {
   settings: typeof readRules;
   church: () => Promise<string>;
 }) {
-  return async (batch: Delivery[], attempt: number) => {
+  return async (batch: Delivery[], attempt: number, begin: () => Promise<void>) => {
     const job = batch[0];
     const { rules } = await deps.settings();
     if ('challenge' in job) {
@@ -28,10 +29,12 @@ export function createDeliveryHandler(deps: {
       if (!row) return;
       const code = challengeCode(row.code_seed);
       if (job.channel === 'email') {
+        await begin();
         await deps.email.sendCertificateVerificationCode(row.contact, code, job.purpose);
       } else {
         const body = verificationSms(await deps.church(), code, job.purpose, rules);
-        if (!await deps.sms.sendVerificationCode(row.contact, code, body)) throw new Error('Verification delivery failed');
+        await begin();
+        if (!await deps.sms.sendVerificationCode(row.contact, code, body)) throw new DeliveryRejected();
       }
       return;
     }
@@ -41,16 +44,20 @@ export function createDeliveryHandler(deps: {
     switch (job.channel) {
       case 'push':
         if (!deps.push.getPublicKey()) throw new Error('Push unavailable');
+        await begin();
         await deps.push.sendToUsers([job.userId], { ...job.message, body: prefix + job.message.body }, job.deviceId);
         break;
       case 'email':
+        await begin();
         if (job.html) await deps.email.sendHtmlEmail(job.to, job.subject, job.text, job.html);
         else await deps.email.sendRequestUpdate(job.to, prefix + job.subject, job.text);
         break;
       case 'sms': {
         const text = job.change ? smsFor(batch.flatMap(item => 'change' in item && item.change ? [item.change] : []), job.text)
           : prefix + job.text;
-        if (text && !await deps.sms.sendMessage(job.to, text)) throw new Error('SMS delivery failed');
+        if (!text) return;
+        await begin();
+        if (!await deps.sms.sendMessage(job.to, text)) throw new DeliveryRejected();
       }
     }
   };
@@ -59,10 +66,18 @@ export function createDeliveryHandler(deps: {
 export async function processOne(store: NotificationQueueRepository, deliver: ReturnType<typeof createDeliveryHandler>) {
   const lease = await store.take();
   if (!lease) return false;
+  let started = false;
   try {
-    await deliver(store.decode(lease), lease.attempts);
-  } catch {
-    // Provider errors can contain recipients, credentials or message contents.
+    await deliver(store.decode(lease), lease.attempts, async () => {
+      started = true;
+      if (!await store.beginDispatch(lease)) throw new Error('Lease expired');
+    });
+  } catch (error) {
+    if (started && !(error instanceof DeliveryRejected)) {
+      // The provider may have accepted the message. Keep the durable fence for review.
+      logger.warn('Notification needs reconciliation', { id: lease.id });
+      return true;
+    }
     logger.warn('Notification delivery failed', { attempt: lease.attempts });
     await store.retry(lease);
     return true;

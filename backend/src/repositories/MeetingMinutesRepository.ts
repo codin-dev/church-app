@@ -1,3 +1,4 @@
+import { db } from '../access/transaction';
 import { pool } from '../config/database';
 import { Logger } from '../utils/logger';
 
@@ -119,7 +120,7 @@ export class MeetingMinutesRepository {
       data.created_by,
     ];
 
-    const result = await pool.query(query, values);
+    const result = await db().query(query, values);
     logger.info('Meeting minute created', { id: result.rows[0].id, meeting_number: result.rows[0].meeting_number });
     return result.rows[0];
   }

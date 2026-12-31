@@ -1,4 +1,4 @@
-import { pool } from '../config/database';
+import { db } from '../access/transaction';
 
 // --- Interfaces ---
 
@@ -81,7 +81,7 @@ export class SingingGroupRepository {
   // ========== Groups CRUD ==========
 
   async findAllGroups(): Promise<SingingGroupWithMembers[]> {
-    const groupsResult = await pool.query(
+    const groupsResult = await db().query(
       'SELECT * FROM singing_groups ORDER BY name'
     );
     const groups: SingingGroupWithMembers[] = groupsResult.rows.map((g: SingingGroup) => ({
@@ -91,7 +91,7 @@ export class SingingGroupRepository {
 
     if (groups.length === 0) return groups;
 
-    const membersResult = await pool.query(
+    const membersResult = await db().query(
       `SELECT sgm.*, m.full_name as member_name, m.gender
        FROM singing_group_members sgm
        JOIN members m ON sgm.member_id = m.id
@@ -114,7 +114,7 @@ export class SingingGroupRepository {
   }
 
   async findGroupById(id: number): Promise<SingingGroupWithMembers | null> {
-    const groupResult = await pool.query(
+    const groupResult = await db().query(
       'SELECT * FROM singing_groups WHERE id = $1',
       [id]
     );
@@ -123,7 +123,7 @@ export class SingingGroupRepository {
 
     const group = groupResult.rows[0];
 
-    const membersResult = await pool.query(
+    const membersResult = await db().query(
       `SELECT sgm.*, m.full_name as member_name, m.gender
        FROM singing_group_members sgm
        JOIN members m ON sgm.member_id = m.id
@@ -139,7 +139,7 @@ export class SingingGroupRepository {
   }
 
   async createGroup(data: { name: string; description?: string }): Promise<SingingGroup> {
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO singing_groups (name, description)
        VALUES ($1, $2)
        RETURNING *`,
@@ -149,7 +149,7 @@ export class SingingGroupRepository {
   }
 
   async updateGroup(id: number, data: { name: string; description?: string }): Promise<SingingGroup> {
-    const result = await pool.query(
+    const result = await db().query(
       `UPDATE singing_groups SET name = $1, description = $2, updated_at = NOW()
        WHERE id = $3
        RETURNING *`,
@@ -162,7 +162,7 @@ export class SingingGroupRepository {
   }
 
   async deleteGroup(id: number): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       'DELETE FROM singing_groups WHERE id = $1',
       [id]
     );
@@ -180,7 +180,7 @@ export class SingingGroupRepository {
     isFloating: boolean;
     serviceRestriction: string | null;
   }): Promise<SingingGroupMember> {
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO singing_group_members (singing_group_id, member_id, voice_type, is_floating, service_restriction)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
@@ -194,7 +194,7 @@ export class SingingGroupRepository {
     isFloating: boolean;
     serviceRestriction: string | null;
   }): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       `UPDATE singing_group_members
        SET voice_type = $1, is_floating = $2, service_restriction = $3
        WHERE id = $4`,
@@ -206,7 +206,7 @@ export class SingingGroupRepository {
   }
 
   async removeMember(id: number): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       'DELETE FROM singing_group_members WHERE id = $1',
       [id]
     );
@@ -218,7 +218,7 @@ export class SingingGroupRepository {
   // ========== Schedules CRUD ==========
 
   async findAllSchedules(): Promise<SingingGroupScheduleListItem[]> {
-    const result = await pool.query(
+    const result = await db().query(
       `SELECT sgs.*,
               COALESCE(m.full_name, u.email, 'Unknown') as created_by_name
        FROM singing_group_schedules sgs
@@ -232,7 +232,7 @@ export class SingingGroupRepository {
   async findScheduleById(id: number): Promise<
     (SingingGroupSchedule & { slots: SingingGroupSlot[]; overrides: SingingGroupSlotOverride[]; extras: SingingGroupSlotExtra[] }) | null
   > {
-    const scheduleResult = await pool.query(
+    const scheduleResult = await db().query(
       'SELECT * FROM singing_group_schedules WHERE id = $1',
       [id]
     );
@@ -241,7 +241,7 @@ export class SingingGroupRepository {
 
     const schedule = scheduleResult.rows[0];
 
-    const slotsResult = await pool.query(
+    const slotsResult = await db().query(
       `SELECT sgs.*, sg.name as group_name
        FROM singing_group_slots sgs
        JOIN singing_groups sg ON sgs.singing_group_id = sg.id
@@ -257,7 +257,7 @@ export class SingingGroupRepository {
     let extras: SingingGroupSlotExtra[] = [];
     if (slotIds.length > 0) {
       const placeholders = slotIds.map((_, i) => `$${i + 1}`).join(', ');
-      const overridesResult = await pool.query(
+      const overridesResult = await db().query(
         `SELECT sgo.*,
                 m1.full_name as original_member_name,
                 m2.full_name as replacement_member_name,
@@ -275,7 +275,7 @@ export class SingingGroupRepository {
       );
       overrides = overridesResult.rows;
 
-      const extrasResult = await pool.query(
+      const extrasResult = await db().query(
         `SELECT sge.*, m.full_name as member_name
          FROM singing_group_slot_extras sge
          JOIN members m ON sge.member_id = m.id
@@ -301,7 +301,7 @@ export class SingingGroupRepository {
     config: Record<string, unknown>;
     created_by: number;
   }): Promise<SingingGroupSchedule> {
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO singing_group_schedules (title, start_date, end_date, config, created_by)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
@@ -311,7 +311,7 @@ export class SingingGroupRepository {
   }
 
   async updateScheduleStatus(id: number, status: string): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       `UPDATE singing_group_schedules SET status = $1, updated_at = NOW() WHERE id = $2`,
       [status, id]
     );
@@ -321,7 +321,7 @@ export class SingingGroupRepository {
   }
 
   async deleteSchedule(id: number): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       'DELETE FROM singing_group_schedules WHERE id = $1',
       [id]
     );
@@ -350,7 +350,7 @@ export class SingingGroupRepository {
       paramIndex += 5;
     }
 
-    await pool.query(
+    await db().query(
       `INSERT INTO singing_group_slots (schedule_id, slot_date, service_label, singing_group_id, slot_order)
        VALUES ${placeholders.join(', ')}`,
       values
@@ -374,7 +374,7 @@ export class SingingGroupRepository {
       paramIndex += 4;
     }
 
-    await pool.query(
+    await db().query(
       `INSERT INTO singing_group_slot_overrides (slot_id, original_member_id, replacement_member_id, reason)
        VALUES ${placeholders.join(', ')}`,
       values
@@ -382,7 +382,7 @@ export class SingingGroupRepository {
   }
 
   async deleteSlotsBySchedule(scheduleId: number): Promise<void> {
-    await pool.query(
+    await db().query(
       'DELETE FROM singing_group_slots WHERE schedule_id = $1',
       [scheduleId]
     );
@@ -394,7 +394,7 @@ export class SingingGroupRepository {
     replacementMemberId: number | null;
     reason: string | null;
   }): Promise<SingingGroupSlotOverride> {
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO singing_group_slot_overrides (slot_id, original_member_id, replacement_member_id, reason)
        VALUES ($1, $2, $3, $4)
        ON CONFLICT (slot_id, original_member_id)
@@ -406,7 +406,7 @@ export class SingingGroupRepository {
   }
 
   async deleteOverride(overrideId: number): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       'DELETE FROM singing_group_slot_overrides WHERE id = $1',
       [overrideId]
     );
@@ -416,7 +416,7 @@ export class SingingGroupRepository {
   }
 
   async updateSlotGroup(slotId: number, groupId: number): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       'UPDATE singing_group_slots SET singing_group_id = $1 WHERE id = $2',
       [groupId, slotId]
     );
@@ -428,7 +428,7 @@ export class SingingGroupRepository {
   // ========== Slot Extras ==========
 
   async addSlotExtra(slotId: number, memberId: number): Promise<SingingGroupSlotExtra> {
-    const result = await pool.query(
+    const result = await db().query(
       `INSERT INTO singing_group_slot_extras (slot_id, member_id, reason)
        VALUES ($1, $2, 'Adăugat manual')
        ON CONFLICT (slot_id, member_id) DO NOTHING
@@ -437,7 +437,7 @@ export class SingingGroupRepository {
     );
     if (result.rows.length === 0) {
       // Already exists, return existing
-      const existing = await pool.query(
+      const existing = await db().query(
         `SELECT sge.*, m.full_name as member_name
          FROM singing_group_slot_extras sge
          JOIN members m ON sge.member_id = m.id
@@ -447,7 +447,7 @@ export class SingingGroupRepository {
       return existing.rows[0];
     }
     // Fetch with member_name
-    const withName = await pool.query(
+    const withName = await db().query(
       `SELECT sge.*, m.full_name as member_name
        FROM singing_group_slot_extras sge
        JOIN members m ON sge.member_id = m.id
@@ -458,7 +458,7 @@ export class SingingGroupRepository {
   }
 
   async deleteSlotExtra(extraId: number): Promise<void> {
-    const result = await pool.query(
+    const result = await db().query(
       'DELETE FROM singing_group_slot_extras WHERE id = $1',
       [extraId]
     );
@@ -470,7 +470,7 @@ export class SingingGroupRepository {
   // ========== AI Messages ==========
 
   async saveAIMessage(scheduleId: number, role: string, content: string): Promise<void> {
-    await pool.query(
+    await db().query(
       `INSERT INTO singing_group_ai_messages (schedule_id, role, content)
        VALUES ($1, $2, $3)`,
       [scheduleId, role, content]
@@ -478,7 +478,7 @@ export class SingingGroupRepository {
   }
 
   async getAIMessages(scheduleId: number): Promise<Array<{ id: number; role: string; content: string; created_at: Date }>> {
-    const result = await pool.query(
+    const result = await db().query(
       `SELECT id, role, content, created_at FROM singing_group_ai_messages
        WHERE schedule_id = $1
        ORDER BY created_at ASC`,
@@ -488,7 +488,7 @@ export class SingingGroupRepository {
   }
 
   async clearAIMessages(scheduleId: number): Promise<void> {
-    await pool.query(
+    await db().query(
       'DELETE FROM singing_group_ai_messages WHERE schedule_id = $1',
       [scheduleId]
     );

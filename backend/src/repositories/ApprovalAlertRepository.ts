@@ -1,4 +1,4 @@
-import { pool } from '../config/database';
+import { db } from '../access/transaction';
 
 export const ALERT_KEY = 'approval_alerts';
 export interface Approver {
@@ -10,12 +10,12 @@ export interface Approver {
 
 export class ApprovalAlertRepository {
   async read(): Promise<string | undefined> {
-    const result = await pool.query('SELECT setting_value FROM church_settings WHERE setting_key = $1', [ALERT_KEY]);
+    const result = await db().query('SELECT setting_value FROM church_settings WHERE setting_key = $1', [ALERT_KEY]);
     return result.rows[0]?.setting_value;
   }
 
   async requester(userId: number): Promise<Approver[]> {
-    const result = await pool.query<Approver>(
+    const result = await db().query<Approver>(
       `SELECT u.id, u.notify_push AS push, CASE WHEN u.notify_email THEN u.email END AS email,
               CASE WHEN u.notify_sms THEN m.phone_number END AS phone
        FROM users u
@@ -25,7 +25,7 @@ export class ApprovalAlertRepository {
   }
 
   async approvers(permission: string): Promise<Approver[]> {
-    const result = await pool.query<Approver>(
+    const result = await db().query<Approver>(
       `SELECT DISTINCT u.id, u.notify_push AS push,
               CASE WHEN u.notify_email THEN u.email END AS email,
               CASE WHEN u.notify_sms THEN m.phone_number END AS phone

@@ -25,7 +25,7 @@ export class AccountClaimReviewService {
   }
 
   async approve(actorId: number, userId: number): Promise<void> {
-    const claim = await withAuditActor({ userId: actorId, source: 'account_claim' }, async client => {
+    await withAuditActor({ userId: actorId, source: 'account_claim' }, async client => {
       const locked = await this.repository.lockPending(client, userId);
       if (!locked) throw new ValidationError(NOT_PENDING);
       // The member may have left, died or been deleted since the claim: the account must not open then.
@@ -37,22 +37,20 @@ export class AccountClaimReviewService {
       if (!isPlaceholderEmail(locked.login) && (!fileEmail || isPlaceholderEmail(fileEmail))) {
         await this.repository.setMemberEmail(client, locked.memberId, locked.login);
       }
-      return locked;
+      await notifyApplicant({ form: 'account', channel: locked.channel, contact: locked.contact, login: locked.login }, 'approved');
     });
     invalidateAccess(userId);
     logger.info('Account claim approved', { userId, actorId });
 
-    await notifyApplicant({ form: 'account', channel: claim.channel, contact: claim.contact, login: claim.login }, 'approved');
   }
 
   async reject(actorId: number, userId: number): Promise<void> {
-    const claim = await withAuditActor({ userId: actorId, source: 'account_claim' }, async client => {
+    await withAuditActor({ userId: actorId, source: 'account_claim' }, async client => {
       const locked = await this.repository.lockPending(client, userId);
       if (!locked) throw new ValidationError(NOT_PENDING);
       await this.repository.deletePending(client, userId);
-      return locked;
+      await notifyApplicant({ form: 'account', channel: locked.channel, contact: locked.contact }, 'rejected');
     });
-    await notifyApplicant({ form: 'account', channel: claim.channel, contact: claim.contact }, 'rejected');
     logger.info('Account claim rejected', { userId, actorId });
   }
 }

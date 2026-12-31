@@ -90,11 +90,11 @@ export class AuthController {
     async (req: Request, res: Response) => {
       const { email } = req.body;
 
-      // In the background: waiting for the mail server, or failing when it cannot send, would tell a real
-      // account from an unknown address. A failure is in the log.
-      void this.authService.requestPasswordReset(email).catch(error => {
-        logger.error('Password reset request failed', error as Error);
-      });
+      // Respond uniformly after the queue write. Never wait for SMTP.
+      await Promise.all([
+        this.authService.requestPasswordReset(email).catch(() => logger.error('Password reset request failed')),
+        new Promise(resolve => setTimeout(resolve, 300)),
+      ]);
 
       res.json({
         success: true,

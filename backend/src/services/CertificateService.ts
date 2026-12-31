@@ -1,3 +1,4 @@
+import { inTransaction } from '../access/transaction';
 import { notifyApprovers, notifyApplicant } from './approvalNotifier';
 import {
   CertificateRepository,
@@ -73,21 +74,24 @@ export class CertificateService {
       ? JSON.stringify(additionalData)
       : undefined;
 
-    const request = await this.certificateRepository.createRequest(
-      memberId,
-      certificateType,
-      requestedBy,
-      notes
-    );
+    const request = await inTransaction(async () => {
+      const request = await this.certificateRepository.createRequest(
+        memberId,
+        certificateType,
+        requestedBy,
+        notes
+      );
 
-    logger.info('Certificate request created', {
-      requestId: request.id,
-      memberId,
-      type: certificateType,
+      logger.info('Certificate request created', {
+        requestId: request.id,
+        memberId,
+        type: certificateType,
+      });
+      await notifyApprovers('certificate');
+      await notifyApplicant({ form: 'certificate', userId: requestedBy }, 'received');
+
+      return request;
     });
-    await notifyApprovers('certificate');
-    await notifyApplicant({ form: 'certificate', userId: requestedBy }, 'received');
-
     // Generate the request PDF immediately for ALL certificate types
     try {
       const memberData = {

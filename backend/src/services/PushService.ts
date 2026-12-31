@@ -1,3 +1,4 @@
+import { DeliveryRejected } from '../utils/deliveryError';
 import webpush, { WebPushError } from 'web-push';
 import { config } from '../config/env';
 import { currentVapidKeys } from './vapidKeys';
@@ -121,7 +122,8 @@ export class PushService {
       if (statusCode === 404 || statusCode === 410) expired.push(subscription.endpoint);
       else {
         logger.warn('Push delivery failed', { statusCode, userId: subscription.user_id });
-        if (deviceId !== undefined && (!statusCode || statusCode >= 500 || [408, 429].includes(statusCode))) {
+        if (deviceId !== undefined) {
+          if (statusCode && statusCode >= 400 && statusCode < 500 && statusCode !== 408) throw new DeliveryRejected();
           throw new Error('Temporary push delivery failure');
         }
       }

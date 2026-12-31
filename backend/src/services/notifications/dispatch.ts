@@ -35,10 +35,9 @@ export async function dispatch(rule: Rule, people: Approver[], target: Destinati
   const { path, tag, permission, memberId, delay, change, footer } = target;
   const emails = new Set<string>();
   const phones = new Set<string>();
-  const jobs: Promise<unknown>[] = [];
   if (rule.push) {
     const ids = people.filter(person => person.push).map(person => person.id);
-    jobs.push(queuePush(ids, { title: rule.title, body: rule.body, url: path, tag }, target, rule.id));
+    await queuePush(ids, { title: rule.title, body: rule.body, url: path, tag }, target, rule.id);
   }
   for (const person of people) {
     const scope = { userId: person.id || undefined, permission, memberId, ruleId: rule.id };
@@ -47,16 +46,15 @@ export async function dispatch(rule: Rule, people: Approver[], target: Destinati
       emails.add(address);
       const text = rule.message + (path ? '\n' + new URL(path, config.publicUrl.frontendUrl).href : '') +
         (footer ? '\n\n' + footer : '');
-      jobs.push(queue.enqueue({ ...scope, channel: 'email', to: address, subject: rule.subject, text },
-        delay ? { delay, batch: rule.id + ':email:' + person.id } : {}));
+      await queue.enqueue({ ...scope, channel: 'email', to: address, subject: rule.subject, text },
+        delay ? { delay, batch: rule.id + ':email:' + person.id } : {});
     }
     const phone = normalizePhoneNumber(person.phone);
     if (rule.sms && phone && !phones.has(phone)) {
       phones.add(phone);
-      jobs.push(queue.enqueue({ ...scope, channel: 'sms', to: phone, text: rule.text, change },
+      await queue.enqueue({ ...scope, channel: 'sms', to: phone, text: rule.text, change },
         change ? { delay: 300, batch: 'schedule:' + memberId } :
-          delay ? { delay, batch: rule.id + ':sms:' + person.id } : {}));
+          delay ? { delay, batch: rule.id + ':sms:' + person.id } : {});
     }
   }
-  await Promise.all(jobs);
 }

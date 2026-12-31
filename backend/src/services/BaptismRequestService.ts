@@ -63,12 +63,15 @@ export class BaptismRequestService {
     }
 
     const email = data.email?.trim() || null;
-    const request = await this.baptismRequestRepository.create({ ...data, phone, email });
+    return inTransaction(async () => {
+      const request = await this.baptismRequestRepository.create({ ...data, phone, email });
 
-    logger.info('Baptism request created', { requestId: request.id });
-    await notifyApprovers('baptism');
-    await notifyApplicant({ form: 'baptism', row: request }, 'received');
-    return request;
+      logger.info('Baptism request created', { requestId: request.id });
+      await notifyApprovers('baptism');
+      await notifyApplicant({ form: 'baptism', row: request }, 'received');
+      return request;
+    });
+
   }
 
   async updateBaptismRequest(
@@ -129,10 +132,10 @@ export class BaptismRequestService {
         throw new ValidationError('Cererea nu mai este în așteptare');
       }
       await this.allocateIncoming(client, row, approvedBy);
+      await notifyApplicant({ form: 'baptism', row: request }, 'approved');
       return row;
     });
 
-    await notifyApplicant({ form: 'baptism', row: request }, 'approved');
     logger.info('Baptism request approved', {
       requestId: id,
       approvedBy,
@@ -172,10 +175,10 @@ export class BaptismRequestService {
         throw new ValidationError('Cererea nu mai este în așteptare');
       }
       await this.allocateIncoming(client, row, approvedBy);
+      await notifyApplicant({ form: 'baptism', row: request }, 'rejected');
       return row;
     });
 
-    await notifyApplicant({ form: 'baptism', row: request }, 'rejected');
     logger.info('Baptism request rejected', {
       requestId: id,
       approvedBy,

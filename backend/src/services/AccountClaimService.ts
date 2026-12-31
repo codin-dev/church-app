@@ -1,3 +1,4 @@
+import { onClient } from '../access/transaction';
 import { notifyApprovers, notifyApplicant } from './approvalNotifier';
 import { hasEmailFormat } from '../utils/emailFormat';
 import { createHmac } from 'crypto';
@@ -282,6 +283,10 @@ export class AccountClaimService {
          WHERE verification_token_hash = $1 AND consumed_at IS NULL`,
         [tokenHash]
       );
+      await onClient(client, async () => {
+        await notifyApprovers('account');
+        await notifyApplicant({ form: 'account', ...verified }, 'received');
+      });
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -295,8 +300,7 @@ export class AccountClaimService {
     }
 
     logger.info('Account claim waits for approval', { memberId, userId });
-    await notifyApprovers('account');
-    await notifyApplicant({ form: 'account', ...verified }, 'received');
+
 
     return { email: emailForAccount, pending: true };
   }

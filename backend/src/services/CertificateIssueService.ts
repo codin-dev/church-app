@@ -114,6 +114,7 @@ export class CertificateIssueService {
           alreadyProcessed = true;
           throw new ValidationError('Cererea nu mai este în așteptare sau nu a fost verificată');
         }
+        await notifyApplicant(certificateApplicant(request), 'approved');
         return issued;
       });
       issuedRequest = result.request;
@@ -127,7 +128,6 @@ export class CertificateIssueService {
     }
 
     logger.info('Certificate request approved and issued', { requestId: id, approvedBy });
-    await notifyApplicant(certificateApplicant(request), 'approved');
 
     logger.info('Certificate issued after approval', {
       requestId: id,
@@ -279,6 +279,7 @@ export class CertificateIssueService {
         throw new ValidationError('Cererea nu mai este în așteptare');
       }
       await allocateIncoming(client, request, rejectedBy);
+      await notifyApplicant(certificateApplicant(request), 'rejected');
       return row;
     });
 
@@ -287,7 +288,6 @@ export class CertificateIssueService {
       rejectedBy,
     });
 
-    await notifyApplicant(certificateApplicant(request), 'rejected');
 
     return rejected;
   }

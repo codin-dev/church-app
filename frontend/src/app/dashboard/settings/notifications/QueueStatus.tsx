@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { api } from '@/lib/api';
 
-type Counts = { pending: number; processing: number; failed: number };
+type Review = {
+  id: string; token: string; channel: string; suffix: string;
+  uncertain: boolean; time: string; retryable: boolean;
+};
+type Counts = { pending: number; processing: number; failed: number; review: Review[] };
 
 export function QueueStatus() {
   const [counts, setCounts] = useState<Counts>();
@@ -18,6 +22,20 @@ export function QueueStatus() {
     } catch { setError(true); }
     finally { setBusy(false); }
   }
+  async function resolve(item: Review, retry: boolean) {
+    const prompt = retry
+      ? 'Furnizorul a confirmat că nu a acceptat mesajul? Dacă nu aveți confirmarea, anulați pentru a evita o dublură.'
+      : 'Închideți cazul fără retrimitere? Mesajul va fi eliminat din coadă.';
+    if (!window.confirm(prompt)) return;
+    setBusy(true);
+    try {
+      await api.post('/settings/notification-queue/resolve', {
+        token: item.token, decision: retry ? 'confirmed_rejected' : 'close',
+      });
+      await refresh();
+    } catch { setError(true); }
+    finally { setBusy(false); }
+  }
   useEffect(() => { void refresh(); }, []);
   return <section className="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -28,9 +46,28 @@ export function QueueStatus() {
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-ink-soft" aria-live="polite">
           <span><b>{counts.pending}</b> în așteptare</span>
           <span><b>{counts.processing}</b> în curs sau la reîncercare</span>
-          <span className={counts.failed ? 'font-semibold text-red-700' : ''}><b>{counts.failed}</b> eșuate în 7 zile</span>
+          <span className={counts.failed ? 'font-semibold text-red-700' : ''}><b>{counts.failed}</b> de verificat</span>
         </div>}
     </div>
-    {!!counts?.failed && <p className="mt-2 text-ink-soft">După 5 încercări, trimiterea se oprește. Verificați configurarea serviciilor de livrare.</p>}
+    {!!counts?.failed && <details className="mt-3 border-t border-line pt-3">
+      <summary className="cursor-pointer font-semibold text-brand-ink">Verifică livrările oprite</summary>
+      <p className="my-2 text-ink-soft">
+        Dacă răspunsul lipsește, mesajul poate fi deja trimis. Verificați istoricul la furnizor.
+        Reluați trimiterea numai după confirmarea refuzului. Mesajele expirate nu pot fi retrimise.
+      </p>
+      {counts.review.map(item => <div key={item.token}
+        className="flex flex-wrap items-center gap-3 border-t border-line py-3">
+        <div className="mr-auto">
+          <strong>{item.channel.toUpperCase()} #{item.id}{item.suffix && ' · ••••' + item.suffix}</strong>
+          <div className="text-xs text-ink-soft">{new Date(item.time).toLocaleString('ro-RO')}</div>
+        </div>
+        <span>{item.uncertain ? 'Fără confirmare' : 'Livrare eșuată'}{!item.retryable && ' · Expirat'}</span>
+        <button type="button" disabled={busy} onClick={() => resolve(item, false)}
+          className="rounded-lg border border-line px-3 py-2">Închide fără retrimitere</button>
+        {item.retryable && <button type="button" disabled={busy} onClick={() => resolve(item, true)}
+          className="rounded-lg border border-line px-3 py-2 text-brand-ink">Refuz confirmat · Reîncearcă</button>}
+      </div>)}
+      {counts.failed > counts.review.length && <p>Se afișează primele {counts.review.length} cazuri.</p>}
+    </details>}
   </section>;
 }
