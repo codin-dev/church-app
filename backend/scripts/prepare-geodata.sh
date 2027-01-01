@@ -8,8 +8,9 @@ index="$backend/geodata/romania.sqlite"
 work="$(mktemp -d "$backend/geodata/.prepare.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
+# Allow slow connections to finish the full country extract before retrying.
 curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' \
-  --connect-timeout 15 --max-time 300 --retry 4 --retry-connrefused --retry-max-time 240 \
+  --connect-timeout 15 --max-time 900 --retry 4 --retry-connrefused --retry-max-time 1200 \
   --output "$work/romania.osm.pbf" \
   https://download.geofabrik.de/europe/romania/romania-latest.osm.pbf
 
