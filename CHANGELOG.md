@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [1.10.1] - 2027-01-01
+
 - Manage singers from the singing schedules page instead of the sidebar. Regenerate a singing draft with different settings as often as needed and preview changes before replacing it.
 - Keep vocal parts private to singing managers in the app. Member schedules and notifications use generic vocal labels. PDF and image exports list singers alphabetically and name the accompanist separately.
 
