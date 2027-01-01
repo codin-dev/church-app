@@ -112,7 +112,7 @@ export default function NewSingingSchedulePage() {
       </div>}
     </div>
     {error && <p role="alert" className="text-red-800 bg-red-50 p-3 rounded-xl">{error}</p>}
-    {view ? <TeamReview view={view} onChange={busy ? undefined : next => { setEdited(true); setView(next); }}/> :
+    {view ? <TeamReview plan={plan} preview view={view} onChange={busy ? undefined : next => { setEdited(true); setView(next); }}/> :
       <fieldset disabled={busy} className="space-y-4 min-w-0">
         <div className="grid items-start lg:grid-cols-2 gap-5">
           <div className="min-w-0 space-y-4">
