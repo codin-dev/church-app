@@ -4,6 +4,7 @@ import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { singingApi, SingingSchedule, TeamView } from '@/lib/api/singing';
+import TeamGenerator from '../new/TeamGenerator';
 import TeamReview from '../TeamReview';
 import { API_BASE } from '@/lib/apiBase';
 
@@ -13,6 +14,7 @@ export default function SingingSchedulePage() {
   const scheduleId = Number(params.id);
 
   const [schedule, setSchedule] = useState<SingingSchedule | null>(null);
+  const [regenerating, setRegenerating] = useState(false);
   const [edit, setEdit] = useState<TeamView>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -146,6 +148,16 @@ export default function SingingSchedulePage() {
   }
 
   const isDraft = schedule.status === 'draft';
+  if (regenerating && isDraft && schedule.config.teamPlan) {
+    return <TeamGenerator draft={schedule} onCancel={() => setRegenerating(false)} onSaved={async () => {
+      setRegenerating(false);
+      setLoading(true);
+      setSchedule(null);
+      await loadData();
+      setLoading(false);
+      window.scrollTo(0, 0);
+    }}/>;
+  }
 
   return (
     <div>
@@ -178,6 +190,9 @@ export default function SingingSchedulePage() {
                 Aprobă
               </button>
             )}
+            {isDraft && !edit && schedule.config.teamPlan && <button
+              className="rounded-xl min-h-12 px-4 text-sm font-medium border border-line-strong bg-white text-brand-ink hover:bg-brand-50"
+              onClick={() => { setRegenerating(true); window.scrollTo(0, 0); }}>Regenerează</button>}
             {isDraft && schedule.config.teamPlan && <button className="border rounded-xl min-h-12 px-4 text-sm bg-white" disabled={saving}
               onClick={() => edit ? setEdit(undefined) : setEdit(schedule.teamView)}>{edit ? 'Renunță' : 'Modifică echipele'}</button>}
             {edit && <button className="bg-brand text-white rounded-xl px-4 min-h-12" disabled={saving} onClick={save}>Salvează modificările</button>}
@@ -223,7 +238,7 @@ export default function SingingSchedulePage() {
         </div>
       </div>
 
-      <TeamReview view={edit ?? schedule.teamView} onChange={edit && !saving ? setEdit : undefined}/>
+      <TeamReview plan={schedule.config.teamPlan} view={edit ?? schedule.teamView} onChange={edit && !saving ? setEdit : undefined}/>
     </div>
   );
 }

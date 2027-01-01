@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { singingApi, Singer } from '@/lib/api/singing';
 import { confirmAction, notify } from '@/components/feedback/feedback';
@@ -31,6 +32,9 @@ export default function SingersPage() {
   }
 
   return <main className="max-w-5xl mx-auto">
+    <Link href="/dashboard/cantari/programari" className="inline-flex min-h-11 items-center text-sm text-brand-ink hover:underline">
+      ← Înapoi la programări
+    </Link>
     <div className="flex items-center flex-wrap gap-4 justify-between mb-6">
       <div>
         <h1 className="font-display font-semibold text-3xl text-ink">Cântăreți și instrumentiști</h1>

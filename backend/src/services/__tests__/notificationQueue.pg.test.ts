@@ -47,6 +47,22 @@ describe.skipIf(!binDir)('persistent delivery', () => {
     holder.pool = fresh.pool;
   });
 
+  it('redacts vocal parts in previously rendered singing deliveries', async () => {
+    const allowed = vi.spyOn(checks, 'allowed').mockResolvedValue(true);
+    try {
+      const begin = async () => {};
+      const text = 'Cântări – Acompaniament și voce de fundal';
+      await deliver([{ ...message, ruleId: 'scheduleChange', text }], 1, begin);
+      expect(email.sendRequestUpdate).toHaveBeenCalledWith(message.to, message.subject, 'Cântări – Acompaniament și voce');
+      sms.sendMessage.mockResolvedValue(true);
+      await deliver([{ channel: 'sms', ruleId: 'singing', to: 'test', text: 'Cantari - Voce principala' }], 1, begin);
+      expect(sms.sendMessage).toHaveBeenCalledWith('test', 'Cantari - Voce');
+      await deliver([{ channel: 'push', ruleId: 'singing', userId: 7, deviceId: 1,
+        message: { title: 'Test', body: 'Cântări – Voce principală' } }], 1, begin);
+      expect(push.sendToUsers).toHaveBeenCalledWith([7], { title: 'Test', body: 'Cântări – Voce' }, 1);
+    } finally { allowed.mockRestore(); }
+  });
+
   it('encrypts contact and body, claims once and recovers a crashed worker with a fenced lease', async () => {
     await queue.enqueue(message);
     const stored = JSON.stringify((await db.query('SELECT * FROM notification_queue')).rows);

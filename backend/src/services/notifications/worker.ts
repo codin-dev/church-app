@@ -40,24 +40,27 @@ export function createDeliveryHandler(deps: {
     }
     if (job.ruleId && !rules.find(row => row.id === job.ruleId)?.[job.channel]) return;
     if (!await deps.checks.allowed(job)) return;
+    // Deliveries queued before the privacy change may already contain rendered labels.
+    const safeText = (text: string) => job.ruleId === 'singing' || job.ruleId === 'scheduleChange'
+      ? text.replace(/(voce) (?:principal[ăa]|de fundal)(?!\p{L})/giu, '$1') : text;
     const prefix = batch.length > 1 ? '(' + batch.length + ') ' : '';
     switch (job.channel) {
       case 'push':
         if (!deps.push.getPublicKey()) throw new Error('Push unavailable');
         await begin();
-        await deps.push.sendToUsers([job.userId], { ...job.message, body: prefix + job.message.body }, job.deviceId);
+        await deps.push.sendToUsers([job.userId], { ...job.message, body: prefix + safeText(job.message.body) }, job.deviceId);
         break;
       case 'email':
         await begin();
         if (job.html) await deps.email.sendHtmlEmail(job.to, job.subject, job.text, job.html);
-        else await deps.email.sendRequestUpdate(job.to, prefix + job.subject, job.text);
+        else await deps.email.sendRequestUpdate(job.to, prefix + job.subject, safeText(job.text));
         break;
       case 'sms': {
         const text = job.change ? smsFor(batch.flatMap(item => 'change' in item && item.change ? [item.change] : []), job.text)
           : prefix + job.text;
         if (!text) return;
         await begin();
-        if (!await deps.sms.sendMessage(job.to, text)) throw new DeliveryRejected();
+        if (!await deps.sms.sendMessage(job.to, safeText(text))) throw new DeliveryRejected();
       }
     }
   };
