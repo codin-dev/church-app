@@ -1,7 +1,7 @@
 import type { TeamView } from './api/singing';
 
 export const roles = {
-  lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Orgă', organLead: 'Orgă și voce principală', organBackup: 'Orgă și voce de fundal',
+  lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Acompaniament', organLead: 'Acompaniament și voce principală', organBackup: 'Acompaniament și voce de fundal',
 };
 
 type Appearance = { date: string; service: string; role: keyof typeof roles };

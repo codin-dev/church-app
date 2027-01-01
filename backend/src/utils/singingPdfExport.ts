@@ -99,7 +99,7 @@ function buildTableHtml(
         continue;
       }
 
-      const labels = { lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Orgă', organLead: 'Orgă și voce principală', organBackup: 'Orgă și voce de fundal' };
+      const labels = { lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Acompaniament', organLead: 'Acompaniament și voce principală', organBackup: 'Acompaniament și voce de fundal' };
       const assigned = schedule.assignments.filter(a => a.slot_id === slot.id);
       const plan = schedule.config.teamPlan;
       const vacancies = plan ? plan.lead + plan.backup + Number(plan.organ) - assigned.length : 0;

@@ -1,3 +1,5 @@
+import { AudioLines, Music2, Mic } from 'lucide-react';
+import { roles as roleLabels } from '@/lib/singingStats';
 import { Dialog } from '@/components/feedback/Dialog';
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
@@ -79,7 +81,7 @@ export default function MemberFormModal({
         <form onSubmit={handleSubmit}>
           <div className="px-6 py-4 border-b border-slate-200">
             <h2 className="text-lg font-semibold text-slate-900">
-              {existingMember ? 'Editează cântărețul' : 'Adaugă cântăreț'}
+              {existingMember ? 'Editează rolurile' : 'Adaugă persoană'}
             </h2>
           </div>
 
@@ -130,15 +132,20 @@ export default function MemberFormModal({
             )}
 
             <fieldset>
-              <legend className="font-semibold text-sm mb-1">Roluri</legend>
-              {(['lead', 'backup', 'organ'] as const).map((role, i) =>
-                <label key={role} className="flex items-center gap-2 py-2 text-sm">
-                  <input type="checkbox" checked={roles[role]} onChange={e => setRoles({ ...roles, [role]: e.target.checked })}/>
-                  {['Voce principală', 'Voce de fundal', 'Orgă'][i]}
-                </label>)}
-              {roles.organ && <p className="text-sm text-slate-600">
-                {roles.lead ? 'La orgă cântă și ca voce principală.' : roles.backup
-                  ? 'La orgă cântă și ca voce de fundal.' : 'Cântă doar la orgă, fără rol vocal.'}
+              <legend className="mb-2 text-sm font-semibold">Roluri</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {([['lead', Mic], ['backup', AudioLines], ['organ', Music2]] as const).map(([role, Icon]) => (
+                  <label key={role} className={role === 'organ' ? 'col-span-2 cursor-pointer' : 'cursor-pointer'}>
+                    <input type="checkbox" className="peer sr-only" checked={roles[role]}
+                      onChange={event => setRoles({ ...roles, [role]: event.target.checked })}/>
+                    <span className="flex min-h-11 items-center gap-2 rounded-xl border border-line-strong px-2 py-2 text-xs font-medium peer-checked:border-brand-ink peer-checked:bg-brand-50 peer-checked:ring-1 peer-checked:ring-brand-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand">
+                      <Icon size={16} className="shrink-0" aria-hidden="true"/>{roleLabels[role]}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {roles.organ && (roles.lead || roles.backup) && <p className="mt-2 text-xs text-slate-600">
+                {roleLabels[roles.lead ? 'organLead' : 'organBackup']} la același serviciu.
               </p>}
             </fieldset>
             <fieldset>

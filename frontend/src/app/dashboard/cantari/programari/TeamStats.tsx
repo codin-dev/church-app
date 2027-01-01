@@ -5,7 +5,7 @@ import { formatServiceLabel } from '@/lib/serviceLabel';
 import { roles, SingingStat } from '@/lib/singingStats';
 
 const columns = {
-  name: 'Cântăreț', lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Orgă',
+  name: 'Persoană', lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Acompaniament',
   morning: 'Dimineața', evening: 'Seara', total: 'Total',
 };
 type Sort = keyof typeof columns;
@@ -53,15 +53,15 @@ export default function TeamStats({ rows, view }: { rows: SingingStat[]; view: T
           <h2 className="font-semibold text-lg text-ink">Participări pe persoană</h2>
           <p className="text-sm text-slate-600">Apasă pe un nume pentru a vedea datele și rolurile.</p>
         </div>
-        <select aria-label="Filtrează cântăreții după rol" className="bg-white rounded-xl px-3 min-h-11 border border-line-strong text-sm"
+        <select aria-label="Filtrează după rol" className="bg-white rounded-xl px-3 min-h-11 border border-line-strong text-sm"
           value={filter} onChange={e => setFilter(e.target.value as Filter)}>
-          <option value="all">Toți cântăreții</option>
+          <option value="all">Toate rolurile</option>
           <option value="lead">Voci principale</option>
           <option value="backup">Voci de fundal</option>
-          <option value="organ">Organiști</option>
+          <option value="organ">Acompaniament</option>
         </select>
       </header>
-      {dual && <p className="px-4 pb-4 text-sm text-brand-ink">Cine cântă și la orgă, și cu vocea apare la ambele roluri, dar o singură dată în total.</p>}
+      {dual && <p className="px-4 pb-4 text-sm text-brand-ink">Acompaniamentul și vocea se contorizează pe roluri și însumează o singură participare la același serviciu.</p>}
       <div className="md:hidden divide-y divide-slate-100 border-t border-line">
         {shown.map(r => <details key={r.id} className="p-4 text-sm">
           <summary className="list-none cursor-pointer">
@@ -69,7 +69,7 @@ export default function TeamStats({ rows, view }: { rows: SingingStat[]; view: T
               <ChevronDown size={16}/><strong>{r.name}</strong>
               <strong className="ml-auto bg-brand-50 text-brand-ink rounded-lg py-1 px-2">Total · {r.total}</strong>
             </div>
-            {primary === r.id && <p className="text-xs text-brand-ink mt-1">Organist principal</p>}
+            {primary === r.id && <p className="text-xs text-brand-ink mt-1">Titular la acompaniament</p>}
             <p className="mt-1 text-slate-600">Dimineața {r.morning} · Seara {r.evening}</p>
             <p className="text-slate-600">
               {(['lead', 'backup', 'organ'] as const).filter(k => r.skills[k] || r[k])
@@ -98,7 +98,7 @@ export default function TeamStats({ rows, view }: { rows: SingingStat[]; view: T
                     onClick={() => setOpen(open === r.id ? undefined : r.id)}>
                     <ChevronDown size={15} className={open === r.id ? 'rotate-180' : ''}/>{r.name}
                   </button>
-                  {r.id === primary && <span className="block text-xs text-brand-ink ml-6 -mt-2 pb-2">Organist principal</span>}
+                  {r.id === primary && <span className="block text-xs text-brand-ink ml-6 -mt-2 pb-2">Titular la acompaniament</span>}
                 </th>
                 {(['lead', 'backup', 'organ', 'morning', 'evening'] as const).map(key =>
                   <td key={key} className={r[key] ? 'text-ink' : 'text-slate-400'}>{r[key] || '–'}</td>)}
@@ -111,7 +111,7 @@ export default function TeamStats({ rows, view }: { rows: SingingStat[]; view: T
           </tbody>
         </table>
       </div>
-      {!shown.length && <p className="text-sm text-slate-500 p-4">Nu există cântăreți cu acest rol.</p>}
+      {!shown.length && <p className="text-sm text-slate-500 p-4">Nicio persoană cu acest rol.</p>}
     </section>
   </div>;
 }

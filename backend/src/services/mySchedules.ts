@@ -25,7 +25,7 @@ export function sortEntries(entries: MyScheduleEntry[]): MyScheduleEntry[] {
 }
 
 export function toSingingEntries(rows: SingingCandidateRow[]): MyScheduleEntry[] {
-  const labels = { lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Orgă', organLead: 'Orgă și voce principală', organBackup: 'Orgă și voce de fundal' };
+  const labels = { lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Acompaniament', organLead: 'Acompaniament și voce principală', organBackup: 'Acompaniament și voce de fundal' };
   return sortEntries(rows.map(row => ({
     date: row.slot_date, service: row.service_label, kind: 'singing',
     role: 'Cântări – ' + labels[row.team_role], roleKey: 'team:' + row.team_role,

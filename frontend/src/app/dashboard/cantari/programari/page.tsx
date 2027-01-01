@@ -65,7 +65,7 @@ export default function SingingSchedulesPage() {
       <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold text-ink tracking-tight">Programări Cântări</h1>
-          <a className="inline-block text-sm text-brand-ink mt-2 underline" href="/dashboard/cantari/singers">Cântăreți · roluri și disponibilitate</a>
+          <a className="inline-block text-sm text-brand-ink mt-2 underline" href="/dashboard/cantari/singers">Roluri și disponibilitate</a>
         </div>
         <button
           onClick={() => router.push('/dashboard/cantari/programari/new')}

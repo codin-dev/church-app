@@ -5,7 +5,7 @@ import { MySchedulesService, monthsBefore, sortEntries, toSingingEntries } from 
 
 it('maps one dual role to one participation', () => {
   expect(toSingingEntries([{ slot_date: '2026-12-06', service_label: 'Seara', team_role: 'organLead' }]))
-    .toEqual([{ date: '2026-12-06', service: 'Seara', kind: 'singing', role: 'Cântări – Orgă și voce principală', roleKey: 'team:organLead' }]);
+    .toEqual([{ date: '2026-12-06', service: 'Seara', kind: 'singing', role: 'Cântări – Acompaniament și voce principală', roleKey: 'team:organLead' }]);
 });
 
 describe('sortEntries', () => {

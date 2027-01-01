@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Moon, Sun, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Moon, Sun, AlertCircle, CheckCircle2, Music2 } from 'lucide-react';
 import TeamStats from './TeamStats';
 import { singingStats, roles } from '@/lib/singingStats';
 import type { TeamView } from '@/lib/api/singing';
@@ -69,9 +69,18 @@ export default function TeamReview({ view, onChange }: Props) {
               const issue = unavailable ? 'Nu mai este disponibil pentru acest rol.' : member ? '' :
                 available.length ? 'Alege o persoană pentru acest loc.' :
                 candidates.length ? 'Toți cei eligibili sunt deja în echipă.' : reason ?? 'Nicio persoană disponibilă pentru acest rol.';
-              return <label key={j} className="block min-w-0">
-                <span className="block text-xs font-medium text-slate-600 mb-1">{roles[role]}
-                  {primary && member && (primary === member ? ' · titular' : ' · înlocuitor')}
+              const accompaniment = role !== 'lead' && role !== 'backup';
+              return <label key={j} className={accompaniment
+                ? 'block min-w-0 rounded-xl bg-brand-50 p-3 sm:col-span-2'
+                : 'block min-w-0'}>
+                <span className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                    {accompaniment && <Music2 size={14} className="shrink-0 text-brand-ink" aria-hidden="true"/>}
+                    {roles[role]}
+                  </span>
+                  {primary && member && <span className="rounded-full border border-line bg-white px-2 py-0.5 text-xs font-medium text-brand-ink">
+                    {primary === member ? 'Titular' : 'Înlocuitor'}
+                  </span>}
                 </span>
                 {onChange ? <select aria-label={title + ', ' + service + ', ' + roles[role] + ' ' + (j + 1)}
                   value={member ?? ''} onChange={e => change(i, j, Number(e.target.value) || null)}
@@ -81,6 +90,8 @@ export default function TeamReview({ view, onChange }: Props) {
                   {available.sort((a, b) => count(a) - count(b)).map(id =>
                     <option key={id} value={id}>{names.get(id)} · {count(id)}</option>)}
                 </select> : <strong className="text-sm">{member ? names.get(member) : 'Loc liber'}</strong>}
+                {primary && member && primary !== member && !candidates.includes(primary) && names.has(primary) &&
+                  <span className="mt-1 block text-xs text-slate-600">Indisponibil · {names.get(primary)}</span>}
                 {issue && <span className="block text-xs text-amber-900 mt-1">{issue}</span>}
               </label>;
             })}
