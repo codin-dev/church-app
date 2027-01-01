@@ -14,10 +14,14 @@ describe('emailFor', () => {
   });
 
   it('shows both sides of a change', () => {
-    const { subject, text } = emailFor('singing', { memberId: 7, added: [e('2026-12-13', 'Cântări – Voce principală')], removed: [e('2026-12-06', 'Cântări – Voce principală')] }, false);
+    const old = { ...e('2026-12-06'), kind: 'singing' as const, roleKey: 'team:lead', role: 'Cântări – Voce principală' };
+    const change = { memberId: 7, added: [{ ...old, date: '2026-12-13' }], removed: [old] };
+    const { subject, text } = emailFor('singing', change, false);
+    expect(pushFor('singing', change, false).body).not.toContain('principală');
+    expect(smsFor([change])).not.toContain('principala');
     expect(subject).toBe('Modificare în programare');
-    expect(text).toContain('Ați fost programat:\n- Cântări – Voce principală, duminică, 13 decembrie (Dimineata)');
-    expect(text).toContain('Nu mai sunteți programat:\n- Cântări – Voce principală, duminică, 6 decembrie (Dimineata)');
+    expect(text).toContain('Ați fost programat:\n- Cântări – Voce, duminică, 13 decembrie (Dimineata)');
+    expect(text).toContain('Nu mai sunteți programat:\n- Cântări – Voce, duminică, 6 decembrie (Dimineata)');
   });
 });
 

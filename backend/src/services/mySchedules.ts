@@ -1,3 +1,5 @@
+import type { Role } from '../utils/singingTeams';
+import { memberSingingRole } from '../utils/memberSingingRole';
 import { MySchedulesRepository } from '../repositories/MySchedulesRepository';
 import { ModuleKey } from '../modules/modules';
 import { isModuleOn } from '../modules/moduleState';
@@ -17,7 +19,7 @@ export type MyScheduleEntry = {
 export type SingingCandidateRow = {
   slot_date: string;
   service_label: string;
-  team_role: 'lead' | 'backup' | 'organ' | 'organLead' | 'organBackup';
+  team_role: Role;
 };
 
 export function sortEntries(entries: MyScheduleEntry[]): MyScheduleEntry[] {
@@ -25,11 +27,10 @@ export function sortEntries(entries: MyScheduleEntry[]): MyScheduleEntry[] {
 }
 
 export function toSingingEntries(rows: SingingCandidateRow[]): MyScheduleEntry[] {
-  const labels = { lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Acompaniament', organLead: 'Acompaniament și voce principală', organBackup: 'Acompaniament și voce de fundal' };
-  return sortEntries(rows.map(row => ({
-    date: row.slot_date, service: row.service_label, kind: 'singing',
-    role: 'Cântări – ' + labels[row.team_role], roleKey: 'team:' + row.team_role,
-  })));
+  return sortEntries(rows.map(row => {
+    const { label, key } = memberSingingRole(row.team_role);
+    return { date: row.slot_date, service: row.service_label, kind: 'singing', role: 'Cântări – ' + label, roleKey: key };
+  }));
 }
 
 type MySchedulesSource = Pick<MySchedulesRepository, 'memberIdForUser' | 'preachingEntries' | 'singingCandidates' | 'servedBefore'>;
