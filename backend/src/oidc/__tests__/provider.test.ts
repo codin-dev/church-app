@@ -89,6 +89,17 @@ describe.skipIf(!binDir)('OIDC provider mounting', () => {
     expect(await res.json()).toEqual({ error: 'not_found' });
   });
 
+  it('rejects a malformed forwarded host before serving OIDC discovery', async () => {
+    await fresh();
+    await connectHub();
+    const base = await start();
+    const res = await fetch(`${base}/api/v1/oidc/.well-known/openid-configuration`, {
+      headers: { 'X-Forwarded-Host': 'biserica.exemplu.ro:invalid' },
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'Adresa serverului este invalidă.' });
+  });
+
   it('answers 404 everywhere while no hub is connected', async () => {
     await fresh();
     const base = await start();
