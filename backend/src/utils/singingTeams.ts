@@ -104,7 +104,8 @@ export function setOrganRoles(teams: Team[], people: { id: number; lead: boolean
 
 // Match scarce roles first. An augmenting path can move a multi-role singer
 // to another seat when the only alternative would be an incomplete team.
-export function distribute(teams: Team[]) {
+export function distribute(teams: Team[], genders: ReadonlyMap<number, 'M' | 'F'> = new Map()) {
+  const weight = (id: number) => genders.get(id) === 'M' ? 1 : genders.get(id) === 'F' ? -1 : 0;
   const totals = new Map<number, number>();
   const byRole = new Map<Role, Map<number, number>>();
   const last = new Map<number, string>();
@@ -122,10 +123,15 @@ export function distribute(teams: Team[]) {
     }
     function assign(seat: Team['seats'][number], seen: Set<number>): boolean {
       const load = (id: number) => byRole.get(seat.role)?.get(id) ?? 0;
-      const choices = seat.candidates.map(id => ({ id, tie: Math.random() })).sort((a, b) =>
+      // Count each participant once, including a reserved accompanist.
+      const balance = [...taken.keys()].reduce((sum, id) => sum + weight(id), 0);
+      const choices = seat.candidates.map(id => ({
+        id, gap: Math.abs(balance + weight(id)), tie: Math.random(),
+      })).sort((a, b) =>
         Number(taken.has(a.id)) - Number(taken.has(b.id)) ||
         load(a.id) - load(b.id) ||
         (totals.get(a.id) ?? 0) - (totals.get(b.id) ?? 0) ||
+        a.gap - b.gap ||
         Number(last.get(a.id) === date) - Number(last.get(b.id) === date) ||
         (serviceCounts.get(a.id) ?? 0) - (serviceCounts.get(b.id) ?? 0) || a.tie - b.tie);
       for (const { id } of choices) {
@@ -165,6 +171,66 @@ export function distribute(teams: Team[]) {
       if (transfer(teams, role, counts, totals)) changed = true;
     }
   } while (changed);
+  if (genders.size) balanceTeams(teams, weight, byRole, totals);
+}
+
+// A later role or a transfer may undo the initial preference. First exchange
+// seats of the same role across services, preserving every person's counts.
+// Index reciprocal offers instead of comparing every pair of services.
+function balanceTeams(teams: Team[], weight: (id: number) => number,
+  byRole: Map<Role, Map<number, number>>, totals: Map<number, number>) {
+  type Seat = Team['seats'][number];
+  const rows = teams.map(({ seats }) => {
+    const used = new Set(seats.flatMap(s => s.member === null ? [] : [s.member]));
+    return { seats, used, gap: [...used].reduce((sum, id) => sum + weight(id), 0) };
+  });
+  if (!rows.some(row => Math.abs(row.gap) > 1)) return;
+  type Row = typeof rows[number];
+  const offers = new Map<string, { row: Row; seat: Seat }>();
+  function replace(row: Row, seat: Seat, id: number) {
+    row.used.delete(seat.member!);
+    row.used.add(id);
+    row.gap += weight(id) - weight(seat.member!);
+    seat.member = id;
+  }
+  for (const row of rows) {
+    for (const seat of row.seats) {
+      const from = seat.member;
+      if (from === null || from === seat.primary || row.gap * weight(from) <= 0) continue;
+      for (const to of seat.candidates) {
+        if (row.used.has(to) || weight(to) !== -weight(from)) continue;
+        const other = offers.get([seat.role, to, from].join(':'));
+        // An earlier exchange may have invalidated this offer.
+        // An odd team may change its majority while staying equally close to parity.
+        if (other && other.seat.member === to && !other.row.used.has(from)
+          && other.row.gap * weight(to) > 0 && Math.abs(row.gap - other.row.gap) > 2) {
+          replace(other.row, other.seat, from);
+          replace(row, seat, to);
+          break;
+        }
+        offers.set([seat.role, from, to].join(':'), { row, seat });
+      }
+    }
+  }
+
+  // A single replacement can also reverse a one-seat difference without
+  // changing either the overall or the per-role distribution of counts.
+  for (const row of rows) {
+    for (const seat of row.seats) {
+      const from = seat.member;
+      if (from === null || from === seat.primary || row.gap * weight(from) < 2) continue;
+      const counts = byRole.get(seat.role)!;
+      const to = seat.candidates.find(id => !row.used.has(id) && weight(id) === -weight(from)
+        && counts.get(from) === (counts.get(id) ?? 0) + 1
+        && totals.get(from) === (totals.get(id) ?? 0) + 1);
+      if (to === undefined) continue;
+      replace(row, seat, to);
+      for (const loads of [counts, totals]) {
+        loads.set(from, loads.get(from)! - 1);
+        loads.set(to, (loads.get(to) ?? 0) + 1);
+      }
+    }
+  }
 }
 
 function transfer(teams: Team[], role: Role, counts: Map<number, number>, totals: Map<number, number>) {

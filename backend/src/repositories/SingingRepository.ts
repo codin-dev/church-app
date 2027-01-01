@@ -38,8 +38,8 @@ const dates = "to_char(s.start_date, 'YYYY-MM-DD') AS start_date, to_char(s.end_
 
 export class SingingRepository {
   async singers() {
-    return (await db().query<Singer>(
-      `SELECT s.*, m.full_name AS member_name FROM singers s JOIN members m ON m.id=s.member_id
+    return (await db().query<Singer & { gender: 'M' | 'F' }>(
+      `SELECT s.*, m.gender, m.full_name AS member_name FROM singers s JOIN members m ON m.id=s.member_id
        WHERE NOT m.deleted ORDER BY m.full_name, m.id`)).rows;
   }
 

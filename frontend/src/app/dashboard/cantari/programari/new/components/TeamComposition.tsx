@@ -30,6 +30,9 @@ export default function TeamComposition({ plan, singers, withPrimary, onModeChan
           {count} {count === 1 ? 'persoană' : 'persoane'}
         </span>
       </header>
+      {count > 1 && <p className="text-sm text-slate-600">
+        Când disponibilitatea și rotația permit, fiecare echipă va avea un număr cât mai apropiat de băieți și fete.
+      </p>}
       <div className="divide-y divide-slate-100">
         {vocalRoles.map(({ key, label, Icon }) => (
           <div key={key} className="flex items-center justify-between gap-2 py-3">

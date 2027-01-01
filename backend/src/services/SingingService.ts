@@ -5,7 +5,9 @@ import { ScheduleChangeHooks, scheduleChangeHooks, scheduleWrite } from './sched
 export class SingingService {
   constructor(private repo = new SingingRepository(), private hooks: ScheduleChangeHooks = scheduleChangeHooks) {}
 
-  singers() { return this.repo.singers(); }
+  async singers() {
+    return (await this.repo.singers()).map(({ gender: _gender, ...singer }) => singer);
+  }
 
   async saveSinger(s: Singer) {
     if (!Number.isSafeInteger(s.member_id) || ![s.lead, s.backup, s.organ].every(v => typeof v === 'boolean') ||

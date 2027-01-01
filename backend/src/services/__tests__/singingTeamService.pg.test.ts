@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ThrowawayPostgres, binDir } from '../../test/throwawayPostgres';
 import { insertMember, insertUser } from '../../test/pgFixtures';
 import { SingingRepository } from '../../repositories/SingingRepository';
+import { SingingService } from '../SingingService';
 import { SingingTeamService } from '../SingingTeamService';
 
 const holder = vi.hoisted(() => ({ pool: null as null | import('pg').Pool }));
@@ -16,6 +17,32 @@ const pg = new ThrowawayPostgres();
 describe.skipIf(!binDir)('individual singing schedules', () => {
   beforeAll(() => pg.start('999'), 120000);
   afterAll(() => pg.stop());
+
+  it('uses member gender internally for the preview and keeps manual selections intact', async () => {
+    const { db, pool } = await pg.freshDb();
+    holder.pool = pool;
+    const user = await insertUser(db, 'leader@example.com', null);
+    const primary = await insertMember(db, 'Dan');
+    const lead = await insertMember(db, 'Paul');
+    const alternative = await insertMember(db, 'Ana');
+    await db.query("UPDATE members SET gender = 'F' WHERE id = $1", [alternative]);
+    const singers = new SingingService();
+    for (const id of [primary, lead, alternative]) await singers.saveSinger({
+      member_id: id, member_name: '', lead: id !== primary, backup: false, organ: id === primary, service_restriction: null,
+    });
+    const plan = {
+      start: '2027-01-03', end: '2027-01-03', days: [{ dayOfWeek: 0, services: ['Seara'] }],
+      lead: 1, backup: 0, organ: true, primaryOrganistId: primary, exceptions: [],
+    };
+    const service = new SingingTeamService();
+    const preview = await service.preview(plan);
+    expect(preview.teams[0].seats.map(s => s.member)).toEqual([alternative, primary]);
+    for (const person of [...preview.people, ...await singers.singers()]) expect(person).not.toHaveProperty('gender');
+    const selections = [[lead, primary]];
+    const { id } = await service.save({ plan, title: 'Test', version: '', selections }, user);
+    const restored = await service.restore((await singers.getSchedule(id))!);
+    expect(restored.teams.map(t => t.seats.map(s => s.member))).toEqual(selections);
+  });
 
   it('previews without writes, validates edits and saves a draft atomically', async () => {
     const { db, pool } = await pg.freshDb();

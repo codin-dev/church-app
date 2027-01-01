@@ -2,7 +2,7 @@ import { AudioLines, Music2, Mic } from 'lucide-react';
 import { roles as roleLabels } from '@/lib/singingStats';
 import { Dialog } from '@/components/feedback/Dialog';
 import { useState, useEffect } from 'react';
-import { api } from '@/lib/api';
+import { memberApi } from '@/lib/memberApi';
 import { Singer } from '@/lib/api/singing';
 
 interface MemberOption {
@@ -52,7 +52,7 @@ export default function MemberFormModal({
     setLoadingMembers(true);
     setFailed(false);
     const timer = setTimeout(() => {
-      api.get<{ members: MemberOption[] }>('/members?limit=100&search=' + encodeURIComponent(search.trim()))
+      memberApi.getAll({ limit: 100, search: search.trim() })
         .then(response => { if (active) setMembers(response.data?.members ?? []); })
         .catch(() => { if (active) { setMembers([]); setFailed(true); } })
         .finally(() => { if (active) setLoadingMembers(false); });
