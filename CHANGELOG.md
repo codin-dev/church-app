@@ -8,7 +8,10 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [1.10.0] - 2027-01-01
+
 - Allow more time to download the Romanian address data when building from source over a slow connection.
+- Remove existing singing schedules before upgrading. Singer profiles are preserved. Singing leaders can preview, balance and edit individual teams by service, with per-role counts, availability checks and automatic cover for the primary accompanist.
 
 ## [1.9.3] - 2027-01-01
 

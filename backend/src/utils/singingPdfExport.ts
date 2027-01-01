@@ -1,38 +1,16 @@
 /// <reference lib="dom" />
 // page.evaluate() callbacks below run inside Puppeteer's headless browser, so they use DOM types.
 /**
- * Singing Group Schedule PDF Export Utility
- * Generates PDF documents for singing group schedules using Puppeteer with HTML template
+ * Singing Schedule PDF Export Utility
+ * Generates PDF documents for singing schedules using Puppeteer with HTML template
  */
 
 import puppeteer from 'puppeteer';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import {
-  SingingGroupSchedule,
-  SingingGroupSlot,
-  SingingGroupSlotOverride,
-  SingingGroupSlotExtra,
-} from '../repositories/SingingGroupRepository';
-import { MemberUnavailability } from '../repositories/ScheduleRepository';
+import type { SingingSchedule, SingingSlot, Assignment } from '../repositories/SingingRepository';
 
-export type ScheduleWithDetails = SingingGroupSchedule & {
-  slots: SingingGroupSlot[];
-  overrides: SingingGroupSlotOverride[];
-  extras: SingingGroupSlotExtra[];
-};
-
-interface GroupInfo {
-  id: number;
-  name: string;
-  members: {
-    member_id: number;
-    member_name: string;
-    voice_type: string;
-    is_floating: boolean;
-    service_restriction: string | null;
-  }[];
-}
+type ScheduleWithDetails = SingingSchedule & { slots: SingingSlot[]; assignments: Assignment[] };
 
 function escapeHtml(text: string): string {
   return text
@@ -79,46 +57,15 @@ function formatPeriod(startDate: string, endDate: string): string {
 
 function buildTableHtml(
   schedule: ScheduleWithDetails,
-  groups: GroupInfo[],
-  unavailabilities: MemberUnavailability[],
 ): string {
-  const groupMap = new Map(groups.map(g => [g.id, g]));
-
-  // Build unavailability lookup: "memberId|date|service" or "memberId|date" (full day)
-  const unavailSet = new Set<string>();
-  for (const u of unavailabilities) {
-    const date = toDateStr(u.unavailable_date);
-    if (u.service_label) {
-      unavailSet.add(`${u.member_id}|${date}|${u.service_label}`);
-    } else {
-      unavailSet.add(`${u.member_id}|${date}`);
-    }
-  }
-  const isMemberUnavailable = (memberId: number, date: string, service: string) =>
-    unavailSet.has(`${memberId}|${date}|${service}`) || unavailSet.has(`${memberId}|${date}`);
-
   // Get unique dates and services
   const dates = [...new Set(schedule.slots.map(s => toDateStr(s.slot_date)))].sort();
   const services = [...new Set(schedule.slots.map(s => s.service_label))];
 
   // Build slot lookup
-  const slotMap = new Map<string, SingingGroupSlot>();
+  const slotMap = new Map<string, SingingSlot>();
   for (const slot of schedule.slots) {
     slotMap.set(`${toDateStr(slot.slot_date)}|${slot.service_label}`, slot);
-  }
-
-  // Build override lookup: slotId → overrides[]
-  const overridesBySlot = new Map<number, SingingGroupSlotOverride[]>();
-  for (const o of schedule.overrides) {
-    if (!overridesBySlot.has(o.slot_id)) overridesBySlot.set(o.slot_id, []);
-    overridesBySlot.get(o.slot_id)!.push(o);
-  }
-
-  // Build extras lookup: slotId → extras[]
-  const extrasBySlot = new Map<number, SingingGroupSlotExtra[]>();
-  for (const e of schedule.extras) {
-    if (!extrasBySlot.has(e.slot_id)) extrasBySlot.set(e.slot_id, []);
-    extrasBySlot.get(e.slot_id)!.push(e);
   }
 
   // Alternating shading
@@ -128,7 +75,7 @@ function buildTableHtml(
   let html = `<table>\n<thead>\n  <tr>\n    <th class="col-data">Data</th>`;
   for (const svc of services) {
     const cls = (svc === 'Dimineata' || svc === 'Dimineață') ? 'col-dimineata' : 'col-seara';
-    html += `\n    <th class="${cls}">${escapeHtml(svc)}</th>`;
+    html += `\n    <th class="${cls}">${escapeHtml(svc === 'Dimineata' ? 'Dimineața' : svc)}</th>`;
   }
   html += `\n  </tr>\n</thead>\n<tbody>`;
 
@@ -152,51 +99,14 @@ function buildTableHtml(
         continue;
       }
 
-      const group = groupMap.get(slot.singing_group_id);
-      if (!group) {
-        html += `\n    <td style="color:#d1d5db;font-style:italic">—</td>`;
-        continue;
-      }
-
-      const slotOverrides = overridesBySlot.get(slot.id) || [];
-      const slotExtras = extrasBySlot.get(slot.id) || [];
-      const overrideMap = new Map(slotOverrides.map(o => [o.original_member_id, o]));
-
-      html += `\n    <td>`;
-      html += `<div class="group-name">${escapeHtml(group.name)}</div>`;
-
-      for (const member of group.members) {
-        const override = overrideMap.get(member.member_id);
-        const isRestricted = member.is_floating && member.service_restriction && member.service_restriction !== svc;
-        const isRemoved = override && !override.replacement_member_id;
-        const isReplaced = override && override.replacement_member_id;
-        const isUnavailable = isMemberUnavailable(member.member_id, date, svc);
-
-        const leadBadge = member.voice_type === 'lead' ? ' <span class="lead-badge">L</span>' : '';
-        const unavailBadge = isUnavailable && !isRemoved && !isReplaced ? ' <span class="unavail-tag">indisponibil</span>' : '';
-
-        if (isRemoved) {
-          html += `<div class="member removed">${escapeHtml(member.member_name)}${leadBadge} <span class="absent-tag">absent</span></div>`;
-        } else if (isReplaced) {
-          html += `<div class="member replaced">${escapeHtml(member.member_name)}${leadBadge}</div>`;
-          html += `<div class="member"><span class="replacement">→ ${escapeHtml(override.replacement_member_name || '')}</span></div>`;
-        } else if (isRestricted) {
-          html += `<div class="member restricted">${escapeHtml(member.member_name)}${leadBadge} <span class="restriction-tag">(${escapeHtml(member.service_restriction!)})</span></div>`;
-        } else if (isUnavailable) {
-          html += `<div class="member unavailable">${escapeHtml(member.member_name)}${leadBadge}${unavailBadge}</div>`;
-        } else {
-          html += `<div class="member">${escapeHtml(member.member_name)}${leadBadge}</div>`;
-        }
-      }
-
-      // Extras
-      for (const extra of slotExtras) {
-        html += `<div class="member extra-member">+ ${escapeHtml(extra.member_name)}</div>`;
-      }
-
-      html += `</td>`;
+      const labels = { lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Acompaniament', organLead: 'Acompaniament și voce principală', organBackup: 'Acompaniament și voce de fundal' };
+      const assigned = schedule.assignments.filter(a => a.slot_id === slot.id);
+      const plan = schedule.config.teamPlan;
+      const vacancies = plan ? plan.lead + plan.backup + Number(plan.organ) - assigned.length : 0;
+      html += '<td>' + assigned.map(m =>
+        `<div><strong>${labels[m.team_role]}</strong> · ${escapeHtml(m.member_name)}</div>`
+      ).join('') + (vacancies > 0 ? '<div>Locuri libere · ' + vacancies + '</div>' : '') + '</td>';
     }
-
     html += `\n  </tr>`;
   }
 
@@ -206,13 +116,11 @@ function buildTableHtml(
 
 async function generateScheduleHtml(
   schedule: ScheduleWithDetails,
-  groups: GroupInfo[],
-  unavailabilities: MemberUnavailability[],
 ): Promise<string> {
-  const templatePath = path.join(__dirname, '../templates/singing-group-schedule-pdf.html');
+  const templatePath = path.join(__dirname, '../templates/singing-schedule-pdf.html');
   const template = await fs.readFile(templatePath, 'utf-8');
 
-  const tableHtml = buildTableHtml(schedule, groups, unavailabilities);
+  const tableHtml = buildTableHtml(schedule);
   const period = formatPeriod(
     toDateStr(schedule.start_date),
     toDateStr(schedule.end_date),
@@ -225,12 +133,10 @@ async function generateScheduleHtml(
   });
 }
 
-export async function generateSingingGroupSchedulePdf(
+export async function generateSingingSchedulePdf(
   schedule: ScheduleWithDetails,
-  groups: GroupInfo[],
-  unavailabilities: MemberUnavailability[] = [],
 ): Promise<Buffer> {
-  const html = await generateScheduleHtml(schedule, groups, unavailabilities);
+  const html = await generateScheduleHtml(schedule);
 
   const browser = await puppeteer.launch({
     headless: true,
@@ -253,15 +159,13 @@ export async function generateSingingGroupSchedulePdf(
 }
 
 /**
- * Generate PNG image for a singing group schedule using Puppeteer screenshot.
+ * Generate PNG image for a singing schedule using Puppeteer screenshot.
  * Renders title + table only, tightly cropped to content with no whitespace.
  */
-export async function generateSingingGroupScheduleImage(
+export async function generateSingingScheduleImage(
   schedule: ScheduleWithDetails,
-  groups: GroupInfo[],
-  unavailabilities: MemberUnavailability[] = [],
 ): Promise<Buffer> {
-  const html = await generateScheduleHtml(schedule, groups, unavailabilities);
+  const html = await generateScheduleHtml(schedule);
 
   const browser = await puppeteer.launch({
     headless: true,
@@ -308,7 +212,7 @@ export async function generateSingingGroupScheduleImage(
   }
 }
 
-export function generateSingingGroupSchedulePdfFilename(schedule: ScheduleWithDetails): string {
+export function generateSingingSchedulePdfFilename(schedule: ScheduleWithDetails): string {
   const sanitized = schedule.title
     .replace(/[^a-zA-Z0-9\s-]/g, '')
     .replace(/\s+/g, '_')
@@ -316,7 +220,7 @@ export function generateSingingGroupSchedulePdfFilename(schedule: ScheduleWithDe
   return `${sanitized}.pdf`;
 }
 
-export function generateSingingGroupScheduleImageFilename(schedule: ScheduleWithDetails): string {
+export function generateSingingScheduleImageFilename(schedule: ScheduleWithDetails): string {
   const sanitized = schedule.title
     .replace(/[^a-zA-Z0-9\s-]/g, '')
     .replace(/\s+/g, '_')

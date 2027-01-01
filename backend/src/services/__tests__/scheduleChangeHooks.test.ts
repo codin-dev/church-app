@@ -8,18 +8,16 @@ function setup() {
   const lookup = {
     publishedScheduleIdFor: vi.fn(async () => 5 as number | null),
     scheduleStatus: vi.fn(async () => 'published' as string | null),
-    groupIdOfMembership: vi.fn(async () => 2 as number | null),
-    publishedSingingScheduleIdsWithGroup: vi.fn(async () => [5, 6]),
   };
   const reconciler = { reconcile: vi.fn(), afterDelete: vi.fn() };
-  const hooks = createScheduleChangeHooks({ lookup: lookup as never, reconciler: reconciler as never, today: () => '2026-12-01' });
+  const hooks = createScheduleChangeHooks({ lookup: lookup as never, reconciler: reconciler as never });
   return { lookup, reconciler, hooks };
 }
 
 describe('scheduleChangeHooks', () => {
   it('reconciles a published schedule after the write, not before', async () => {
     const { reconciler, hooks } = setup();
-    const after = await hooks.touching({ kind: 'singingOverride', id: 9 });
+    const after = await hooks.touching({ kind: 'singingSlot', id: 9 });
     expect(reconciler.reconcile).not.toHaveBeenCalled();
     after();
     expect(reconciler.reconcile).toHaveBeenCalledWith('singing', 5);
@@ -40,14 +38,6 @@ describe('scheduleChangeHooks', () => {
     reconciler.afterDelete.mockClear();
     await (await hooks.deleting('preaching', 4))();
     expect(reconciler.afterDelete).not.toHaveBeenCalled();
-  });
-
-  it('reconciles every published schedule that uses a group whose roster changed', async () => {
-    const { lookup, reconciler, hooks } = setup();
-    await (await hooks.rosterChanging({ membershipId: 11 }))();
-    expect(lookup.groupIdOfMembership).toHaveBeenCalledWith(11);
-    expect(lookup.publishedSingingScheduleIdsWithGroup).toHaveBeenCalledWith(2, '2026-12-01');
-    expect(reconciler.reconcile.mock.calls).toEqual([['singing', 5], ['singing', 6]]);
   });
 
   it('published queues a reconcile', () => {

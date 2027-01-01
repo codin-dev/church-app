@@ -5,15 +5,11 @@ import type { MemberChange, ScheduleKind } from '../services/scheduleReconcile';
 type EntryRow = MyScheduleEntry & { member_id: number };
 
 /** A row whose change may concern a published schedule. */
-export type ScheduleTouch = { kind: 'preachingSlot' | 'singingSlot' | 'singingOverride' | 'singingExtra'; id: number };
+export type ScheduleTouch = { kind: 'preachingSlot' | 'singingSlot'; id: number };
 
 const PUBLISHED_SCHEDULE_OF: Record<ScheduleTouch['kind'], string> = {
   preachingSlot: `SELECT s.id FROM schedule_slots x JOIN schedules s ON s.id = x.schedule_id WHERE x.id = $1 AND s.status = 'published'`,
-  singingSlot: `SELECT s.id FROM singing_group_slots x JOIN singing_group_schedules s ON s.id = x.schedule_id WHERE x.id = $1 AND s.status = 'published'`,
-  singingOverride: `SELECT s.id FROM singing_group_slot_overrides o JOIN singing_group_slots x ON x.id = o.slot_id
-                    JOIN singing_group_schedules s ON s.id = x.schedule_id WHERE o.id = $1 AND s.status = 'published'`,
-  singingExtra: `SELECT s.id FROM singing_group_slot_extras e JOIN singing_group_slots x ON x.id = e.slot_id
-                 JOIN singing_group_schedules s ON s.id = x.schedule_id WHERE e.id = $1 AND s.status = 'published'`,
+  singingSlot: `SELECT s.id FROM singing_slots x JOIN singing_schedules s ON s.id = x.schedule_id WHERE x.id = $1 AND s.status = 'published'`,
 };
 
 function groupByMember(rows: EntryRow[]): Map<number, MyScheduleEntry[]> {
@@ -45,29 +41,12 @@ export class ScheduleNotificationRepository {
 
   private async currentSinging(scheduleId: number, fromDate: string): Promise<Map<number, MyScheduleEntry[]>> {
     const result = await db().query<SingingCandidateRow & { member_id: number }>(
-      `WITH future AS (
-         SELECT sl.id, sl.slot_date, sl.service_label, sl.singing_group_id, g.name AS group_name
-         FROM singing_group_slots sl
-         JOIN singing_group_schedules s ON s.id = sl.schedule_id AND s.status = 'published'
-         JOIN singing_groups g ON g.id = sl.singing_group_id
-         WHERE sl.schedule_id = $1 AND sl.slot_date >= $2::date
-       ), candidates AS (
-         SELECT gm.member_id, f.id AS slot_id, f.slot_date, f.singing_group_id AS group_id, f.service_label, f.group_name, 'group' AS via,
-                COALESCE(gm.is_floating, false) AS is_floating, gm.service_restriction,
-                EXISTS (SELECT 1 FROM singing_group_slot_overrides o WHERE o.slot_id = f.id AND o.original_member_id = gm.member_id) AS overridden
-         FROM future f JOIN singing_group_members gm ON gm.singing_group_id = f.singing_group_id
-         UNION ALL
-         SELECT o.replacement_member_id, f.id, f.slot_date, f.singing_group_id, f.service_label, f.group_name, 'replacement', false, NULL, false
-         FROM future f JOIN singing_group_slot_overrides o ON o.slot_id = f.id AND o.replacement_member_id IS NOT NULL
-         UNION ALL
-         SELECT e.member_id, f.id, f.slot_date, f.singing_group_id, f.service_label, f.group_name, 'extra', false, NULL, false
-         FROM future f JOIN singing_group_slot_extras e ON e.slot_id = f.id
-       )
-       SELECT c.member_id, c.slot_id, to_char(c.slot_date, 'YYYY-MM-DD') AS slot_date, c.group_id, c.service_label, c.group_name,
-              c.via, c.is_floating, c.service_restriction, c.overridden
-       FROM candidates c
-       JOIN members m ON m.id = c.member_id AND m.deleted = false AND m.member_status = 'active'
-       ORDER BY c.slot_date, c.service_label`,
+      `SELECT a.member_id, to_char(sl.slot_date,'YYYY-MM-DD') AS slot_date, sl.service_label, a.team_role
+       FROM singing_slots sl JOIN singing_schedules s ON s.id=sl.schedule_id AND s.status='published'
+       JOIN singing_assignments a ON a.slot_id=sl.id
+       JOIN members m ON m.id=a.member_id AND NOT m.deleted AND m.member_status='active'
+       WHERE sl.schedule_id=$1 AND sl.slot_date >= $2::date
+       ORDER BY sl.slot_date, sl.service_label`,
       [scheduleId, fromDate]
     );
     const rowsByMember = new Map<number, SingingCandidateRow[]>();
@@ -123,24 +102,7 @@ export class ScheduleNotificationRepository {
   }
 
   async scheduleStatus(kind: ScheduleKind, scheduleId: number): Promise<string | null> {
-    const table = kind === 'preaching' ? 'schedules' : 'singing_group_schedules';
+    const table = kind === 'preaching' ? 'schedules' : 'singing_schedules';
     return (await db().query<{ status: string }>(`SELECT status FROM ${table} WHERE id = $1`, [scheduleId])).rows[0]?.status ?? null;
-  }
-
-  async groupIdOfMembership(membershipId: number): Promise<number | null> {
-    return (await db().query<{ group_id: number }>(
-      'SELECT singing_group_id AS group_id FROM singing_group_members WHERE id = $1', [membershipId])).rows[0]?.group_id ?? null;
-  }
-
-  /** Published singing schedules with future slots of this group (a roster change concerns them). */
-  async publishedSingingScheduleIdsWithGroup(groupId: number, fromDate: string): Promise<number[]> {
-    const result = await db().query<{ id: number }>(
-      `SELECT DISTINCT s.id FROM singing_group_schedules s
-       JOIN singing_group_slots sl ON sl.schedule_id = s.id
-       WHERE s.status = 'published' AND sl.singing_group_id = $1 AND sl.slot_date >= $2::date
-       ORDER BY s.id`,
-      [groupId, fromDate]
-    );
-    return result.rows.map(row => row.id);
   }
 }

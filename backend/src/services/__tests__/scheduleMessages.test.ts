@@ -14,10 +14,10 @@ describe('emailFor', () => {
   });
 
   it('shows both sides of a change', () => {
-    const { subject, text } = emailFor('singing', { memberId: 7, added: [e('2026-12-13', 'Cântări – Trupa A')], removed: [e('2026-12-06', 'Cântări – Trupa A')] }, false);
+    const { subject, text } = emailFor('singing', { memberId: 7, added: [e('2026-12-13', 'Cântări – Voce principală')], removed: [e('2026-12-06', 'Cântări – Voce principală')] }, false);
     expect(subject).toBe('Modificare în programare');
-    expect(text).toContain('Ați fost programat:\n- Cântări – Trupa A, duminică, 13 decembrie (Dimineata)');
-    expect(text).toContain('Nu mai sunteți programat:\n- Cântări – Trupa A, duminică, 6 decembrie (Dimineata)');
+    expect(text).toContain('Ați fost programat:\n- Cântări – Voce principală, duminică, 13 decembrie (Dimineata)');
+    expect(text).toContain('Nu mai sunteți programat:\n- Cântări – Voce principală, duminică, 6 decembrie (Dimineata)');
   });
 });
 
@@ -39,7 +39,7 @@ describe('pushFor', () => {
 
 describe('smsFor', () => {
   it('fits one plain-ASCII SMS even for many dates and long names', () => {
-    const many = Array.from({ length: 10 }, (_, i) => e(`2026-12-${String(i + 10).padStart(2, '0')}`, 'Cântări – Trupa cu un nume foarte foarte lung de tot'));
+    const many = Array.from({ length: 10 }, (_, i) => e(`2026-12-${String(i + 10).padStart(2, '0')}`, 'Cântări – Rol cu un nume foarte foarte lung de tot'));
     const text = smsFor([added(...many), { memberId: 7, added: [], removed: [e('2026-12-06')] }]);
     expect(text.length).toBeLessThanOrEqual(160);
     expect(/^[\x20-\x7E]*$/.test(text)).toBe(true);

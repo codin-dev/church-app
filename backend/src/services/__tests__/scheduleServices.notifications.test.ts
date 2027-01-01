@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 
 import { ScheduleService } from '../ScheduleService';
-import { SingingGroupService } from '../SingingGroupService';
+import { SingingService } from '../SingingService';
 
 const PUBLISHED_MESSAGE = 'Programarea este publicată. Treceți-o în ciornă înainte de a o genera din nou.';
 
@@ -15,7 +15,6 @@ function makeHooks() {
     hooks: {
       touching: vi.fn(async () => after),
       deleting: vi.fn(async () => after),
-      rosterChanging: vi.fn(async () => after),
       statusChanging: vi.fn(async () => after),
       published: vi.fn(),
     },
@@ -75,53 +74,18 @@ describe('ScheduleService and notifications', () => {
   });
 });
 
-describe('SingingGroupService and notifications', () => {
+describe('SingingService and notifications', () => {
   let repo: Record<string, ReturnType<typeof vi.fn>>;
   let h: ReturnType<typeof makeHooks>;
-  let service: SingingGroupService;
+  let service: SingingService;
 
   beforeEach(() => {
     repo = {
-      findScheduleById: vi.fn(async () => ({ id: 5, status: 'published', config: {}, slots: [], overrides: [], extras: [] })),
-      deleteSlotsBySchedule: vi.fn(),
       updateScheduleStatus: vi.fn(async () => undefined),
       deleteSchedule: vi.fn(async () => undefined),
-      updateSlotGroup: vi.fn(async () => undefined),
-      createManualOverride: vi.fn(async () => ({ id: 1 })),
-      deleteOverride: vi.fn(async () => undefined),
-      addSlotExtra: vi.fn(async () => ({ id: 1 })),
-      deleteSlotExtra: vi.fn(async () => undefined),
-      addMember: vi.fn(async () => ({ id: 1 })),
-      updateMember: vi.fn(async () => undefined),
-      removeMember: vi.fn(async () => undefined),
     };
     h = makeHooks();
-    service = new SingingGroupService(repo as never, h.hooks as never);
-  });
-
-  it('refuses to regenerate a published schedule', async () => {
-    await expect(service.generateSlots(5)).rejects.toThrow(PUBLISHED_MESSAGE);
-    expect(repo.deleteSlotsBySchedule).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['updateSlotGroup', () => service.updateSlotGroup(7, 2), { kind: 'singingSlot', id: 7 }],
-    ['createManualOverride', () => service.createManualOverride(5, { slotId: 7, originalMemberId: 1, replacementMemberId: 2 }), { kind: 'singingSlot', id: 7 }],
-    ['deleteOverride', () => service.deleteOverride(9), { kind: 'singingOverride', id: 9 }],
-    ['addSlotExtra', () => service.addSlotExtra(7, 3), { kind: 'singingSlot', id: 7 }],
-    ['deleteSlotExtra', () => service.deleteSlotExtra(4), { kind: 'singingExtra', id: 4 }],
-  ])('%s runs the hook around the write', async (_name, call, target) => {
-    await call();
-    expect(h.hooks.touching).toHaveBeenCalledWith(target);
-    expect(h.after).toHaveBeenCalledTimes(1);
-  });
-
-  it('runs the roster hook for member changes', async () => {
-    await service.addMember({ groupId: 2, memberId: 3, voiceType: 'lead', isFloating: false, serviceRestriction: null });
-    await service.updateMember(11, { voiceType: 'lead', isFloating: true, serviceRestriction: 'Seara' });
-    await service.removeMember(12);
-    expect(h.hooks.rosterChanging.mock.calls).toEqual([[{ groupId: 2 }], [{ membershipId: 11 }], [{ membershipId: 12 }]]);
-    expect(h.after).toHaveBeenCalledTimes(3);
+    service = new SingingService(repo as never, h.hooks as never);
   });
 
   it('runs the status and delete hooks', async () => {

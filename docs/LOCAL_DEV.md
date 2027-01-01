@@ -74,7 +74,7 @@ All the data is fictitious and identical on every run (calendar dates move with 
 |---|---|
 | Members and families | ~150 members (10 former), ≈ 45 families with relationships |
 | Church life | ministry roles and ministers, 3 committees with history, 25 events (past and future), 6 minutes with participants and topics |
-| Schedules | 2 ministry schedules (one published, over 8 weeks around today, and one draft), unavailabilities, 3 singing groups with members and an 8-week schedule, substitutions and extra voices |
+| Schedules | 2 ministry schedules (one published, over 8 weeks around today, and one draft), unavailabilities, individual singers with vocal and organ roles and an 8-week schedule |
 | Requests | 7 membership, 6 baptism, 8 certificate, in the pending, approved and rejected states (no issued certificates: they need PDFs on disk) |
 | Inventory | 32 items with a status history and a change log |
 | Projects | "Clădirea nouă a bisericii" (the new church building; public, slug `cladirea-noua`: Foundation, Structure and Roof completed, "Grupurile sanitare" (the bathrooms) 38,450 of 60,000 lei, "Încălzirea" (the heating) with thresholds, "Finisajele" (the finishes) automatic), "Tabăra de vară" (the summer camp; members only, stage with bricks) and a draft; ~185 contributions over 12 months (individual, anonymous, collections, one soft-deleted); `membru@local.test` has their own contributions |

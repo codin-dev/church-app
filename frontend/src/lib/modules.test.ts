@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { moduleForPath, parseDisabledModules } from './modules.ts';
 
 test('moduleForPath maps pages to their module', () => {
-  assert.equal(moduleForPath('/dashboard/cantari/trupe'), 'songs');
+  assert.equal(moduleForPath('/dashboard/cantari/singers'), 'songs');
   assert.equal(moduleForPath('/dashboard/projects/3'), 'projects');
   assert.equal(moduleForPath('/proiecte/biserica-noua'), 'projects');
   assert.equal(moduleForPath('/baptism-request'), 'baptism_requests');

@@ -1,6 +1,5 @@
 import { ScheduleNotificationRepository, ScheduleTouch } from '../repositories/ScheduleNotificationRepository';
 import { inTransaction } from '../access/transaction';
-import { localNow } from './agendaDates';
 import { scheduleReconciler } from './scheduleNotifier';
 import type { ScheduleKind, ScheduleReconciler } from './scheduleReconcile';
 
@@ -9,7 +8,7 @@ import type { ScheduleKind, ScheduleReconciler } from './scheduleReconcile';
  * (a deleted row cannot be looked up after) and returns a function to call *after* the write succeeded.
  */
 
-// A roster edit can affect multiple schedules. Serialize these short writes across replicas.
+// Serialize these short writes across replicas.
 export function scheduleWrite<T>(work: () => Promise<T>) {
   return inTransaction(async client => {
     await client.query('SELECT pg_advisory_xact_lock(19113, 1)');
@@ -20,17 +19,16 @@ export function scheduleWrite<T>(work: () => Promise<T>) {
 const NOTHING = async () => {};
 
 type Lookup = Pick<ScheduleNotificationRepository,
-  'publishedScheduleIdFor' | 'scheduleStatus' | 'groupIdOfMembership' | 'publishedSingingScheduleIdsWithGroup'>;
+  'publishedScheduleIdFor' | 'scheduleStatus'>;
 
 export type ScheduleChangeHooks = ReturnType<typeof createScheduleChangeHooks>;
 
 export function createScheduleChangeHooks(deps: {
   lookup: Lookup;
   reconciler: Pick<ScheduleReconciler, 'reconcile' | 'afterDelete'>;
-  today: () => string;
 }) {
   const KIND_OF: Record<ScheduleTouch['kind'], ScheduleKind> = {
-    preachingSlot: 'preaching', singingSlot: 'singing', singingOverride: 'singing', singingExtra: 'singing',
+    preachingSlot: 'preaching', singingSlot: 'singing',
   };
 
   return {
@@ -54,14 +52,6 @@ export function createScheduleChangeHooks(deps: {
       return before === 'published' ? () => deps.reconciler.afterDelete(kind, scheduleId) : NOTHING;
     },
 
-    async rosterChanging(target: { groupId: number } | { membershipId: number }) {
-      const groupId = 'groupId' in target ? target.groupId : await deps.lookup.groupIdOfMembership(target.membershipId);
-      if (groupId === null) return NOTHING;
-      const scheduleIds = await deps.lookup.publishedSingingScheduleIdsWithGroup(groupId, deps.today());
-      return async () => {
-        for (const id of scheduleIds) await deps.reconciler.reconcile('singing', id);
-      };
-    },
   };
 }
 
@@ -69,5 +59,4 @@ export function createScheduleChangeHooks(deps: {
 export const scheduleChangeHooks = createScheduleChangeHooks({
   lookup: new ScheduleNotificationRepository(),
   reconciler: scheduleReconciler,
-  today: () => localNow().date,
 });

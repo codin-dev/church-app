@@ -1,134 +1,42 @@
 'use client';
 
 import { confirmAction, notify } from '@/components/feedback/feedback';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { singingGroupsApi, SingingGroupSchedule, SingingGroup } from '@/lib/api/singingGroups';
-import { schedulesApi, MemberUnavailability } from '@/lib/api/schedules';
-import ScheduleGrid from './components/ScheduleGrid';
-import ScheduleStats from './components/ScheduleStats';
+import { singingApi, SingingSchedule, TeamView } from '@/lib/api/singing';
+import TeamReview from '../TeamReview';
 import { API_BASE } from '@/lib/apiBase';
 
-export default function SingingGroupSchedulePage() {
+export default function SingingSchedulePage() {
   const params = useParams();
   const router = useRouter();
   const scheduleId = Number(params.id);
 
-  const [schedule, setSchedule] = useState<SingingGroupSchedule | null>(null);
-  const [groups, setGroups] = useState<SingingGroup[]>([]);
+  const [schedule, setSchedule] = useState<SingingSchedule | null>(null);
+  const [edit, setEdit] = useState<TeamView>();
   const [loading, setLoading] = useState(true);
-  const [regenerating, setRegenerating] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingImage, setExportingImage] = useState(false);
-  const [unavailabilities, setUnavailabilities] = useState<MemberUnavailability[]>([]);
+  useEffect(() => { loadData(); }, [scheduleId]);
 
-  useEffect(() => {
-    loadData();
-  }, [scheduleId]);
-
-  const loadData = async () => {
-    setLoading(true);
+  async function loadData() {
     try {
-      const [schedRes, groupsRes] = await Promise.all([
-        singingGroupsApi.getSchedule(scheduleId),
-        singingGroupsApi.listGroups(),
-      ]);
-      if (schedRes.success && schedRes.data) setSchedule(schedRes.data);
-      if (groupsRes.success && groupsRes.data) {
-        setGroups(groupsRes.data);
-        // Fetch unavailabilities for all members in groups
-        if (schedRes.success && schedRes.data) {
-          const memberIds = [...new Set(groupsRes.data.flatMap(g => g.members.map(m => m.member_id)))];
-          if (memberIds.length > 0) {
-            const startDate = schedRes.data.start_date.slice(0, 10);
-            const endDate = schedRes.data.end_date.slice(0, 10);
-            const unavRes = await schedulesApi.getUnavailabilities(memberIds, startDate, endDate);
-            if (unavRes.success && unavRes.data) setUnavailabilities(unavRes.data);
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Failed to load:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      const { data } = await singingApi.getSchedule(scheduleId);
+      if (data) { setSchedule(data); setEdit(undefined); }
+    } catch { notify.error('Nu am putut încărca programarea.'); }
+    finally { setLoading(false); }
+  }
 
-  const allMembers = useMemo(() => {
-    const seen = new Set<number>();
-    const result: { id: number; name: string }[] = [];
-    for (const group of groups) {
-      for (const member of group.members) {
-        if (!seen.has(member.member_id)) {
-          seen.add(member.member_id);
-          result.push({ id: member.member_id, name: member.member_name });
-        }
-      }
-    }
-    return result.sort((a, b) => a.name.localeCompare(b.name, 'ro'));
-  }, [groups]);
-
-  const handleRegenerate = async () => {
-    if (!await confirmAction('Regenerezi programarea?', 'Toate modificările manuale se vor pierde.', 'Regenerează', true)) return;
-    setRegenerating(true);
+  async function save() {
+    if (!edit || !schedule?.config.teamPlan) return;
+    setSaving(true);
     try {
-      await singingGroupsApi.generateSlots(scheduleId);
-      loadData();
-    } catch (error) {
-      console.error('Failed to regenerate:', error);
-    } finally {
-      setRegenerating(false);
-    }
-  };
-
-  const handleChangeGroup = async (slotId: number, groupId: number) => {
-    try {
-      await singingGroupsApi.updateSlotGroup(scheduleId, slotId, groupId);
-      loadData();
-    } catch (error) {
-      console.error('Failed to update slot:', error);
-    }
-  };
-
-  const handleCreateOverride = async (slotId: number, originalMemberId: number, replacementMemberId: number | null) => {
-    try {
-      await singingGroupsApi.createOverride(scheduleId, {
-        slot_id: slotId,
-        original_member_id: originalMemberId,
-        replacement_member_id: replacementMemberId,
-      });
-      loadData();
-    } catch (error) {
-      console.error('Failed to create override:', error);
-    }
-  };
-
-  const handleDeleteOverride = async (overrideId: number) => {
-    try {
-      await singingGroupsApi.deleteOverride(scheduleId, overrideId);
-      loadData();
-    } catch (error) {
-      console.error('Failed to delete override:', error);
-    }
-  };
-
-  const handleAddExtra = async (slotId: number, memberId: number) => {
-    try {
-      await singingGroupsApi.addSlotExtra(scheduleId, { slot_id: slotId, member_id: memberId });
-      loadData();
-    } catch (error) {
-      console.error('Failed to add extra:', error);
-    }
-  };
-
-  const handleDeleteExtra = async (extraId: number) => {
-    try {
-      await singingGroupsApi.deleteSlotExtra(scheduleId, extraId);
-      loadData();
-    } catch (error) {
-      console.error('Failed to delete extra:', error);
-    }
-  };
+      await singingApi.save(schedule.title, schedule.config.teamPlan, edit, schedule);
+      await loadData();
+    } catch (e) { notify.error(e instanceof Error ? e.message : 'Nu am putut salva programarea.'); }
+    finally { setSaving(false); }
+  }
 
   const handleStatusChange = async (status: string) => {
     const approve = status === 'approved';
@@ -136,7 +44,7 @@ export default function SingingGroupSchedulePage() {
       approve ? 'Aprobi programarea?' : 'Revii la ciornă?', '', approve ? 'Aprobă' : 'Revino la ciornă',
     )) return;
     try {
-      await singingGroupsApi.updateScheduleStatus(scheduleId, status);
+      await singingApi.updateScheduleStatus(scheduleId, status);
       loadData();
     } catch (error) {
       console.error('Failed to update status:', error);
@@ -146,7 +54,7 @@ export default function SingingGroupSchedulePage() {
   const handleDelete = async () => {
     if (!await confirmAction('Ștergi programarea?', 'După ștergere, nu o mai poți recupera.', 'Șterge programarea', true)) return;
     try {
-      await singingGroupsApi.deleteSchedule(scheduleId);
+      await singingApi.deleteSchedule(scheduleId);
       router.push('/dashboard/cantari/programari');
     } catch (error) {
       console.error('Failed to delete:', error);
@@ -157,7 +65,7 @@ export default function SingingGroupSchedulePage() {
     setExportingPdf(true);
     const token = localStorage.getItem('accessToken');
     try {
-      const response = await fetch(`${API_BASE}/singing-groups/schedules/${scheduleId}/export/pdf`, {
+      const response = await fetch(`${API_BASE}/singing/schedules/${scheduleId}/export/pdf`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Exportul a eșuat');
@@ -179,7 +87,7 @@ export default function SingingGroupSchedulePage() {
     setExportingImage(true);
     const token = localStorage.getItem('accessToken');
     try {
-      const response = await fetch(`${API_BASE}/singing-groups/schedules/${scheduleId}/export/image`, {
+      const response = await fetch(`${API_BASE}/singing/schedules/${scheduleId}/export/image`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Exportul a eșuat');
@@ -262,7 +170,7 @@ export default function SingingGroupSchedulePage() {
           </div>
 
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-            {isDraft && (
+            {isDraft && !edit && (
               <button
                 onClick={() => handleStatusChange('approved')}
                 className="bg-brand text-white px-4 py-2 rounded-xl hover:bg-brand-deep transition text-sm font-medium min-h-12"
@@ -270,15 +178,9 @@ export default function SingingGroupSchedulePage() {
                 Aprobă
               </button>
             )}
-            {isDraft && (
-              <button
-                onClick={handleRegenerate}
-                disabled={regenerating}
-                className="bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 transition text-sm font-medium disabled:opacity-50 min-h-12"
-              >
-                {regenerating ? 'Se regenerează...' : 'Regenerare'}
-              </button>
-            )}
+            {isDraft && schedule.config.teamPlan && <button className="border rounded-xl min-h-12 px-4 text-sm bg-white" disabled={saving}
+              onClick={() => edit ? setEdit(undefined) : setEdit(schedule.teamView)}>{edit ? 'Renunță' : 'Modifică echipele'}</button>}
+            {edit && <button className="bg-brand text-white rounded-xl px-4 min-h-12" disabled={saving} onClick={save}>Salvează modificările</button>}
             {schedule.status === 'approved' && (
               <button
                 onClick={() => handleStatusChange('draft')}
@@ -289,7 +191,7 @@ export default function SingingGroupSchedulePage() {
             )}
             <button
               onClick={handleExportImage}
-              disabled={exportingImage}
+              disabled={!!edit || exportingImage}
               className="bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 transition text-sm font-medium disabled:opacity-70 flex items-center gap-2 min-h-12"
             >
               {exportingImage ? (
@@ -301,7 +203,7 @@ export default function SingingGroupSchedulePage() {
             </button>
             <button
               onClick={handleExportPdf}
-              disabled={exportingPdf}
+              disabled={!!edit || exportingPdf}
               className="bg-surface border border-line-strong text-slate-800 px-4 py-2 rounded-xl hover:bg-slate-50 transition text-sm font-medium disabled:opacity-70 flex items-center gap-2 min-h-12"
             >
               {exportingPdf ? (
@@ -321,29 +223,7 @@ export default function SingingGroupSchedulePage() {
         </div>
       </div>
 
-      {/* Grid */}
-      <div className="bg-white rounded-2xl shadow-sm overflow-hidden border border-line">
-        <ScheduleGrid
-          slots={schedule.slots || []}
-          overrides={schedule.overrides || []}
-          extras={schedule.extras || []}
-          groups={groups}
-          allMembers={allMembers}
-          unavailabilities={unavailabilities}
-          isDraft={isDraft}
-          onChangeGroup={handleChangeGroup}
-          onCreateOverride={handleCreateOverride}
-          onDeleteOverride={handleDeleteOverride}
-          onAddExtra={handleAddExtra}
-          onDeleteExtra={handleDeleteExtra}
-        />
-      </div>
-
-      {/* Stats */}
-      {schedule.slots && schedule.slots.length > 0 && (
-        <ScheduleStats schedule={schedule} groups={groups} />
-      )}
-
+      <TeamReview view={edit ?? schedule.teamView} onChange={edit && !saving ? setEdit : undefined}/>
     </div>
   );
 }
