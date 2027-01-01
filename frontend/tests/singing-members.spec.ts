@@ -65,8 +65,16 @@ test('a saved vocal-only plan explains the absence of accompaniment even for mul
   await page.goto('/dashboard/cantari/programari/4');
   await expect(page.getByText('Fără acompaniament')).toBeVisible();
   await expect(page.getByText('1 persoană pe serviciu')).toBeVisible();
+  const summary = page.getByText('Configurația inițială');
+  const role = page.getByText('1 voce principală', { exact: true });
+  await expect(role).toBeHidden();
+  await summary.click();
+  await expect(role).toBeVisible();
   await page.getByText('Absențe adăugate la generare (1)').click();
   await expect(page.getByText(/Dan Exemplu · .*Toată ziua/)).toBeVisible();
+  await summary.click();
+  await expect(role).toBeHidden();
+  await expect(page.getByText('Fără acompaniament')).toBeVisible();
   await page.getByRole('button', { name: 'Statistici', exact: true }).click();
   await expect(page.getByRole('columnheader', { name: /Voce principală/ })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: /Acompaniament/ })).toHaveCount(0);
