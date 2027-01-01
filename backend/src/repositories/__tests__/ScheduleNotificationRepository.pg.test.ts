@@ -21,7 +21,7 @@ const repository = new ScheduleNotificationRepository();
 
 describe.skipIf(!binDir)('ScheduleNotificationRepository', () => {
   beforeAll(async () => {
-    await pg.start('087');
+    await pg.start('999');
     const fresh = await pg.freshDb();
     db = fresh.db;
     holder.pool = fresh.pool;
@@ -47,35 +47,18 @@ describe.skipIf(!binDir)('ScheduleNotificationRepository', () => {
     expect((await repository.currentAssignments('preaching', draft, TODAY)).size).toBe(0);
   });
 
-  it('applies the singing rule per member for a whole schedule', async () => {
-    const lead = await insertMember(db, 'Ioana');
-    const floating = await insertMember(db, 'Elena');
-    const sub = await insertMember(db, 'Maria');
-    const group = (await db.query(`INSERT INTO singing_groups (name) VALUES ('Trupa C') RETURNING id`)).rows[0].id;
-    await db.query(`INSERT INTO singing_group_members (singing_group_id, member_id, voice_type) VALUES ($1, $2, 'lead')`, [group, lead]);
-    await db.query(`INSERT INTO singing_group_members (singing_group_id, member_id, voice_type, is_floating, service_restriction) VALUES ($1, $2, 'backup', true, 'Dimineata')`, [group, floating]);
-    const schedule = (await db.query(
-      `INSERT INTO singing_group_schedules (title, start_date, end_date, status) VALUES ('S', '2026-11-01', '2027-01-31', 'published') RETURNING id`)).rows[0].id;
-    const slot = (await db.query(
-      `INSERT INTO singing_group_slots (schedule_id, slot_date, service_label, singing_group_id) VALUES ($1, '2026-12-06', 'Seara', $2) RETURNING id`, [schedule, group])).rows[0].id;
-    await db.query(`INSERT INTO singing_group_slot_overrides (slot_id, original_member_id, replacement_member_id) VALUES ($1, $2, $3)`, [slot, lead, sub]);
-
-    const current = await repository.currentAssignments('singing', schedule, TODAY);
-    expect([...current.keys()]).toEqual([sub]);
-    expect(current.get(sub)).toEqual([{ date: '2026-12-06', service: 'Seara', kind: 'singing', role: 'Cântări – Trupa C', roleKey: `g:${group}` }]);
-    expect(await repository.publishedSingingScheduleIdsWithGroup(group, TODAY)).toEqual([schedule]);
-  });
-
-  it('a renamed group is not a change: what was told still matches by id', async () => {
+  it('notifies only the assigned singer and keeps the same role after a roster edit', async () => {
     const singer = await insertMember(db, 'Sara');
-    const group = (await db.query(`INSERT INTO singing_groups (name) VALUES ('Trupa D') RETURNING id`)).rows[0].id;
-    await db.query(`INSERT INTO singing_group_members (singing_group_id, member_id, voice_type) VALUES ($1, $2, 'lead')`, [group, singer]);
     const schedule = (await db.query(
-      `INSERT INTO singing_group_schedules (title, start_date, end_date, status) VALUES ('S', '2026-11-01', '2027-01-31', 'published') RETURNING id`)).rows[0].id;
-    await db.query(`INSERT INTO singing_group_slots (schedule_id, slot_date, service_label, singing_group_id) VALUES ($1, '2026-12-20', 'Dimineata', $2)`, [schedule, group]);
+      `INSERT INTO singing_schedules (title, start_date, end_date, status) VALUES ('S', '2026-11-01', '2027-01-31', 'published') RETURNING id`)).rows[0].id;
+    const slot = (await db.query(
+      `INSERT INTO singing_slots (schedule_id, slot_date, service_label) VALUES ($1, '2026-12-20', 'Dimineata') RETURNING id`, [schedule])).rows[0].id;
+    await db.query("INSERT INTO singing_assignments(slot_id,member_id,team_role) VALUES ($1,$2,'lead')", [slot,singer]);
     const before = await repository.currentAssignments('singing', schedule, TODAY);
+    expect([...before.keys()]).toEqual([singer]);
+    expect(before.get(singer)![0].roleKey).toBe('team:lead');
     await repository.recordChanges('singing', schedule, [{ memberId: singer, added: before.get(singer)!, removed: [] }]);
-    await db.query(`UPDATE singing_groups SET name = 'Trupa Nouă' WHERE id = $1`, [group]);
+    await db.query('INSERT INTO singers(member_id,lead,backup) VALUES ($1,false,true)',[singer]);
     const now = await repository.currentAssignments('singing', schedule, TODAY);
     const told = await repository.toldAssignments('singing', schedule, TODAY);
     expect(diffAssignments(now, told)).toEqual([]);

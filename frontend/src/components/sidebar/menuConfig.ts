@@ -131,8 +131,8 @@ export function buildMenuCategories(leaderOfThePlural = 'pastorilor'): MenuCateg
       adminExpandedByDefault: false,
       items: [
         { href: '/dashboard/settings/songs-hub', label: 'Cântări', icon: Music, permission: 'view_songs', module: 'songs', songsHubLink: true },
-        { href: '/dashboard/cantari/trupe', label: 'Trupe Cântări', icon: Mic, permission: 'manage_singing_groups', module: 'songs' },
-        { href: '/dashboard/cantari/programari', label: 'Programări Cântări', icon: CalendarRange, permission: 'manage_singing_groups', module: 'songs' },
+        { href: '/dashboard/cantari/singers', label: 'Cântăreți', icon: Mic, permission: 'manage_singing', module: 'songs' },
+        { href: '/dashboard/cantari/programari', label: 'Programări Cântări', icon: CalendarRange, permission: 'manage_singing', module: 'songs' },
         { href: '/dashboard/inventory', label: 'Inventar', icon: Package, permission: 'view_inventory', module: 'inventory' },
       ],
     },

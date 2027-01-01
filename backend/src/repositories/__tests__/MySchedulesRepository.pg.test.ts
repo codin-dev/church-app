@@ -29,7 +29,7 @@ async function preachingSchedule(status: string): Promise<number> {
 
 async function singingSchedule(status: string): Promise<number> {
   return (await db.query(
-    `INSERT INTO singing_group_schedules (title, start_date, end_date, status) VALUES ('S', '2026-11-01', '2027-01-31', $1) RETURNING id`, [status])).rows[0].id;
+    `INSERT INTO singing_schedules (title, start_date, end_date, status) VALUES ('S', '2026-11-01', '2027-01-31', $1) RETURNING id`, [status])).rows[0].id;
 }
 
 describe.skipIf(!binDir)('MySchedulesRepository', () => {
@@ -66,33 +66,24 @@ describe.skipIf(!binDir)('MySchedulesRepository', () => {
     expect(await new MySchedulesRepository().servedBefore(other, TODAY, both)).toBe(false);
   });
 
-  it('returns group, replacement and extra singing candidates from published schedules only', async () => {
+  it('returns individual singers from published schedules only', async () => {
     const singer = await member('Ioana');
     const replacement = await member('Maria');
     const extra = await member('Elena');
-    const group = (await db.query(`INSERT INTO singing_groups (name) VALUES ('Trupa A') RETURNING id`)).rows[0].id;
-    await db.query(
-      `INSERT INTO singing_group_members (singing_group_id, member_id, voice_type, is_floating, service_restriction) VALUES ($1, $2, 'lead', true, 'Dimineata')`,
-      [group, singer]);
     const published = await singingSchedule('published');
     const draft = await singingSchedule('draft');
     const slotIn = async (scheduleId: number, date: string) => (await db.query(
-      `INSERT INTO singing_group_slots (schedule_id, slot_date, service_label, singing_group_id) VALUES ($1, $2, 'Dimineata', $3) RETURNING id`,
-      [scheduleId, date, group])).rows[0].id;
+      `INSERT INTO singing_slots (schedule_id, slot_date, service_label) VALUES ($1, $2, 'Dimineata') RETURNING id`,
+      [scheduleId, date])).rows[0].id;
     const first = await slotIn(published, '2026-12-06');
     const second = await slotIn(published, '2026-12-13');
     await slotIn(draft, '2026-12-20');
-    await db.query(`INSERT INTO singing_group_slot_overrides (slot_id, original_member_id, replacement_member_id) VALUES ($1, $2, $3)`, [second, singer, replacement]);
-    await db.query(`INSERT INTO singing_group_slot_extras (slot_id, member_id) VALUES ($1, $2)`, [first, extra]);
-
+    await db.query(`INSERT INTO singing_assignments (slot_id, member_id) VALUES ($1,$2),($3,$4),($1,$5),($6,$2)`,
+      [first, singer, second, replacement, extra, await slotIn(draft, '2026-12-27')]);
     const repository = new MySchedulesRepository();
-    const rows = await repository.singingCandidates(singer, TODAY);
-    expect(rows.map(r => [r.slot_date, r.via, r.overridden, r.is_floating, r.service_restriction, r.group_name])).toEqual([
-      ['2026-12-06', 'group', false, true, 'Dimineata', 'Trupa A'],
-      ['2026-12-13', 'group', true, true, 'Dimineata', 'Trupa A'],
-    ]);
-    expect((await repository.singingCandidates(replacement, TODAY)).map(r => [r.slot_date, r.via])).toEqual([['2026-12-13', 'replacement']]);
-    expect((await repository.singingCandidates(extra, TODAY)).map(r => [r.slot_date, r.via])).toEqual([['2026-12-06', 'extra']]);
+    expect((await repository.singingCandidates(singer, TODAY)).map(r => r.slot_date)).toEqual(['2026-12-06']);
+    expect((await repository.singingCandidates(replacement, TODAY)).map(r => r.slot_date)).toEqual(['2026-12-13']);
+    expect((await repository.singingCandidates(extra, TODAY)).map(r => r.slot_date)).toEqual(['2026-12-06']);
     expect(await repository.singingCandidates(singer, '2026-09-01', TODAY)).toEqual([]);
     expect((await repository.singingCandidates(singer, TODAY, '2026-12-10')).map(r => r.slot_date)).toEqual(['2026-12-06']);
     const singingOnly = { preaching: false, singing: true };

@@ -18,7 +18,7 @@ export const INTENTIONALLY_EMPTY: Record<string, string> = {
   public_api_rate_limits: 'contoare de limitare a cererilor publice, create la rulare',
   certificate_request_verifications: 'coduri de verificare trimise la cererile publice',
   ai_chat_messages: 'istoricul conversațiilor cu AI, creat din interfață',
-  singing_group_ai_messages: 'istoricul conversațiilor cu AI, creat din interfață',
+  singing_ai_messages: 'istoricul conversațiilor cu AI, creat din interfață',
   secretariat_reports: 'necesită fișiere PPTX generate/încărcate',
   documents: 'necesită fișiere pe disc',
   certificates: 'necesită PDF-uri generate pe disc (cererile din seed rămân în așteptare, aprobate sau respinse)',

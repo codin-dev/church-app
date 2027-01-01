@@ -3,12 +3,12 @@
 import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { singingGroupsApi, SingingGroupSchedule } from '@/lib/api/singingGroups';
+import { singingApi, SingingSchedule } from '@/lib/api/singing';
 import { Mic } from 'lucide-react';
 
-export default function SingingGroupSchedulesPage() {
+export default function SingingSchedulesPage() {
   const router = useRouter();
-  const [schedules, setSchedules] = useState<SingingGroupSchedule[]>([]);
+  const [schedules, setSchedules] = useState<SingingSchedule[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -18,7 +18,7 @@ export default function SingingGroupSchedulesPage() {
   const loadSchedules = async () => {
     setLoading(true);
     try {
-      const response = await singingGroupsApi.listSchedules();
+      const response = await singingApi.listSchedules();
       if (response.success && response.data) {
         setSchedules(response.data);
       }
@@ -32,7 +32,7 @@ export default function SingingGroupSchedulesPage() {
   const handleDelete = async (id: number) => {
     if (!await confirmAction('Ștergi programarea?', 'După ștergere, nu o mai poți recupera.', 'Șterge programarea', true)) return;
     try {
-      await singingGroupsApi.deleteSchedule(id);
+      await singingApi.deleteSchedule(id);
       loadSchedules();
     } catch (error) {
       notify.error('Programarea nu a putut fi ștearsă.');
@@ -65,7 +65,7 @@ export default function SingingGroupSchedulesPage() {
       <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold text-ink tracking-tight">Programări Cântări</h1>
-          <p className="text-sm text-slate-500 mt-1">Programările trupelor de cântări pe servicii</p>
+          <a className="inline-block text-sm text-brand-ink mt-2 underline" href="/dashboard/cantari/singers">Cântăreți · roluri și disponibilitate</a>
         </div>
         <button
           onClick={() => router.push('/dashboard/cantari/programari/new')}
@@ -83,7 +83,7 @@ export default function SingingGroupSchedulesPage() {
         <div className="bg-white rounded-2xl shadow-sm p-12 text-center border border-line">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-ink"><Mic className="h-7 w-7" aria-hidden="true" /></div>
           <h3 className="text-xl font-semibold text-slate-900 mb-2">Nicio programare</h3>
-          <p className="text-slate-600">Creați prima programare pentru trupele de cântări.</p>
+          <p className="text-slate-600">Creează prima programare pe persoane.</p>
         </div>
       ) : (
         <>

@@ -2,171 +2,173 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { singingGroupsApi, SingingGroup, SingingGroupScheduleConfig } from '@/lib/api/singingGroups';
-import { schedulesApi } from '@/lib/api/schedules';
-import StepPeriod, { DayConfig } from './components/StepPeriod';
-import StepRules from './components/StepRules';
-import StepUnavailabilities from './components/StepUnavailabilities';
-import StepPreview from './components/StepPreview';
+import { CalendarDays, Users, Minus, Plus, ArrowRight, RotateCw } from 'lucide-react';
+import { singingApi, Singer, TeamPlan, TeamView } from '@/lib/api/singing';
+import { formatDateISO } from '@/lib/dateUtils';
+import { formatServiceLabel } from '@/lib/serviceLabel';
+import { confirmAction } from '@/components/feedback/feedback';
+import TeamReview from '../TeamReview';
+import Exceptions from './components/Exceptions';
 
-const STEPS = ['Perioada', 'Reguli', 'Indisponibilități', 'Previzualizare'];
+const primary = 'bg-brand hover:bg-brand-deep text-white px-5 min-h-12 rounded-xl font-semibold text-sm inline-flex items-center gap-2 justify-center disabled:opacity-50';
+const field = 'mt-1 block w-full min-w-0 border border-line-strong rounded-xl px-3 min-h-11 bg-white text-sm font-normal';
+const weekdays = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
 
-export default function NewSingingGroupSchedulePage() {
+function initialPlan(): TeamPlan {
+  const now = new Date();
+  return {
+    start: formatDateISO(new Date(now.getFullYear(), now.getMonth(), 1)),
+    end: formatDateISO(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+    days: [{ dayOfWeek: 0, services: ['Dimineata', 'Seara'] }],
+    lead: 2, backup: 2, organ: true, organLead: false, organists: [], exceptions: [],
+  };
+}
+
+export default function NewSingingSchedulePage() {
   const router = useRouter();
-  const [step, setStep] = useState(0);
-  const [groups, setGroups] = useState<SingingGroup[]>([]);
-
-  // Step 1 state
+  const [plan, setPlan] = useState(initialPlan);
   const [title, setTitle] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [days, setDays] = useState<DayConfig[]>([{ dayOfWeek: 0, services: ['Dimineata', 'Seara'] }]);
-  const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>([]);
-
-  // Step 2 state
-  const [varyService, setVaryService] = useState(true);
-
-  // Step 3 state
-  const [unavailabilities, setUnavailabilities] = useState<Record<number, Set<string>>>({});
-
-  // Schedule tracking
-  const [scheduleId, setScheduleId] = useState<number | null>(null);
+  const [singers, setSingers] = useState<Singer[]>([]);
+  const [view, setView] = useState<TeamView>();
+  const [edited, setEdited] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  const patch = (change: Partial<TeamPlan>) => setPlan(p => ({ ...p, ...change }));
+  const organists = singers.filter(s => s.organ);
+  const suggested = plan.start ? 'Cântări · ' + new Date(plan.start + 'T12:00:00').toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' }) : '';
+  const count = plan.lead + plan.backup + Number(plan.organ);
 
   useEffect(() => {
-    loadGroups();
+    singingApi.singers().then(({ data = [] }) => {
+      setSingers(data);
+      setPlan(p => ({ ...p, organists: data.filter(s => s.organ).map(s => s.member_id) }));
+    }).catch(() => setError('Lista cântăreților nu a putut fi încărcată.')).finally(() => setBusy(false));
   }, []);
 
-  // Load existing unavailabilities when groups/dates are ready
-  useEffect(() => {
-    if (groups.length === 0 || !startDate || !endDate || selectedGroupIds.length === 0) return;
-    const allMemberIds = [...new Set(
-      groups.filter(g => selectedGroupIds.includes(g.id))
-        .flatMap(g => g.members.map(m => m.member_id))
-    )];
-    if (allMemberIds.length === 0) return;
+  function toggle(dayOfWeek: number, label: string) {
+    const current = plan.days.find(d => d.dayOfWeek === dayOfWeek)?.services ?? [];
+    const services = current.includes(label) ? current.filter(s => s !== label) : [...current, label].sort();
+    const days = plan.days.filter(d => d.dayOfWeek !== dayOfWeek);
+    if (services.length) days.push({ dayOfWeek, services });
+    patch({ days });
+  }
 
-    schedulesApi.getUnavailabilities(allMemberIds, startDate, endDate).then(res => {
-      if (res.success && res.data) {
-        const unavailMap: Record<number, Set<string>> = {};
-        for (const item of res.data) {
-          if (!unavailMap[item.member_id]) unavailMap[item.member_id] = new Set();
-          const dateStr = item.unavailable_date.slice(0, 10);
-          unavailMap[item.member_id].add(`${dateStr}|${item.service_label ?? ''}`);
-        }
-        setUnavailabilities(unavailMap);
-      }
-    });
-  }, [groups, selectedGroupIds, startDate, endDate]);
+  async function discardEdits() {
+    return !edited || await confirmAction('Renunți la modificările manuale?', 'Va trebui să generezi echipele din nou.', 'Continuă', true);
+  }
 
-  const loadGroups = async () => {
+  async function submit(save: boolean) {
+    if (!save && !await discardEdits()) return;
+    setBusy(true);
+    setError('');
     try {
-      const response = await singingGroupsApi.listGroups();
-      if (response.success && response.data) {
-        setGroups(response.data);
-        setSelectedGroupIds(response.data.map((g) => g.id));
+      if (save && view) {
+        const { data } = await singingApi.save(title.trim() || suggested, plan, view);
+        if (data) router.replace('/dashboard/cantari/programari/' + data.id);
+        return;
       }
-    } catch (error) {
-      console.error('Failed to load groups:', error);
-    }
-  };
+      const { data } = await singingApi.preview(plan);
+      setEdited(false);
+      setView(data);
+      window.scrollTo(0, 0);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Operația nu a reușit. Încearcă din nou.');
+    } finally { setBusy(false); }
+  }
 
-  const config: SingingGroupScheduleConfig = {
-    days,
-    rules: { varyService },
-    selectedGroupIds,
-  };
+  const services = (day: number) => <div className="flex flex-wrap gap-2">
+    {['Dimineata', 'Seara'].map(label => {
+      const active = plan.days.some(d => d.dayOfWeek === day && d.services.includes(label));
+      return <button key={label} aria-pressed={active} onClick={() => toggle(day, label)}
+        className={'min-h-11 text-sm border rounded-xl px-4 font-medium ' + (active ? 'choice-solid' : 'border-line-strong')}>
+        {active && '✓ '}{formatServiceLabel(label)}
+      </button>;
+    })}
+  </div>;
 
-  const canProceed = () => {
-    if (step === 0) return startDate && endDate && days.length > 0 && selectedGroupIds.length > 0;
-    return true;
-  };
-
-  return (
-    <div>
-      <div className="mb-6">
-        <button onClick={() => router.push('/dashboard/cantari/programari')} className="text-sm text-slate-500 hover:text-slate-700">
-          &larr; Înapoi la programări
+  return <main className="max-w-6xl mx-auto space-y-5 text-ink">
+    <button className="text-sm text-slate-600" disabled={busy} onClick={async () => {
+      if (view) {
+        if (!await discardEdits()) return;
+        setEdited(false);
+        setView(undefined);
+        setError('');
+      }
+      else router.push('/dashboard/cantari/programari');
+    }}>← {view ? 'Modifică perioada sau echipa' : 'Înapoi la programări'}</button>
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p className="text-xs font-bold tracking-widest text-brand-ink uppercase">Cântări · Pasul {view ? 2 : 1} din 2</p>
+        <h1 className="font-display text-3xl font-semibold mt-1">{view ? 'Verifică echipele' : 'Programare nouă'}</h1>
+        <p className="text-sm text-slate-600 mt-1">{view
+          ? 'Schimbă un nume pentru a ajusta echipa. Cifra de lângă nume arată totalul participărilor.'
+          : 'Alege serviciile și câte persoane vrei pentru fiecare rol.'}</p>
+      </div>
+      {view && <div className="flex flex-wrap items-center gap-4">
+        <button className="flex items-center gap-2 text-sm text-brand-ink font-semibold" disabled={busy} onClick={() => submit(false)}>
+          <RotateCw size={16}/> Regenerează
         </button>
-        <h1 className="font-display text-2xl font-semibold text-ink mt-2 tracking-tight">Programare nouă - Cântări</h1>
-      </div>
-
-      {/* Step indicator */}
-      <div className="flex items-center gap-2 mb-8">
-        {STEPS.map((label, i) => (
-          <div key={i} aria-current={i === step ? "step" : undefined} className="flex items-center gap-2">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-              i === step ? 'choice-solid' : i < step ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-500'
-            }`}>
-              {i < step ? '✓' : i + 1}
-            </div>
-            <span className={`text-sm hidden sm:inline ${i === step ? 'text-slate-900 font-medium' : 'text-slate-500'}`}>{label}</span>
-            {i < STEPS.length - 1 && <div className="w-3 sm:w-8 h-px bg-slate-300" />}
-          </div>
-        ))}
-      </div>
-
-      {/* Step content */}
-      <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
-        {step === 0 && (
-          <StepPeriod
-            title={title} setTitle={setTitle}
-            startDate={startDate} setStartDate={setStartDate}
-            endDate={endDate} setEndDate={setEndDate}
-            days={days} setDays={setDays}
-            groups={groups}
-            selectedGroupIds={selectedGroupIds} setSelectedGroupIds={setSelectedGroupIds}
-          />
-        )}
-        {step === 1 && <StepRules varyService={varyService} setVaryService={setVaryService} />}
-        {step === 2 && (
-          <StepUnavailabilities
-            groups={groups}
-            selectedGroupIds={selectedGroupIds}
-            startDate={startDate}
-            endDate={endDate}
-            days={days}
-            unavailabilities={unavailabilities}
-            setUnavailabilities={setUnavailabilities}
-          />
-        )}
-        {step === 3 && (
-          <StepPreview
-            scheduleId={scheduleId}
-            title={title}
-            startDate={startDate}
-            endDate={endDate}
-            config={config}
-            onScheduleCreated={(id) => setScheduleId(id)}
-          />
-        )}
-      </div>
-
-      {/* Navigation */}
-      <div className="flex justify-between mt-6">
-        <button
-          onClick={() => setStep(step - 1)}
-          disabled={step === 0}
-          className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 disabled:opacity-50 min-h-12"
-        >
-          Înapoi
-        </button>
-        {step < STEPS.length - 1 ? (
-          <button
-            onClick={() => setStep(step + 1)}
-            disabled={!canProceed()}
-            className="px-4 py-2 text-sm font-medium text-white bg-brand rounded-xl hover:bg-brand-deep disabled:opacity-50 min-h-12"
-          >
-            Următorul
-          </button>
-        ) : scheduleId ? (
-          <button
-            onClick={() => router.push(`/dashboard/cantari/programari/${scheduleId}`)}
-            className="px-4 py-2 text-sm font-medium text-white bg-brand rounded-xl hover:bg-brand-deep min-h-12"
-          >
-            Deschide programarea
-          </button>
-        ) : null}
-      </div>
+        <button className={primary} disabled={busy} onClick={() => submit(true)}>Salvează ciorna</button>
+      </div>}
     </div>
-  );
+    {error && <p role="alert" className="text-red-800 bg-red-50 p-3 rounded-xl">{error}</p>}
+    {view ? <TeamReview view={view} onChange={busy ? undefined : next => { setEdited(true); setView(next); }}/> :
+      <fieldset disabled={busy} className="space-y-4 min-w-0">
+        <div className="grid lg:grid-cols-2 gap-5">
+          <section className="bg-white rounded-2xl border border-line shadow-sm p-5 space-y-5 min-w-0">
+            <h2 className="flex gap-2 items-center text-lg font-semibold"><CalendarDays className="text-brand-ink" size={20}/>Perioada și serviciile</h2>
+            <div className="grid sm:grid-cols-2 gap-3 text-sm font-medium">
+              <label className="min-w-0">De la<input type="date" className={field} value={plan.start} onChange={e => {
+                const start = e.target.value;
+                const [y, m] = start.split('-').map(Number);
+                patch({ start, end: start ? formatDateISO(new Date(y, m, 0)) : '' });
+              }}/></label>
+              <label className="min-w-0">Până la<input type="date" className={field} min={plan.start} value={plan.end} onChange={e => patch({ end: e.target.value })}/></label>
+            </div>
+            <label className="block text-sm font-medium">Titlul programării<input value={title} onChange={e => setTitle(e.target.value)}
+              placeholder={suggested} className={field} maxLength={255}/></label>
+            <div><h3 className="text-sm font-medium mb-2">Duminică</h3>{services(0)}</div>
+            <details><summary className="cursor-pointer text-sm text-brand-ink font-medium">Alte zile ale săptămânii</summary>
+              {weekdays.slice(1).map((day, i) => <div key={day} className="mt-3 text-sm flex flex-wrap items-center justify-between gap-2">{day}{services(i + 1)}</div>)}
+            </details>
+          </section>
+          <section className="bg-white rounded-2xl border border-line shadow-sm p-5 min-w-0">
+            <h2 className="flex gap-2 items-center text-lg font-semibold mb-2"><Users className="text-brand-ink" size={20}/>Echipa pentru un serviciu</h2>
+            {(['lead', 'backup', 'organ'] as const).map((key, i) => {
+              const n = Number(plan[key]);
+              const label = ['Voci principale', 'Voci de fundal', 'Orgă'][i];
+              return <div key={key} className="flex items-center justify-between border-b border-line py-3 gap-2">
+                <div><h3 className="font-medium">{label}</h3>
+                  <span className="text-xs text-slate-500">{singers.filter(s => s[key]).length} în listă</span></div>
+                <div className="flex items-center rounded-xl border border-line-strong">
+                  {[-1, 1].map(delta => <button key={delta} aria-label={(delta < 0 ? 'Scade' : 'Crește') + ' · ' + label}
+                    disabled={delta < 0 ? !n : n === (key === 'organ' ? 1 : 20)}
+                    className={'size-11 grid place-items-center text-brand-ink disabled:opacity-25 ' + (delta === 1 ? 'order-last' : '')}
+                    onClick={() => patch(key === 'organ' ? { organ: !n } : { [key]: n + delta })}>
+                    {delta < 0 ? <Minus size={16}/> : <Plus size={16}/>}</button>)}
+                  <strong className="w-7 text-center">{n}</strong>
+                </div>
+              </div>;
+            })}
+            {plan.organ && <div className="mt-4 text-sm space-y-3">
+              {organists.length ? <label className="block font-medium">Cine cântă la orgă?
+                <select className={field} value={plan.organists.length === 1 ? plan.organists[0] : ''}
+                  onChange={e => patch({ organists: e.target.value ? [Number(e.target.value)] : organists.map(s => s.member_id) })}>
+                  <option value="">Prin rotație, dintre toți organiștii</option>
+                  {organists.map(s => <option key={s.member_id} value={s.member_id}>{s.member_name}</option>)}
+                </select></label> : <p className="text-amber-900">Marchează rolul „Orgă” în lista cântăreților sau lasă locul liber.</p>}
+              <label className="flex gap-2 items-center"><input type="checkbox" checked={plan.organLead} onChange={e => patch({ organLead: e.target.checked })}/>
+                Organistul cântă și ca voce principală</label>
+              {plan.organLead && <p className="text-slate-600">Total voci principale cu organistul inclus · {plan.lead + 1}</p>}
+            </div>}
+          </section>
+        </div>
+        <Exceptions plan={plan} singers={singers} change={patch}/>
+        <div className="flex flex-wrap items-center gap-4 justify-between">
+          <a className="text-sm text-brand-ink underline" href="/dashboard/cantari/singers">Gestionează cântăreții ({singers.length})</a>
+          <button className={primary} disabled={!singers.length || !count || !plan.days.length || !plan.start || !plan.end}
+            onClick={() => submit(false)}>{busy ? 'Se încarcă…' : 'Generează echipele'} <ArrowRight size={17}/></button>
+        </div>
+      </fieldset>}
+  </main>;
 }

@@ -210,7 +210,7 @@ describe('index.ts wiring', () => {
     for (const gone of ['/songs', '/service-playlists']) {
       expect(paths.some(path => path === gone || path.startsWith(`${gone}/`)), gone).toBe(false);
     }
-    expect(MODULE_ROUTE_PREFIXES.songs).toEqual(['/singing-groups']);
+    expect(MODULE_ROUTE_PREFIXES.songs).toEqual(['/singing']);
   });
 
   it('gates only prefixes that really are mounted', () => {

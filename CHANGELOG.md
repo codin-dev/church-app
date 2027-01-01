@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Remove existing singing schedules before upgrading. Singer profiles are preserved. Singing leaders can preview, balance and edit individual teams by service, including organists, with availability checks and participation counts.
+
 ## [1.9.3] - 2027-01-01
 
 - Updated backend and frontend dependencies to address security advisories, added validation of sign-in request host headers, and updated the Python image used to build the offline address index.

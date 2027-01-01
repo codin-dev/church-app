@@ -6,7 +6,7 @@ A web app for a church in Romania, which you install on your own server. It is n
 
 - keeps records of members, families and membership requests;
 - prepares certificates and other documents for members;
-- helps schedule ministers and singing groups;
+- helps schedule ministers and individual singers;
 - sends announcements and notifications;
 - has a report for the secretariat.
 
