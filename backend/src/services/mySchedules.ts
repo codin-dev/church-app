@@ -8,44 +8,28 @@ export type MyScheduleEntry = {
   date: string;
   service: string;
   kind: 'preaching' | 'singing';
-  /** What is shown: role type name or "Cântări – <group>". */
+  /** What is shown: role type name or "Cântări – <role>". */
   role: string;
-  /** Stable id behind the role (`rt:<role type id>` or `g:<group id>`), so renaming never looks like a change. */
+  /** Stable id behind the role (`rt:<role type id>` or `team:<role>`), so renaming never looks like a change. */
   roleKey: string;
 };
 
-/** A singing slot that may involve the member, and how. */
 export type SingingCandidateRow = {
-  slot_id: number;
   slot_date: string;
-  group_id: number;
   service_label: string;
-  group_name: string;
-  via: 'group' | 'replacement' | 'extra';
-  is_floating: boolean;
-  service_restriction: string | null;
-  /** An override exists with this member as the original singer (replaced or removed). */
-  overridden: boolean;
+  team_role: 'lead' | 'backup' | 'organ' | 'organLead' | 'organBackup';
 };
 
 export function sortEntries(entries: MyScheduleEntry[]): MyScheduleEntry[] {
   return [...entries].sort((a, b) => a.date.localeCompare(b.date) || a.service.localeCompare(b.service));
 }
 
-/** Whether the member really sings in the slot: same rule as the singing schedule PDF. */
-function sings(row: SingingCandidateRow): boolean {
-  if (row.via !== 'group') return true;
-  if (row.overridden) return false;
-  return !(row.is_floating && row.service_restriction && row.service_restriction !== row.service_label);
-}
-
 export function toSingingEntries(rows: SingingCandidateRow[]): MyScheduleEntry[] {
-  const bySlot = new Map<number, MyScheduleEntry>();
-  for (const row of rows) {
-    if (bySlot.has(row.slot_id) || !sings(row)) continue;
-    bySlot.set(row.slot_id, { date: row.slot_date, service: row.service_label, kind: 'singing', role: `Cântări – ${row.group_name}`, roleKey: `g:${row.group_id}` });
-  }
-  return sortEntries([...bySlot.values()]);
+  const labels = { lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Acompaniament', organLead: 'Acompaniament și voce principală', organBackup: 'Acompaniament și voce de fundal' };
+  return sortEntries(rows.map(row => ({
+    date: row.slot_date, service: row.service_label, kind: 'singing',
+    role: 'Cântări – ' + labels[row.team_role], roleKey: 'team:' + row.team_role,
+  })));
 }
 
 type MySchedulesSource = Pick<MySchedulesRepository, 'memberIdForUser' | 'preachingEntries' | 'singingCandidates' | 'servedBefore'>;

@@ -119,10 +119,14 @@ describe('permission coverage', () => {
     const dir = path.resolve(__dirname, '../../../migrations');
     const pattern = /\(\s*'([a-z_]+)'\s*,/g;
     const names = new Set<string>();
-    for (const file of readdirSync(dir).filter(f => f.endsWith('.sql'))) {
+    for (const file of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
       const sql = readFileSync(path.join(dir, file), 'utf8');
       for (const insert of sql.match(/INSERT INTO permissions[\s\S]*?;/gi) ?? []) {
         for (const match of insert.matchAll(pattern)) names.add(match[1]);
+      }
+      for (const [, next, previous] of sql.matchAll(/UPDATE permissions SET name = '([a-z_]+)'[^;]*WHERE name = '([a-z_]+)'/gi)) {
+        names.delete(previous);
+        names.add(next);
       }
     }
     const mapped = new Set<string>([...ADMIN_ONLY_PERMISSIONS, ...BASE_PERMISSIONS]);

@@ -7,7 +7,7 @@ import type { EffectiveAccessDto, Level, RoleRef, ZoneDef, ZoneGroup, ZoneState 
 export const ZONES: ZoneDef[] = [
   { key: 'songs', group: 'ministry', label: 'Cântări și program serviciu',
     levels: { view: ['view_songs'], edit: ['manage_songs'], full: ['manage_song_categories'] } },
-  { key: 'singing_groups', group: 'ministry', label: 'Trupe de cântări', levels: { full: ['manage_singing_groups'] } },
+  { key: 'singing', group: 'ministry', label: 'Cântăreți și programări', levels: { full: ['manage_singing'] } },
   { key: 'schedules', group: 'ministry', label: 'Programări slujitori', levels: { full: ['manage_schedules'] } },
   { key: 'agenda', group: 'ministry', label: 'Agenda', levels: { view: ['view_agenda'], full: ['manage_agenda'] } },
   { key: 'events', group: 'ministry', label: 'Evenimente', levels: { view: ['view_events'], full: ['manage_events'] } },

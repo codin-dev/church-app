@@ -3,35 +3,9 @@ vi.mock('../../config/database', () => ({ pool: { query: vi.fn() } }));
 
 import { MySchedulesService, monthsBefore, sortEntries, toSingingEntries } from '../mySchedules';
 
-const base = {
-  slot_id: 1, slot_date: '2026-12-06', group_id: 3, service_label: 'Dimineata', group_name: 'Trupa A',
-  via: 'group' as const, is_floating: false, service_restriction: null, overridden: false,
-};
-
-describe('toSingingEntries', () => {
-  it('keeps a regular group member', () => {
-    expect(toSingingEntries([base])).toEqual([{ date: '2026-12-06', service: 'Dimineata', kind: 'singing', role: 'Cântări – Trupa A', roleKey: 'g:3' }]);
-  });
-
-  it('drops the other service for a floating singer with a restriction', () => {
-    expect(toSingingEntries([{ ...base, service_label: 'Seara', is_floating: true, service_restriction: 'Dimineata' }])).toEqual([]);
-  });
-
-  it('keeps the restricted service itself', () => {
-    expect(toSingingEntries([{ ...base, is_floating: true, service_restriction: 'Dimineata' }])).toHaveLength(1);
-  });
-
-  it('drops a member replaced or removed by an override', () => {
-    expect(toSingingEntries([{ ...base, overridden: true }])).toEqual([]);
-  });
-
-  it('keeps a replacement and an extra', () => {
-    expect(toSingingEntries([{ ...base, via: 'replacement' }, { ...base, slot_id: 2, via: 'extra' }])).toHaveLength(2);
-  });
-
-  it('lists a slot once when the member is both in the group and an extra', () => {
-    expect(toSingingEntries([base, { ...base, via: 'extra' }])).toHaveLength(1);
-  });
+it('maps one dual role to one participation', () => {
+  expect(toSingingEntries([{ slot_date: '2026-12-06', service_label: 'Seara', team_role: 'organLead' }]))
+    .toEqual([{ date: '2026-12-06', service: 'Seara', kind: 'singing', role: 'Cântări – Acompaniament și voce principală', roleKey: 'team:organLead' }]);
 });
 
 describe('sortEntries', () => {
@@ -45,8 +19,7 @@ describe('sortEntries', () => {
 describe('MySchedulesService', () => {
   const preaching = { date: '2026-12-13', service: 'Dimineata', kind: 'preaching' as const, role: 'Predică', roleKey: 'rt:1' };
   const singingRow = {
-    slot_id: 4, slot_date: '2026-12-06', group_id: 4, service_label: 'Seara', group_name: 'Trupa B',
-    via: 'group' as const, is_floating: false, service_restriction: null, overridden: false,
+    slot_date: '2026-12-06', service_label: 'Seara', team_role: 'lead' as const,
   };
   const makeRepository = () => ({
     memberIdForUser: vi.fn(async () => 7 as number | null),

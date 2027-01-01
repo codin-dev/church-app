@@ -9,7 +9,7 @@ export const MODULE_LABELS: Record<ModuleKey, { title: string; description: stri
   baptism_requests: { title: 'Cereri de botez', description: 'Formularul public și lista cererilor primite.' },
   projects: { title: 'Proiecte', description: 'Proiectele bisericii, contribuțiile și paginile publice ale proiectelor.' },
   schedules: { title: 'Programări', description: 'Programările slujitorilor pe date și servicii.' },
-  songs: { title: 'Cântări', description: 'Trupele de cântări și programările lor, plus legătura către biblioteca de cântări.' },
+  songs: { title: 'Cântări', description: 'Cântăreții și programările lor, plus legătura către biblioteca de cântări.' },
   inventory: { title: 'Inventar', description: 'Obiectele bisericii.' },
   committees: { title: 'Comitete', description: 'Comitetele și membrii lor.' },
   agenda: { title: 'Agenda', description: 'Calendarul întâlnirilor și vizitelor conducerii, cu mementouri și legătură cu calendarul telefonului.' },
