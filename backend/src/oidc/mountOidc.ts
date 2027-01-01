@@ -45,6 +45,13 @@ const requireActiveClient: RequestHandler = (_req, res, next) => {
 const callbacks = new WeakMap<Provider, ReturnType<Provider['callback']>>();
 
 function providerHandler(req: Request, res: Response, next: NextFunction): void {
+  // Koa uses the first forwarded host when proxy mode is enabled. Validate it before Koa builds URLs.
+  const host = (req.get('X-Forwarded-Host') || req.get('Host'))?.split(',', 1)[0].trim();
+  if (!host || !/^(?:[a-z0-9._-]+|\[[a-f0-9:.]+\])(?::[0-9]+)?$/i.test(host)) {
+    res.status(400).json({ error: 'Adresa serverului este invalidă.' });
+    return;
+  }
+
   getProvider().then((provider) => {
     let callback = callbacks.get(provider);
     if (!callback) {
