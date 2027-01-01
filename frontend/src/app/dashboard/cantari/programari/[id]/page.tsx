@@ -223,7 +223,7 @@ export default function SingingSchedulePage() {
         </div>
       </div>
 
-      <TeamReview view={edit ?? schedule.teamView} onChange={edit && !saving ? setEdit : undefined}/>
+      <TeamReview plan={schedule.config.teamPlan} view={edit ?? schedule.teamView} onChange={edit && !saving ? setEdit : undefined}/>
     </div>
   );
 }

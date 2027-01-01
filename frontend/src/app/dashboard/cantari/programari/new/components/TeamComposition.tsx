@@ -30,6 +30,9 @@ export default function TeamComposition({ plan, singers, withPrimary, onModeChan
           {count} {count === 1 ? 'persoană' : 'persoane'}
         </span>
       </header>
+      {count > 1 && <p className="text-sm text-slate-600">
+        Când disponibilitatea și rotația permit, fiecare echipă va avea un număr cât mai apropiat de băieți și fete.
+      </p>}
       <div className="divide-y divide-slate-100">
         {vocalRoles.map(({ key, label, Icon }) => (
           <div key={key} className="flex items-center justify-between gap-2 py-3">
@@ -61,7 +64,7 @@ export default function TeamComposition({ plan, singers, withPrimary, onModeChan
           <Music2 size={20} className="shrink-0 text-brand-ink" aria-hidden="true"/>
           <span>
             <span className="block font-semibold">Acompaniament</span>
-            <span className="block text-xs text-slate-600">O persoană pentru instrument</span>
+            <span className="block text-xs text-slate-600">{plan.organ ? 'O persoană pentru instrument' : 'Dezactivat · Echipele vor avea doar voci.'}</span>
           </span>
           <input type="checkbox" role="switch" aria-label="Include acompaniament" checked={plan.organ}
             className="peer sr-only" onChange={event => onChange({ organ: event.target.checked })}/>

@@ -4,15 +4,16 @@ import { useState } from 'react';
 import { Moon, Sun, AlertCircle, CheckCircle2, Music2 } from 'lucide-react';
 import TeamStats from './TeamStats';
 import { singingStats, roles } from '@/lib/singingStats';
-import type { TeamView } from '@/lib/api/singing';
+import TeamPlanSummary from './TeamPlanSummary';
+import type { TeamPlan, TeamView } from '@/lib/api/singing';
 import { formatServiceLabel } from '@/lib/serviceLabel';
 
 const dateLabel = (date: string) => new Date(date + 'T12:00:00').toLocaleDateString('ro-RO', {
   weekday: 'long', day: 'numeric', month: 'long',
 });
-type Props = { view: TeamView; onChange?: (view: TeamView) => void };
+type Props = { plan?: TeamPlan; preview?: boolean; view: TeamView; onChange?: (view: TeamView) => void };
 
-export default function TeamReview({ view, onChange }: Props) {
+export default function TeamReview({ view, onChange, plan, preview = false }: Props) {
   const [stats, setStats] = useState(false);
   const [onlyMissing, setOnlyMissing] = useState(false);
   const names = new Map(view.people.map(p => [p.id, p.name]));
@@ -32,6 +33,7 @@ export default function TeamReview({ view, onChange }: Props) {
   }
 
   return <div>
+    {plan && <TeamPlanSummary plan={plan} people={view.people} preview={preview}/>}
     <div className="flex items-center gap-1 mb-4 border-b border-slate-200">
       {['Programare', 'Statistici'].map((label, index) => {
         const active = stats === (index === 1);

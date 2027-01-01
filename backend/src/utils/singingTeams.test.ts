@@ -113,3 +113,55 @@ it('uses the actual musician’s vocal skills for each service, including instru
   setOrganRoles(teams, people);
   expect(teams.slice(0, 3).map(t => t.seats[0].role)).toEqual(['organ', 'organBackup', 'organLead']);
 });
+
+it('counts a dual-role primary once and rotates eligible singers even when parity is impossible', () => {
+  const members = singers.slice(0, 4).map(s => ({ ...s, service_restriction: null }));
+  const { teams } = buildTeams({ ...plan, primaryOrganistId: 1, lead: 1, backup: 0,
+    end: '2027-01-03', days: [{ dayOfWeek: 0, services: ['Morning', 'Evening', 'Extra'] }] }, members, []);
+  distribute(teams, new Map([[1, 'M'], [2, 'M'], [3, 'F'], [4, 'F']]));
+  expect(teams.map(t => t.seats[1].member)).toEqual([1, 1, 1]);
+  const voices = teams.map(t => t.seats[0].member);
+  expect(new Set(voices.slice(0, 2))).toEqual(new Set([3, 4]));
+  expect(voices[2]).toBe(2);
+});
+
+it('exchanges matching roles across services after a later role skews both teams', () => {
+  const tie = vi.spyOn(Math, 'random').mockReturnValue(0);
+  try {
+    const teams = [[3, 4], [5, 6]].map((candidates, i) => ({
+      date: '2027-01-03', service: String(i), seats: [
+        { role: 'lead' as const, candidates: [1, 2], member: null },
+        { role: 'backup' as const, candidates, member: null },
+      ],
+    }));
+    distribute(teams, new Map([[1, 'M'], [2, 'F'], [3, 'M'], [4, 'M'], [5, 'F'], [6, 'F']]));
+    expect(teams.map(t => t.seats.map(s => s.member))).toEqual([[2, 3], [1, 5]]);
+  } finally { tie.mockRestore(); }
+});
+
+it('can correct a single service using an equally scheduled alternative without duplicating a singer', () => {
+  const tie = vi.spyOn(Math, 'random').mockReturnValue(0);
+  try {
+    const team = { date: '2027-01-03', service: 'Morning', seats: [
+      { role: 'lead' as const, candidates: [1, 2], member: null },
+      { role: 'backup' as const, candidates: [1, 3], member: null },
+    ] };
+    distribute([team], new Map([[1, 'M'], [2, 'F'], [3, 'M']]));
+    expect(team.seats.map(s => s.member)).toEqual([2, 3]);
+  } finally { tie.mockRestore(); }
+});
+
+it('can improve a three-person service while keeping the other service within one of parity', () => {
+  const tie = vi.spyOn(Math, 'random').mockReturnValue(0);
+  try {
+    const teams = [[3, 4], [5, 6]].map((candidates, i) => ({
+      date: '2027-01-03', service: String(i), seats: [
+        { role: 'lead' as const, candidates: [1, 2], member: null },
+        { role: 'backup' as const, candidates, member: null },
+        { role: 'backup' as const, candidates, member: null },
+      ],
+    }));
+    distribute(teams, new Map([[1, 'M'], [2, 'F'], [3, 'M'], [4, 'M'], [5, 'F'], [6, 'M']]));
+    expect(teams.map(t => t.seats[0].member)).toEqual([2, 1]);
+  } finally { tie.mockRestore(); }
+});

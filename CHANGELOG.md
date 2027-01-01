@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Fix singer search, show the original team settings and balance male and female participation per service when availability and rotation allow.
+
 ## [1.10.0] - 2027-01-01
 
 - Allow more time to download the Romanian address data when building from source over a slow connection.

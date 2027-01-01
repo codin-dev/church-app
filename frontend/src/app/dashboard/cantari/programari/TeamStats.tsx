@@ -28,6 +28,10 @@ export default function TeamStats({ rows, view }: { rows: SingingStat[]; view: T
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<number>();
   const seats = view.teams.flatMap(t => t.seats);
+  const hasAccompaniment = seats.some(s => s.role !== 'lead' && s.role !== 'backup');
+  const roleKeys: Exclude<Filter, 'all'>[] = hasAccompaniment ? ['lead', 'backup', 'organ'] : ['lead', 'backup'];
+  const numbers = [...roleKeys, 'morning', 'evening'] as const;
+  const headers: Sort[] = ['name', ...numbers, 'total'];
   const primary = seats.find(s => s.primary)?.primary;
   const dual = seats.some(s => s.role === 'organLead' || s.role === 'organBackup');
   const scheduled = rows.filter(r => r.total).length;
@@ -58,7 +62,7 @@ export default function TeamStats({ rows, view }: { rows: SingingStat[]; view: T
           <option value="all">Toate rolurile</option>
           <option value="lead">Voci principale</option>
           <option value="backup">Voci de fundal</option>
-          <option value="organ">Acompaniament</option>
+          {hasAccompaniment && <option value="organ">Acompaniament</option>}
         </select>
       </header>
       {dual && <p className="px-4 pb-4 text-sm text-brand-ink">Acompaniamentul și vocea se contorizează pe roluri și însumează o singură participare la același serviciu.</p>}
@@ -72,7 +76,7 @@ export default function TeamStats({ rows, view }: { rows: SingingStat[]; view: T
             {primary === r.id && <p className="text-xs text-brand-ink mt-1">Titular la acompaniament</p>}
             <p className="mt-1 text-slate-600">Dimineața {r.morning} · Seara {r.evening}</p>
             <p className="text-slate-600">
-              {(['lead', 'backup', 'organ'] as const).filter(k => r.skills[k] || r[k])
+              {roleKeys.filter(k => r.skills[k] || r[k])
                 .map(k => columns[k] + ' ' + r[k]).join(' · ')}
             </p>
           </summary>
@@ -82,7 +86,7 @@ export default function TeamStats({ rows, view }: { rows: SingingStat[]; view: T
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-sm text-center tabular-nums whitespace-nowrap">
           <thead className="bg-slate-50 text-slate-600 border-y border-line">
-            <tr>{(Object.keys(columns) as Sort[]).map(key =>
+            <tr>{headers.map(key =>
               <th key={key} className={'px-3 font-medium ' + (key === 'name' ? 'text-left sticky left-0 bg-slate-50' : '')}
                 aria-sort={sort === key ? (asc ? 'ascending' : 'descending') : 'none'}>
                 <button className="inline-flex items-center gap-1 min-h-11" onClick={() => {
@@ -100,11 +104,11 @@ export default function TeamStats({ rows, view }: { rows: SingingStat[]; view: T
                   </button>
                   {r.id === primary && <span className="block text-xs text-brand-ink ml-6 -mt-2 pb-2">Titular la acompaniament</span>}
                 </th>
-                {(['lead', 'backup', 'organ', 'morning', 'evening'] as const).map(key =>
+                {numbers.map(key =>
                   <td key={key} className={r[key] ? 'text-ink' : 'text-slate-400'}>{r[key] || '–'}</td>)}
                 <td className={'font-semibold px-4 ' + (r.total ? 'bg-brand-50 text-brand-ink' : 'bg-amber-50 text-amber-900')}>{r.total}</td>
               </tr>
-              {open === r.id && <tr><td colSpan={7} className="bg-slate-50 text-left p-4">
+              {open === r.id && <tr><td colSpan={headers.length} className="bg-slate-50 text-left p-4">
                 <Appearances row={r}/>
               </td></tr>}
             </Fragment>)}
