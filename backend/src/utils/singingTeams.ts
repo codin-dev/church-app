@@ -10,22 +10,20 @@ export interface TeamPlan {
   lead: number;
   backup: number;
   organ: boolean;
-  organLead: boolean;
-  organists: number[];
+  primaryOrganistId?: number;
   exceptions: { id: number; date: string; service: string }[];
 }
 
-export type Role = 'lead' | 'backup' | 'organ' | 'organLead';
+export type Role = 'lead' | 'backup' | 'organ' | 'organLead' | 'organBackup';
 export interface Team {
   date: string;
   service: string;
-  seats: { role: Role; reason?: string; candidates: number[]; member: number | null }[];
+  seats: { role: Role; primary?: number; reason?: string; candidates: number[]; member: number | null }[];
 }
 
 const iso = (value: string | Date) => typeof value === 'string' ? value.slice(0, 10) : formatDateISO(value);
 const validDate = (s: string) => typeof s === 'string' && /^[1-9]\d{3}-\d\d-\d\d$/.test(s)
   && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
-const ids = (v: number[]) => Array.isArray(v) && v.every(i => Number.isSafeInteger(i) && i > 0);
 const normalized = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
 
 export function validatePlan(p: TeamPlan) {
@@ -42,8 +40,8 @@ export function validatePlan(p: TeamPlan) {
   }
   if (!Array.isArray(p.exceptions) || p.exceptions.some(x => !x || !Number.isSafeInteger(x.id) ||
       !validDate(x.date) || typeof x.service !== 'string')) throw new ValidationError('Verifică absențele.');
-  if (!ids(p.organists) ||
-      typeof p.organ !== 'boolean' || typeof p.organLead !== 'boolean' ||
+  if ((p.primaryOrganistId !== undefined && (!Number.isSafeInteger(p.primaryOrganistId) || p.primaryOrganistId < 1)) ||
+      typeof p.organ !== 'boolean' ||
       ![p.lead, p.backup].every(n => Number.isInteger(n) && n >= 0 && n <= 20) ||
       !(p.lead || p.backup || p.organ)) {
     throw new ValidationError('Alege cântăreții și cel puțin un loc în echipă (maximum 20 pe tip de voce).');
@@ -51,12 +49,14 @@ export function validatePlan(p: TeamPlan) {
 }
 
 export function buildTeams(p: TeamPlan, members: Singer[], absent: MemberUnavailability[], restoring = false) {
-  const names = new Map(members.map(m => [m.member_id, m.member_name]));
-  if (!restoring && !names.size) throw new ValidationError('Adaugă cântăreți în listă.');
+  const people = members.map(m => ({
+    id: m.member_id, name: m.member_name, lead: m.lead, backup: m.backup, organ: m.organ,
+  }));
+  if (!restoring && !people.length) throw new ValidationError('Adaugă cântăreți în listă.');
   const blocked = new Set(absent.map(a => [iso(a.unavailable_date), normalized(a.service_label || ''), a.member_id].join('|')));
   for (const x of p.exceptions) blocked.add([x.date, normalized(x.service), x.id].join('|'));
-  const roles: Role[] = [...Array(p.lead).fill('lead'), ...Array(p.backup).fill('backup')];
-  if (p.organ) roles.push(p.organLead ? 'organLead' : 'organ');
+  const roles: ('lead' | 'backup' | 'organ')[] = [...Array(p.lead).fill('lead'), ...Array(p.backup).fill('backup')];
+  if (p.organ) roles.push('organ');
   const teams: Team[] = [];
   for (let time = Date.parse(p.start); time <= Date.parse(p.end); time += 86400000) {
     const day = new Date(time);
@@ -67,47 +67,72 @@ export function buildTeams(p: TeamPlan, members: Singer[], absent: MemberUnavail
         (!m.service_restriction || (m.service_restriction !== 'none' && normalized(m.service_restriction) === key)) &&
         !blocked.has(date + '||' + m.member_id) && !blocked.has([date, key, m.member_id].join('|'))));
       const seats = roles.map(role => {
-        const qualified = members.filter(m => role === 'organ' || role === 'organLead'
-          ? m.organ && p.organists.includes(m.member_id) && (role === 'organ' || m.lead)
-          : m[role]);
+        const qualified = members.filter(m => m[role]);
         const candidates = qualified.filter(m => available.has(m)).map(m => m.member_id);
         let reason: string | undefined;
         if (!candidates.length) {
           if (!qualified.length) {
-            reason = role === 'organLead' ? 'Alege un organist care are și rolul de voce principală.'
-              : 'Adaugă acest rol în lista cântăreților.';
+            reason = 'Adaugă acest rol în lista cântăreților.';
           } else if (qualified.length === 1) {
             reason = qualified[0].member_name + ' nu poate participa la acest serviciu.';
           } else {
             reason = 'Niciuna dintre cele ' + qualified.length + ' persoane cu acest rol nu este disponibilă.';
           }
         }
-        return { role, candidates, member: null, reason };
+        const primary = role === 'organ' ? p.primaryOrganistId : undefined;
+        return { role, primary, candidates, member: null, reason };
       });
       teams.push({ date, service, seats });
     }
   }
   if (!teams.length) throw new ValidationError('Perioada nu conține zilele alese.');
-  return { teams, people: Array.from(names, ([id, name]) => ({ id, name })) };
+  return { teams, people };
+}
+
+// Resolve the additional voice after matching so a musician without a vocal
+// role can cover the same instrument. The saved assignment retains both roles.
+export function setOrganRoles(teams: Team[], people: { id: number; lead: boolean; backup: boolean }[]) {
+  const singers = new Map(people.map(person => [person.id, person]));
+  for (const { seats } of teams) {
+    for (const seat of seats) {
+      if (seat.role !== 'organ' || seat.member === null) continue;
+      const singer = singers.get(seat.member);
+      seat.role = singer?.lead ? 'organLead' : singer?.backup ? 'organBackup' : 'organ';
+    }
+  }
 }
 
 // Match scarce roles first. An augmenting path can move a multi-role singer
 // to another seat when the only alternative would be an incomplete team.
 export function distribute(teams: Team[]) {
-  const counts = new Map<number, number>();
-  const load = (id: number) => counts.get(id) ?? 0;
+  const totals = new Map<number, number>();
+  const byRole = new Map<Role, Map<number, number>>();
   const last = new Map<number, string>();
-  for (const { seats, date } of teams) {
+  const byService = new Map<string, Map<number, number>>();
+  for (const { seats, date, service } of teams) {
+    const serviceCounts = byService.get(service) ?? new Map<number, number>();
+    byService.set(service, serviceCounts);
     const taken = new Map<number, Team['seats'][number]>();
+    // Reserve the primary before matching voices. Keep all candidates available
+    // in the preview so a leader can still make an explicit substitution.
+    const reserved = seats.find(s => s.primary && s.candidates.includes(s.primary));
+    if (reserved?.primary) {
+      reserved.member = reserved.primary;
+      taken.set(reserved.primary, reserved);
+    }
     function assign(seat: Team['seats'][number], seen: Set<number>): boolean {
+      const load = (id: number) => byRole.get(seat.role)?.get(id) ?? 0;
       const choices = seat.candidates.map(id => ({ id, tie: Math.random() })).sort((a, b) =>
         Number(taken.has(a.id)) - Number(taken.has(b.id)) ||
         load(a.id) - load(b.id) ||
-        Number(last.get(a.id) === date) - Number(last.get(b.id) === date) || a.tie - b.tie);
+        (totals.get(a.id) ?? 0) - (totals.get(b.id) ?? 0) ||
+        Number(last.get(a.id) === date) - Number(last.get(b.id) === date) ||
+        (serviceCounts.get(a.id) ?? 0) - (serviceCounts.get(b.id) ?? 0) || a.tie - b.tie);
       for (const { id } of choices) {
         if (seen.has(id)) continue;
         seen.add(id);
         const previous = taken.get(id);
+        if (reserved && previous === reserved) continue;
         if (!previous || assign(previous, seen)) {
           seat.member = id;
           taken.set(id, seat);
@@ -116,34 +141,47 @@ export function distribute(teams: Team[]) {
       }
       return false;
     }
-    for (const seat of [...seats].sort((a, b) => a.candidates.length - b.candidates.length)) {
-      assign(seat, new Set());
+    const isOrgan = (s: Team['seats'][number]) => s.role === 'organ';
+    for (const seat of [...seats].sort((a, b) =>
+      Number(isOrgan(b)) - Number(isOrgan(a)) || a.candidates.length - b.candidates.length)) {
+      if (seat !== reserved) assign(seat, new Set());
     }
-    for (const id of taken.keys()) {
-      counts.set(id, load(id) + 1);
+    for (const [id, seat] of taken) {
+      totals.set(id, (totals.get(id) ?? 0) + 1);
+      const counts = byRole.get(seat.role) ?? new Map<number, number>();
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+      byRole.set(seat.role, counts);
       last.set(id, date);
+      serviceCounts.set(id, (serviceCounts.get(id) ?? 0) + 1);
     }
   }
   // Limited availability can force an imbalance late in the period. Search
   // for a chain of replacements, each eligible and unused in its service.
   // Only the two endpoints change loads, so each pass reduces squared loads.
-  while (transfer(teams, counts)) { /* repeat until no improving path remains */ }
+  let changed: boolean;
+  do {
+    changed = false;
+    for (const [role, counts] of byRole) {
+      if (transfer(teams, role, counts, totals)) changed = true;
+    }
+  } while (changed);
 }
 
-function transfer(teams: Team[], counts: Map<number, number>) {
+function transfer(teams: Team[], role: Role, counts: Map<number, number>, totals: Map<number, number>) {
   type Seat = Team['seats'][number];
   const options = new Map<number, Map<number, Seat>>();
   for (const { seats } of teams) {
     const used = new Set(seats.map(s => s.member));
     for (const seat of seats) {
-      if (seat.member === null) continue;
+      if (seat.role !== role || seat.member === null || seat.member === seat.primary) continue;
       const alternatives = options.get(seat.member) ?? new Map<number, Seat>();
       options.set(seat.member, alternatives);
       for (const id of seat.candidates) if (!used.has(id)) alternatives.set(id, seat);
     }
   }
   for (const [source, total] of counts) {
-    if (total < 2) continue;
+    const sourceTotal = totals.get(source) ?? 0;
+    if (sourceTotal < 2) continue;
     const queue = [source];
     const previous = new Map<number, Seat>();
     for (const from of queue) {
@@ -151,7 +189,11 @@ function transfer(teams: Team[], counts: Map<number, number>) {
         if (id === source || previous.has(id)) continue;
         previous.set(id, seat);
         const load = counts.get(id) ?? 0;
-        if (load + 1 < total) {
+        const targetTotal = totals.get(id) ?? 0;
+        // A one-seat difference can be reversed without worsening role balance.
+        if (load + 1 < total || (load + 1 === total && targetTotal + 1 < sourceTotal)) {
+          totals.set(source, sourceTotal - 1);
+          totals.set(id, targetTotal + 1);
           counts.set(source, total - 1);
           counts.set(id, load + 1);
           let target = id;

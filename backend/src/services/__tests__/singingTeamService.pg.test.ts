@@ -30,7 +30,7 @@ describe.skipIf(!binDir)('individual singing schedules', () => {
     });
     const plan = {
       start: '2027-01-03', end: '2027-01-03', days: [{ dayOfWeek: 0, services: ['Dimineata','Seara'] }],
-      lead: 1, backup: 0, organ: true, organLead: true, organists: [a, b],
+      lead: 1, backup: 0, organ: true, primaryOrganistId: a,
       exceptions: [{ id: a, date: '2027-01-03', service: 'Seara' }],
     };
     const preview = await service.preview(plan);
@@ -40,6 +40,7 @@ describe.skipIf(!binDir)('individual singing schedules', () => {
     const { id } = await service.save(data, user);
     const saved = (await repo.findScheduleById(id))!;
     const restored = await service.restore(saved);
+    expect(restored.teams[0].seats[1]).toMatchObject({ role: 'organLead', member: a, primary: a });
     expect(restored.teams.map(t => t.seats.map(s => s.member))).toEqual(data.selections);
     const version = saved.updated_at.toISOString();
     await expect(service.save({ ...data, version, selections: [[a,a],[b,null]] },user,id)).rejects.toThrow();

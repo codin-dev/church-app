@@ -1,11 +1,11 @@
 import { expect, it, vi } from 'vitest';
-import { applySelections, buildTeams, distribute, TeamPlan, validatePlan } from './singingTeams';
+import { applySelections, buildTeams, distribute, setOrganRoles, TeamPlan, validatePlan } from './singingTeams';
 import type { Singer } from '../repositories/SingingRepository';
 import type { MemberUnavailability } from '../repositories/ScheduleRepository';
 
 const plan: TeamPlan = {
   start: '2027-01-01', end: '2027-01-31', days: [{ dayOfWeek: 0, services: ['Dimineata', 'Seara'] }],
-  lead: 2, backup: 2, organ: true, organLead: true, exceptions: [], organists: [1],
+  lead: 2, backup: 2, organ: true, exceptions: [],
 };
 const singers = Array.from({ length: 10 }, (_, i) => ({
   member_id: i + 1, lead: i < 5, backup: i >= 5, organ: i === 0, member_name: 'Singer ' + i,
@@ -57,4 +57,59 @@ it('balances through a chain when no single direct replacement improves the coun
     distribute(teams);
     expect(teams.map(t => t.seats[0].member)).toEqual([2, 3, 1]);
   } finally { tie.mockRestore(); }
+});
+
+it('reserves the primary even with a vocal role and rotates substitutes only on absences', () => {
+  const members = singers.map(s => ({ ...s, organ: [1, 4, 5].includes(s.member_id), service_restriction: null }));
+  const { teams } = buildTeams({ ...plan, primaryOrganistId: 1, exceptions: [
+    { id: 1, date: '2027-01-03', service: '' },
+    { id: 1, date: '2027-01-10', service: 'Dimineata' },
+    { id: 1, date: '2027-01-17', service: 'Seara' },
+  ] }, members, []);
+  distribute(teams);
+  const organ = teams.map(t => t.seats[4].member);
+  expect(organ.filter(id => id === 1)).toHaveLength(6);
+  expect(organ.filter(id => id === 4)).toHaveLength(2);
+  expect(organ.filter(id => id === 5)).toHaveLength(2);
+  for (const { seats } of teams) {
+    expect(seats.every(s => s.member)).toBe(true);
+    expect(new Set(seats.map(s => s.member)).size).toBe(5);
+    expect(seats.slice(0, 4).map(s => s.member)).not.toContain(1);
+  }
+});
+
+it('respects recurring restrictions, leaves an uncovered organ seat empty and allows manual cover', () => {
+  const members = singers.map(s => ({ ...s, organ: [1,2].includes(s.member_id), service_restriction: 'Dimineata' }));
+  const { teams } = buildTeams({ ...plan, primaryOrganistId: 1, lead: 0, backup: 0 }, members, []);
+  distribute(teams);
+  expect(teams[0].seats[0].member).toBe(1);
+  expect(teams[1].seats[0].member).toBeNull();
+  const selections = teams.map(t => [t.seats[0].member]);
+  selections[0] = [2];
+  const fresh = buildTeams({ ...plan, primaryOrganistId: 1, lead: 0, backup: 0 }, members, []);
+  applySelections(fresh.teams, selections);
+  expect(fresh.teams[0].seats[0].member).toBe(2);
+});
+
+it('balances every vocal position independently for multi-role singers', () => {
+  const members = singers.slice(0, 5).map(s => ({ ...s, lead: true, backup: true, service_restriction: null }));
+  const { teams } = buildTeams({ ...plan, organ: false, backup: 1 }, members, []);
+  distribute(teams);
+  for (const singer of members) {
+    const seats = teams.flatMap(t => t.seats).filter(s => s.member === singer.member_id);
+    expect(seats.filter(s => s.role === 'lead')).toHaveLength(4);
+    expect(seats.filter(s => s.role === 'backup')).toHaveLength(2);
+  }
+});
+
+it('uses the actual musician’s vocal skills for each service, including instrument-only substitutes', () => {
+  const members = singers.map(s => ({
+    ...s, organ: s.member_id <= 3, lead: s.member_id === 1, backup: s.member_id === 3,
+    service_restriction: s.member_id === 2 ? 'Dimineata' : s.member_id === 3 ? 'Seara' : null,
+  }));
+  const { teams, people } = buildTeams({ ...plan, lead: 0, backup: 0, primaryOrganistId: 1,
+    exceptions: [{ id: 1, date: '2027-01-03', service: '' }] }, members, []);
+  distribute(teams);
+  setOrganRoles(teams, people);
+  expect(teams.slice(0, 3).map(t => t.seats[0].role)).toEqual(['organ', 'organBackup', 'organLead']);
 });

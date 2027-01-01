@@ -15,7 +15,7 @@ export const singingModule: SeedModule = {
     const start = addDays(sundayOnOrBefore(today), -28);
     const end = addDays(start, 55);
     const teamPlan = { start: iso(start), end: iso(end), days: [{ dayOfWeek: 0, services: ['Dimineata', 'Seara'] }],
-      lead: 2, backup: 2, organ: true, organLead: true, exceptions: [], organists: rows.slice(4, 6).map(m => m.id) };
+      lead: 2, backup: 2, organ: true, exceptions: [] };
     const { rows: schedules } = await client.query(
       `INSERT INTO singing_schedules (title,start_date,end_date,config,status,created_by)
        VALUES ('Programare cântări',$1,$2,$3,'published',$4) RETURNING id`,

@@ -17,7 +17,7 @@ export type MyScheduleEntry = {
 export type SingingCandidateRow = {
   slot_date: string;
   service_label: string;
-  team_role: 'lead' | 'backup' | 'organ' | 'organLead';
+  team_role: 'lead' | 'backup' | 'organ' | 'organLead' | 'organBackup';
 };
 
 export function sortEntries(entries: MyScheduleEntry[]): MyScheduleEntry[] {
@@ -25,7 +25,7 @@ export function sortEntries(entries: MyScheduleEntry[]): MyScheduleEntry[] {
 }
 
 export function toSingingEntries(rows: SingingCandidateRow[]): MyScheduleEntry[] {
-  const labels = { lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Orgă', organLead: 'Orgă și voce principală' };
+  const labels = { lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Orgă', organLead: 'Orgă și voce principală', organBackup: 'Orgă și voce de fundal' };
   return sortEntries(rows.map(row => ({
     date: row.slot_date, service: row.service_label, kind: 'singing',
     role: 'Cântări – ' + labels[row.team_role], roleKey: 'team:' + row.team_role,

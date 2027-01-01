@@ -20,7 +20,7 @@ function initialPlan(): TeamPlan {
     start: formatDateISO(new Date(now.getFullYear(), now.getMonth(), 1)),
     end: formatDateISO(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
     days: [{ dayOfWeek: 0, services: ['Dimineata', 'Seara'] }],
-    lead: 2, backup: 2, organ: true, organLead: false, organists: [], exceptions: [],
+    lead: 2, backup: 2, organ: true, exceptions: [],
   };
 }
 
@@ -41,7 +41,6 @@ export default function NewSingingSchedulePage() {
   useEffect(() => {
     singingApi.singers().then(({ data = [] }) => {
       setSingers(data);
-      setPlan(p => ({ ...p, organists: data.filter(s => s.organ).map(s => s.member_id) }));
     }).catch(() => setError('Lista cântăreților nu a putut fi încărcată.')).finally(() => setBusy(false));
   }, []);
 
@@ -134,6 +133,9 @@ export default function NewSingingSchedulePage() {
           </section>
           <section className="bg-white rounded-2xl border border-line shadow-sm p-5 min-w-0">
             <h2 className="flex gap-2 items-center text-lg font-semibold mb-2"><Users className="text-brand-ink" size={20}/>Echipa pentru un serviciu</h2>
+            <p className="text-sm font-semibold text-brand-ink" aria-live="polite">
+              {count} {count === 1 ? 'persoană' : 'persoane'} la fiecare serviciu
+            </p>
             {(['lead', 'backup', 'organ'] as const).map((key, i) => {
               const n = Number(plan[key]);
               const label = ['Voci principale', 'Voci de fundal', 'Orgă'][i];
@@ -151,15 +153,19 @@ export default function NewSingingSchedulePage() {
               </div>;
             })}
             {plan.organ && <div className="mt-4 text-sm space-y-3">
-              {organists.length ? <label className="block font-medium">Cine cântă la orgă?
-                <select className={field} value={plan.organists.length === 1 ? plan.organists[0] : ''}
-                  onChange={e => patch({ organists: e.target.value ? [Number(e.target.value)] : organists.map(s => s.member_id) })}>
-                  <option value="">Prin rotație, dintre toți organiștii</option>
-                  {organists.map(s => <option key={s.member_id} value={s.member_id}>{s.member_name}</option>)}
-                </select></label> : <p className="text-amber-900">Marchează rolul „Orgă” în lista cântăreților sau lasă locul liber.</p>}
-              <label className="flex gap-2 items-center"><input type="checkbox" checked={plan.organLead} onChange={e => patch({ organLead: e.target.checked })}/>
-                Organistul cântă și ca voce principală</label>
-              {plan.organLead && <p className="text-slate-600">Total voci principale cu organistul inclus · {plan.lead + 1}</p>}
+              {organists.length ? <>
+                <label className="block font-medium">Organist principal
+                  <select aria-label="Organist principal" className={field} value={plan.primaryOrganistId ?? ''}
+                    onChange={e => patch({ primaryOrganistId: Number(e.target.value) || undefined })}>
+                    <option value="">Fără prioritate · prin rotație</option>
+                    {organists.map(s => <option key={s.member_id} value={s.member_id}>{s.member_name} · {s.lead ? 'și voce principală' : s.backup ? 'și voce de fundal' : 'doar orgă'}</option>)}
+                  </select>
+                </label>
+                {plan.primaryOrganistId && <p className="text-slate-600">
+                  Are prioritate la fiecare serviciu. Când lipsește, ceilalți organiști disponibili îl înlocuiesc prin rotație.
+                </p>}
+              </> : <p className="text-amber-900">Marchează rolul „Orgă” în lista cântăreților sau lasă locul liber.</p>}
+              <p className="text-slate-600">Organistul care are și un rol vocal se adaugă la vocile alese. Se numără o singură dată în echipă.</p>
             </div>}
           </section>
         </div>

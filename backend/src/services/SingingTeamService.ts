@@ -3,7 +3,7 @@ import { SingingRepository } from '../repositories/SingingRepository';
 import { SingingTeamRepository } from '../repositories/SingingTeamRepository';
 import { ScheduleRepository } from '../repositories/ScheduleRepository';
 import { ValidationError } from '../utils/errors';
-import { applySelections, buildTeams, distribute, TeamPlan, validatePlan } from '../utils/singingTeams';
+import { applySelections, buildTeams, distribute, setOrganRoles, TeamPlan, validatePlan } from '../utils/singingTeams';
 
 export class SingingTeamService {
   constructor(
@@ -24,24 +24,30 @@ export class SingingTeamService {
     const plan = schedule.config.teamPlan;
     if (!plan) throw new ValidationError('Lipsește configurația programării.');
     const { teams, people } = await this.prepare(plan, true);
-    const names = new Map(people.map(person => [person.id, person.name]));
+    const roster = new Map(people.map(person => [person.id, person]));
     for (const team of teams) {
       const slot = schedule.slots.find(s => s.slot_date === team.date && s.service_label === team.service);
       const assigned = schedule.assignments.filter(e => e.slot_id === slot?.id);
       for (const [position, seat] of team.seats.entries()) {
-        const index = assigned.findIndex(e => e.team_role === seat.role && (e.position === null || e.position === position));
+        const index = assigned.findIndex(e => (e.team_role === seat.role ||
+          (seat.role === 'organ' && (e.team_role === 'organLead' || e.team_role === 'organBackup'))) &&
+          (e.position === null || e.position === position));
         if (index < 0) continue;
         const [entry] = assigned.splice(index, 1);
         seat.member = entry.member_id;
-        names.set(entry.member_id, entry.member_name);
+        seat.role = entry.team_role;
+        if (!roster.has(entry.member_id)) {
+          roster.set(entry.member_id, { id: entry.member_id, name: entry.member_name, lead: false, backup: false, organ: false });
+        }
       }
     }
-    return { teams, people: Array.from(names, ([id, name]) => ({ id, name })) };
+    return { teams, people: Array.from(roster.values()) };
   }
 
   async preview(plan: TeamPlan) {
     const result = await this.prepare(plan);
     distribute(result.teams);
+    setOrganRoles(result.teams, result.people);
     return result;
   }
 
@@ -49,8 +55,9 @@ export class SingingTeamService {
     userId: number, id?: number) {
     return joinTransaction(async () => {
       const plan: TeamPlan = id === undefined ? data.plan : await this.teams.lockDraft(id, data.version);
-      const { teams } = await this.prepare(plan);
+      const { teams, people } = await this.prepare(plan);
       applySelections(teams, data.selections);
+      setOrganRoles(teams, people);
       if (id === undefined) {
         if (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 255) {
           throw new ValidationError('Introdu un titlu de cel mult 255 de caractere.');

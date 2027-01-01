@@ -136,6 +136,10 @@ export default function MemberFormModal({
                   <input type="checkbox" checked={roles[role]} onChange={e => setRoles({ ...roles, [role]: e.target.checked })}/>
                   {['Voce principală', 'Voce de fundal', 'Orgă'][i]}
                 </label>)}
+              {roles.organ && <p className="text-sm text-slate-600">
+                {roles.lead ? 'La orgă cântă și ca voce principală.' : roles.backup
+                  ? 'La orgă cântă și ca voce de fundal.' : 'Cântă doar la orgă, fără rol vocal.'}
+              </p>}
             </fieldset>
             <fieldset>
               <legend className="text-sm font-semibold mb-1">Disponibilitate</legend>

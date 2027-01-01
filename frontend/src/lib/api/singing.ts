@@ -16,17 +16,16 @@ export type TeamPlan = {
   lead: number;
   backup: number;
   organ: boolean;
-  organLead: boolean;
-  organists: number[];
+  primaryOrganistId?: number;
   exceptions: { id: number; date: string; service: string }[];
 };
 
 export type TeamView = {
-  people: { id: number; name: string }[];
+  people: { id: number; name: string; lead: boolean; backup: boolean; organ: boolean }[];
   teams: {
     date: string;
     service: string;
-    seats: { role: 'lead' | 'backup' | 'organ' | 'organLead'; reason?: string; candidates: number[]; member: number | null }[];
+    seats: { role: 'lead' | 'backup' | 'organ' | 'organLead' | 'organBackup'; primary?: number; reason?: string; candidates: number[]; member: number | null }[];
   }[];
 };
 

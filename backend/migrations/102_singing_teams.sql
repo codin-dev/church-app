@@ -30,7 +30,7 @@ ALTER TABLE singing_group_slots RENAME TO singing_slots;
 ALTER TABLE singing_group_ai_messages RENAME TO singing_ai_messages;
 ALTER TABLE singing_group_slot_extras RENAME TO singing_assignments;
 ALTER TABLE singing_assignments ADD COLUMN team_role text NOT NULL DEFAULT 'backup'
-  CHECK (team_role IN ('lead', 'backup', 'organ', 'organLead'));
+  CHECK (team_role IN ('lead', 'backup', 'organ', 'organLead', 'organBackup'));
 ALTER TABLE singing_assignments ADD COLUMN position integer;
 ALTER TABLE singing_assignments ADD UNIQUE (slot_id, position);
 
