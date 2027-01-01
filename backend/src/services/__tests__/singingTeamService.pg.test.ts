@@ -18,6 +18,39 @@ describe.skipIf(!binDir)('individual singing schedules', () => {
   beforeAll(() => pg.start('999'), 120000);
   afterAll(() => pg.stop());
 
+  it('replaces only the current draft and can regenerate it repeatedly before approval', async () => {
+    const { db, pool } = await pg.freshDb();
+    holder.pool = pool;
+    const user = await insertUser(db, 'leader@example.com', null);
+    const singer = await insertMember(db, 'Ana');
+    const repo = new SingingRepository();
+    await repo.upsert({ member_id: singer, member_name: '', lead: true, backup: false, organ: true, service_restriction: null });
+    const service = new SingingTeamService();
+    const plan = { start: '2027-01-03', end: '2027-01-03', days: [{ dayOfWeek: 0, services: ['Seara'] }],
+      lead: 1, backup: 0, organ: false, exceptions: [] };
+    const data = { plan, title: 'First', version: '', selections: [[singer]] };
+    const { id } = await service.save(data, user);
+    const read = async () => (await repo.findScheduleById(id))!;
+    const original = await read();
+    const next = { ...plan, start: '2027-01-10', end: '2027-01-10', lead: 0, organ: true, primaryOrganistId: singer };
+    const update = { ...data, regenerate: true, title: 'Second', plan: next, version: original.updated_at.toISOString() };
+    await service.preview(next);
+    await expect(service.save({ ...update, selections: [[]] }, user, id)).rejects.toThrow();
+    expect(await read()).toEqual(original);
+    await service.save(update, user, id);
+    const changed = await read();
+    expect(changed).toMatchObject({ title: 'Second', config: { teamPlan: next }, start_date: next.start, end_date: next.end,
+      slots: [{ slot_date: next.start }], assignments: [{ member_id: singer, team_role: 'organLead' }] });
+    await expect(service.save(update, user, id)).rejects.toThrow();
+    await service.save({ ...data, regenerate: true, version: changed.updated_at.toISOString() }, user, id);
+    expect((await read()).config.teamPlan).toEqual(plan);
+    expect(await repo.findAllSchedules()).toHaveLength(1);
+    await repo.updateScheduleStatus(id, 'approved');
+    const approved = await read();
+    await expect(service.save({ ...update, version: approved.updated_at.toISOString() }, user, id)).rejects.toThrow();
+    expect(await read()).toEqual(approved);
+  });
+
   it('uses member gender internally for the preview and keeps manual selections intact', async () => {
     const { db, pool } = await pg.freshDb();
     holder.pool = pool;

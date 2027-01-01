@@ -53,20 +53,23 @@ export class SingingTeamService {
     return this.prepare(plan, 'preview');
   }
 
-  async save(data: { title: string; plan: TeamPlan; selections: (number | null)[][]; version: string },
+  async save(data: { regenerate?: boolean; title: string; plan: TeamPlan; selections: (number | null)[][]; version: string },
     userId: number, id?: number) {
     return joinTransaction(async () => {
-      const plan: TeamPlan = id === undefined ? data.plan : await this.teams.lockDraft(id, data.version);
+      const saved = id === undefined ? undefined : await this.teams.lockDraft(id, data.version);
+      const replacePlan = id === undefined || data.regenerate === true;
+      const plan: TeamPlan = replacePlan ? data.plan : saved;
+      if (replacePlan && (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 255)) {
+        throw new ValidationError('Introdu un titlu de cel mult 255 de caractere.');
+      }
       const { teams, people } = await this.prepare(plan, 'save');
       applySelections(teams, data.selections);
       setOrganRoles(teams, people);
       if (id === undefined) {
-        if (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 255) {
-          throw new ValidationError('Introdu un titlu de cel mult 255 de caractere.');
-        }
         const schedule = await this.roster.createSchedule(data.title.trim(), plan, userId);
         id = schedule.id;
       } else {
+        if (replacePlan) await this.teams.updatePlan(id, data.title.trim(), plan);
         await this.roster.deleteSlotsBySchedule(id);
       }
       await this.teams.insertTeams(id, teams);

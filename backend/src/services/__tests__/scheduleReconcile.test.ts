@@ -99,3 +99,10 @@ describe('reconciler', () => {
     await expect(reconciler.idle()).resolves.toBeUndefined();
   });
 });
+
+it('keeps vocal part changes silent even with old notification keys', () => {
+  const singing = (roleKey: string) => new Map([[7, [{ ...e('2027-01-03'), kind: 'singing' as const, roleKey }]]]);
+  expect(diffAssignments(singing('team:voice'), singing('team:backup'))).toEqual([]);
+  expect(diffAssignments(singing('team:organVoice'), singing('team:organLead'))).toEqual([]);
+  expect(diffAssignments(singing('team:organ'), singing('team:lead'))).toHaveLength(1);
+});

@@ -17,6 +17,7 @@ test('a leader can load, search and add a singer without putting filters in the 
     const url = new URL(req.url());
     let data: unknown = {};
     if (url.pathname.endsWith('/auth/me')) return route.fallback();
+    if (url.pathname.endsWith('/singing/schedules/list')) data = [];
     if (url.pathname.endsWith('/singing/singers')) {
       if (req.method() === 'PUT') {
         expect(req.postDataJSON()).toMatchObject({ member_id: member.id, lead: true });
@@ -33,7 +34,10 @@ test('a leader can load, search and add a singer without putting filters in the 
     }
     await route.fulfill({ json: { success: true, data } });
   });
-  await page.goto('/dashboard/cantari/singers');
+  await page.goto('/dashboard/cantari/programari');
+  await expect(page.getByRole('link', { name: 'Cântăreți', exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Gestionează cântăreții' }).click();
+  await expect(page.getByRole('link', { name: 'Înapoi la programări' })).toBeVisible();
   await page.getByRole('button', { name: /Adaugă persoană/ }).click();
   await expect(page.getByRole('option', { name: 'Dan Exemplu (M)' })).toBeAttached();
   await page.getByPlaceholder('Caută membru...').fill(' Ana ');
@@ -81,4 +85,56 @@ test('a saved vocal-only plan explains the absence of accompaniment even for mul
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByText(/Voce principală 1/)).toBeVisible();
   await expect(page.getByText(/Acompaniament 0/)).toHaveCount(0);
+});
+
+test('regeneration previews changes repeatedly and only replaces the original draft on save', async ({ page }) => {
+  const plan = {
+    start: '2027-01-03', end: '2027-01-03', days: [{ dayOfWeek: 0, services: ['Seara'] }],
+    lead: 1, backup: 0, organ: false, exceptions: [],
+  };
+  const people = ['Ana', 'Dan'].map((name, i) => ({ id: i + 1, name, lead: !i, backup: false, organ: !!i }));
+  const voice = { role: 'lead', member: 1, candidates: [1] };
+  const instrument = { role: 'organ', member: 2, candidates: [2] };
+  let saved = false;
+  let previews = 0;
+  const view = (organ: boolean) => ({ people, teams: [
+    { date: plan.start, service: 'Seara', seats: organ ? [voice, instrument] : [voice] },
+  ] });
+  await page.route('**/api/v1/**', async route => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    if (path.endsWith('/auth/me')) return route.fallback();
+    let data: unknown = {};
+    if (path.endsWith('/singing/schedules/4')) data = {
+      id: 4, title: 'Test', status: 'draft', updated_at: 'v1', start_date: plan.start, end_date: plan.end,
+      config: { teamPlan: { ...plan, organ: saved } }, teamView: view(saved),
+    };
+    if (path.endsWith('/singing/singers')) data = people.map(p => ({ ...p, member_id: p.id, member_name: p.name }));
+    if (path.endsWith('/teams/preview')) {
+      previews++;
+      expect(req.postDataJSON().plan).toMatchObject({ ...plan, organ: true });
+      data = view(true);
+    }
+    if (path.endsWith('/teams/4')) {
+      expect(req.method()).toBe('PUT');
+      expect(req.postDataJSON()).toMatchObject({ regenerate: true, version: 'v1', selections: [[1, 2]], plan: { ...plan, organ: true } });
+      saved = true;
+      data = { id: 4 };
+    }
+    await route.fulfill({ json: { success: true, data } });
+  });
+  await page.goto('/dashboard/cantari/programari/4');
+  const regenerate = page.getByRole('button', { name: 'Regenerează', exact: true });
+  await regenerate.click();
+  await page.getByRole('switch', { name: 'Include acompaniament' }).press('Space');
+  await page.getByText('Generează echipele').click();
+  await regenerate.click();
+  const replace = page.getByText('Înlocuiește ciorna', { exact: true });
+  await expect(replace).toBeEnabled();
+  expect(previews).toBe(2);
+  expect(saved).toBe(false);
+  await replace.click();
+  await expect(page.getByText('Configurația inițială')).toBeVisible();
+  await expect(page.getByText('Acompaniament prin rotație')).toBeVisible();
+  expect(saved).toBe(true);
 });

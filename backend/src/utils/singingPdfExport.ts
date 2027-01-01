@@ -5,6 +5,7 @@
  * Generates PDF documents for singing schedules using Puppeteer with HTML template
  */
 
+import { memberSingingRole } from './memberSingingRole';
 import puppeteer from 'puppeteer';
 import * as fs from 'fs/promises';
 import * as path from 'path';
@@ -55,6 +56,29 @@ function formatPeriod(startDate: string, endDate: string): string {
   return `${fmt(start)} — ${fmt(end)}`;
 }
 
+function serviceHtml(schedule: ScheduleWithDetails, slotId: number) {
+  // Seat position also reveals the vocal part. Order the voices by name.
+  const assigned = schedule.assignments.filter(a => a.slot_id === slotId);
+  const voices = assigned.filter(a => a.team_role === 'lead' || a.team_role === 'backup')
+    .map(a => a.member_name).sort((a, b) => a.localeCompare(b, 'ro'));
+  const musicians = assigned.filter(a => a.team_role !== 'lead' && a.team_role !== 'backup');
+  const plan = schedule.config.teamPlan;
+  const missing = plan ? plan.lead + plan.backup - voices.length : 0;
+  const lines: string[] = [];
+  if (voices.length || missing > 0) {
+    lines.push('<strong>Voci</strong>', ...voices.map(name => '<div>' + escapeHtml(name) + '</div>'));
+    if (missing > 0) lines.push('<div>Locuri libere · ' + missing + '</div>');
+  }
+  for (const person of musicians) {
+    const { label } = memberSingingRole(person.team_role);
+    lines.push(`<div class="accompaniment"><strong>${label}</strong><br>${escapeHtml(person.member_name)}</div>`);
+  }
+  if (plan?.organ && !musicians.length) {
+    lines.push('<div class="accompaniment"><strong>Acompaniament</strong><br>Loc liber</div>');
+  }
+  return lines.join('');
+}
+
 function buildTableHtml(
   schedule: ScheduleWithDetails,
 ): string {
@@ -99,13 +123,7 @@ function buildTableHtml(
         continue;
       }
 
-      const labels = { lead: 'Voce principală', backup: 'Voce de fundal', organ: 'Acompaniament', organLead: 'Acompaniament și voce principală', organBackup: 'Acompaniament și voce de fundal' };
-      const assigned = schedule.assignments.filter(a => a.slot_id === slot.id);
-      const plan = schedule.config.teamPlan;
-      const vacancies = plan ? plan.lead + plan.backup + Number(plan.organ) - assigned.length : 0;
-      html += '<td>' + assigned.map(m =>
-        `<div><strong>${labels[m.team_role]}</strong> · ${escapeHtml(m.member_name)}</div>`
-      ).join('') + (vacancies > 0 ? '<div>Locuri libere · ' + vacancies + '</div>' : '') + '</td>';
+      html += '<td>' + serviceHtml(schedule, slot.id) + '</td>';
     }
     html += `\n  </tr>`;
   }
@@ -114,7 +132,7 @@ function buildTableHtml(
   return html;
 }
 
-async function generateScheduleHtml(
+export async function generateScheduleHtml(
   schedule: ScheduleWithDetails,
 ): Promise<string> {
   const templatePath = path.join(__dirname, '../templates/singing-schedule-pdf.html');

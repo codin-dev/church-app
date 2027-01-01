@@ -56,7 +56,7 @@ describe.skipIf(!binDir)('ScheduleNotificationRepository', () => {
     await db.query("INSERT INTO singing_assignments(slot_id,member_id,team_role) VALUES ($1,$2,'lead')", [slot,singer]);
     const before = await repository.currentAssignments('singing', schedule, TODAY);
     expect([...before.keys()]).toEqual([singer]);
-    expect(before.get(singer)![0].roleKey).toBe('team:lead');
+    expect(before.get(singer)![0].roleKey).toBe('team:voice');
     await repository.recordChanges('singing', schedule, [{ memberId: singer, added: before.get(singer)!, removed: [] }]);
     await db.query('INSERT INTO singers(member_id,lead,backup) VALUES ($1,false,true)',[singer]);
     const now = await repository.currentAssignments('singing', schedule, TODAY);
