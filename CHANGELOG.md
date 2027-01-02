@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+## [1.10.2] - 2027-01-02
+
 - Dashboard cards open the corresponding member or pending-request lists with the matching filters already selected; personal profile and certificate cards are clickable across their entire surface.
 - Choose which singers are eligible for each new or regenerated schedule from the existing setup form.
 
