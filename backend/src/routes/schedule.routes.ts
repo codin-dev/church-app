@@ -3,8 +3,14 @@ import { ScheduleController } from '../controllers/ScheduleController';
 import { ScheduleAIController } from '../controllers/ScheduleAIController';
 import { authenticate, authorize } from '../middleware/auth';
 
+import { PersonalAvailabilityController } from '../controllers/PersonalAvailabilityController';
+
 const router = Router();
+const availability = new PersonalAvailabilityController();
 const controller = new ScheduleController();
+
+router.get('/coordinator', authenticate, authorize('manage_schedules'), availability.coordinator('preaching'));
+router.put('/coordinator', authenticate, authorize('manage_schedules'), availability.setCoordinator('preaching'));
 const aiController = new ScheduleAIController();
 
 // Static routes MUST be before parameterized routes to avoid conflicts

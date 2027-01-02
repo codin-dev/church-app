@@ -2,6 +2,8 @@ import { prepareConnectionEnv, createPool } from './connection';
 
 /** Tables intentionally left empty: table -> reason. A new table without a seed must be added here with a reason. */
 export const INTENTIONALLY_EMPTY: Record<string, string> = {
+  personal_unavailabilities: "created by members from their own accounts",
+  schedule_coordinators: "designated by schedule managers",
   notification_queue: "created only for pending deliveries and retry history",
   notification_windows: "created on demand for approval notification grouping",
   geocoding_batches: 'created only when staff request an address comparison',

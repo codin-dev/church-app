@@ -39,6 +39,9 @@ const validity = '\n\nAcest link este valabil timp de {validity} și poate fi fo
 export const catalog = {
   preaching: schedule('Predică și îndemn', 'Ați fost programat să slujiți', 'Programare: Predică și Îndemn', 'Programare: {date}. Detalii in aplicatie.'),
   singing: schedule('Cântări', 'Ați fost programat să slujiți', 'Programare: Cântări', 'Programare: {date}. Detalii in aplicatie.'),
+  availabilityConflict: { section: 'schedule', label: 'Indisponibilitate după programare', channels: ['push','email','sms'], enabled: ['push','email','sms'],
+    fields: { title: 'Indisponibilitate în programare', subject: 'Indisponibilitate în programare',
+      body: '{summary} Verifică programarea.', message: '{summary} Verifică programarea:', text: '{summary} Verifică programarea în aplicație.' } },
   scheduleChange: schedule('Modificare sau anulare', 'S-a schimbat programarea dumneavoastră', 'Modificare în programare', '{change}: {date}. Detalii in aplicatie.'),
   created: agenda('Eveniment nou', 'Agenda: eveniment nou', '{actor} a adăugat: {event}\n{when}'),
   updated: agenda('Eveniment modificat', 'Agenda: eveniment modificat', '{actor} a modificat: {event}\n{when}'),

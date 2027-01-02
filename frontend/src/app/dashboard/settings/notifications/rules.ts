@@ -57,6 +57,7 @@ export function preview(id: string, value: string) {
     values.validity = id === 'reset' ? '1 oră' : '7 zile';
     values.link = 'https://exemplu.ro/reset-password?token=exemplu';
   }
+  if (id === 'availabilityConflict') values.summary = 'Ana Exemplu nu poate participa la cântări pe 06.12.2027.';
   if (id === 'singing') {
     for (const key of ['date', 'summary', 'changes']) values[key] = values[key].replace(/Predic[ăa]/, 'Cântări');
   }

@@ -77,6 +77,7 @@ export function buildMenuCategories(leaderOfThePlural = 'pastorilor'): MenuCateg
       expandedByDefault: true,
       adminExpandedByDefault: true,
       items: [
+        { href: '/dashboard/availability', label: 'Calendarul meu', icon: CalendarDays, permission: null },
         { href: '/dashboard/profile', label: 'Profilul meu', icon: User, permission: null },
         { href: '/dashboard/my-documents', label: 'Documentele mele', icon: FileText, permission: null },
         { href: '/dashboard/requests', label: 'Adeverințele mele', icon: ScrollText, permission: null, hiddenWith: CERTIFICATE_STAFF_PERMISSIONS },

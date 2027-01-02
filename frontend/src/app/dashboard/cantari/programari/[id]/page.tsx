@@ -115,6 +115,7 @@ export default function SingingSchedulePage() {
     const config: Record<string, { bg: string; text: string; label: string }> = {
       draft: { bg: 'bg-slate-100', text: 'text-slate-700', label: 'Ciornă' },
       approved: { bg: 'bg-green-100', text: 'text-green-800', label: 'Aprobat' },
+      published: { bg: 'bg-green-100', text: 'text-green-800', label: 'Publicat' },
       archived: { bg: 'bg-slate-100', text: 'text-slate-500', label: 'Arhivat' },
     };
     const c = config[status] || { bg: 'bg-slate-100', text: 'text-slate-500', label: status };

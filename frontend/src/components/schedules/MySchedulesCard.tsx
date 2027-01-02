@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CalendarClock, ChevronDown } from 'lucide-react';
 import { mySchedulesApi } from '@/lib/api/mySchedules';
@@ -39,6 +40,7 @@ export default function MySchedulesCard() {
           <p className="text-sm text-slate-600">Când sunteți programat să slujiți</p>
         </div>
       </div>
+      <Link href="/dashboard/availability" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink mb-2">Deschide calendarul meu →</Link>
       {upcoming.length > 0 ? (
         <ScheduleEntryList entries={upcoming} />
       ) : (

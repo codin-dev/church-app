@@ -1,5 +1,7 @@
 'use client';
 
+import ScheduleCoordinator from '@/components/schedules/ScheduleCoordinator';
+
 import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -54,6 +56,8 @@ export default function SingingSchedulesPage() {
         return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800">Ciornă</span>;
       case 'approved':
         return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Aprobat</span>;
+      case 'published':
+        return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Publicat</span>;
       case 'archived':
         return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500 italic">Arhivat</span>;
       default:
@@ -77,6 +81,7 @@ export default function SingingSchedulesPage() {
         </div>
       </div>
 
+      <ScheduleCoordinator kind="singing"/>
       {loading ? (
         <div className="flex items-center justify-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>

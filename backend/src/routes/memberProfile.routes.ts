@@ -4,8 +4,15 @@ import { MemberProfileController } from '../controllers/MemberProfileController'
 import { authenticate } from '../middleware/auth';
 import { validate } from '../middleware/validation';
 
+import { PersonalAvailabilityController } from '../controllers/PersonalAvailabilityController';
+
 const router = Router();
+const availability = new PersonalAvailabilityController();
 const memberProfileController = new MemberProfileController();
+
+router.get('/me/availability', authenticate, availability.list);
+router.post('/me/availability', authenticate, availability.add);
+router.delete('/me/availability/:id', authenticate, availability.remove);
 
 // Protected routes - require authentication
 router.get('/me', authenticate, memberProfileController.getProfile);
