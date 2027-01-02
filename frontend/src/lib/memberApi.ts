@@ -1,6 +1,7 @@
 import { api } from './api';
 import { Member, ApiResponse } from '@/types';
 import { API_BASE } from './apiBase';
+import type { MemberStatusFilter } from './memberListFilters';
 import type { MemberStatusValue, statusPayload } from './memberStatusChange';
 
 export interface MemberStatusImpact {
@@ -34,7 +35,7 @@ export const memberApi = {
     isRegistered?: boolean;
     minAge?: number;
     maxAge?: number;
-    memberStatus?: 'active' | 'transfer' | 'excluded' | 'deceased' | 'manual' | 'all';
+    memberStatus?: MemberStatusFilter;
     sortBy?: string;
     sortOrder?: 'ASC' | 'DESC';
     includeRoles?: boolean;

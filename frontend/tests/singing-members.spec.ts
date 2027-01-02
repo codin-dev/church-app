@@ -126,7 +126,9 @@ test('regeneration previews changes repeatedly and only replaces the original dr
   await page.goto('/dashboard/cantari/programari/4');
   const regenerate = page.getByRole('button', { name: 'Regenerează', exact: true });
   await regenerate.click();
-  await page.getByRole('switch', { name: 'Include acompaniament' }).press('Space');
+  const accompaniment = page.getByRole('switch', { name: 'Include acompaniament' });
+  await expect(accompaniment).toBeEnabled();
+  await accompaniment.press('Space');
   await page.getByText('Generează echipele').click();
   await regenerate.click();
   const replace = page.getByText('Înlocuiește ciorna', { exact: true });
@@ -137,4 +139,68 @@ test('regeneration previews changes repeatedly and only replaces the original dr
   await expect(page.getByText('Configurația inițială')).toBeVisible();
   await expect(page.getByText('Acompaniament prin rotație')).toBeVisible();
   expect(saved).toBe(true);
+});
+
+test('a schedule can use a local selection in the existing setup and reopen it when regenerating', async ({ page }) => {
+  const people = ['Ana Exemplu', 'Dan Exemplu', 'Mara Exemplu'].map((name, i) => ({
+    id: i + 1, name, lead: true, backup: !i, organ: i === 1,
+  }));
+  const singers = people.map(person => ({ ...person, member_id: person.id, member_name: person.name }));
+  const teamPlan = {
+    start: '2027-01-03', end: '2027-01-03', days: [{ dayOfWeek: 0, services: ['Seara'] }],
+    lead: 1, backup: 0, organ: true, exceptions: [], singerIds: [1, 3],
+  };
+  const previews: number[][] = [];
+  await page.route('**/api/v1/**', async route => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    if (path.endsWith('/auth/me')) return route.fallback();
+    let data: unknown = {};
+    if (path.endsWith('/singing/singers')) data = singers;
+    if (path.endsWith('/teams/preview')) {
+      const plan = req.postDataJSON().plan;
+      previews.push(plan.singerIds);
+      data = { people: people.filter(p => plan.singerIds.includes(p.id)), teams: [] };
+    }
+    if (path.endsWith('/singing/schedules/4')) data = {
+      id: 4, title: 'Test', status: 'draft', updated_at: 'v1', start_date: teamPlan.start, end_date: teamPlan.end,
+      config: { teamPlan }, teamView: { people: [people[0], people[2]], teams: [] },
+    };
+    return route.fulfill({ json: { success: true, data } });
+  });
+
+  await page.goto('/dashboard/cantari/programari/new');
+  const selector = page.getByText('Cântăreți pentru această programare', { exact: true });
+  const generate = page.getByRole('button', { name: /Generează echipele/ });
+  const ana = page.getByRole('checkbox', { name: 'Ana Exemplu' });
+  const dan = page.getByRole('checkbox', { name: 'Dan Exemplu' });
+  await expect(page.getByText('3 din 3 selectați')).toBeVisible();
+  await expect(ana).toBeHidden();
+  await expect(generate).toBeEnabled();
+  await selector.click();
+  await expect(dan).toBeChecked();
+  await page.getByRole('radio', { name: 'Cu titular' }).press('Space');
+  await page.getByLabel('Titular la acompaniament').selectOption('2');
+  await dan.uncheck();
+  await expect(page.getByText('2 din 3 selectați')).toBeVisible();
+  await expect(page.getByLabel('Titular la acompaniament')).toBeHidden();
+  await expect(page.getByText(/Nicio persoană selectată nu are rol de acompaniament/)).toBeVisible();
+  await generate.click();
+  await expect(page.getByText('Cântăreți selectați (2)')).toBeVisible();
+
+  await page.goto('/dashboard/cantari/programari/4');
+  await page.getByRole('button', { name: 'Regenerează', exact: true }).click();
+  await expect(page.getByText('2 din 3 selectați')).toBeVisible();
+  await selector.click();
+  await expect(dan).not.toBeChecked();
+  await dan.check();
+  await expect(page.getByText('3 din 3 selectați')).toBeVisible();
+  await page.getByRole('button', { name: 'Deselectează-i pe toți' }).click();
+  await expect(generate).toBeDisabled();
+  await page.getByRole('button', { name: 'Selectează-i pe toți', exact: true }).click();
+  await expect(ana).toBeChecked();
+  await ana.uncheck();
+  await generate.click();
+  await expect(page.getByText('Cântăreți selectați (2)')).toBeVisible();
+  expect(previews).toEqual([[1, 3], [2, 3]]);
 });

@@ -10,6 +10,7 @@ import { confirmAction } from '@/components/feedback/feedback';
 import TeamReview from '../TeamReview';
 import Exceptions from './components/Exceptions';
 import TeamComposition from './components/TeamComposition';
+import SingerSelection from './components/SingerSelection';
 
 const primary = 'bg-brand hover:bg-brand-deep text-white px-5 min-h-12 rounded-xl font-semibold text-sm inline-flex items-center gap-2 justify-center disabled:opacity-50';
 const field = 'mt-1 block w-full min-w-0 border border-line-strong rounded-xl px-3 min-h-11 bg-white text-sm font-normal';
@@ -37,6 +38,8 @@ export default function TeamGenerator(props: Props) {
   const [plan, setPlan] = useState(() => draft?.config.teamPlan ?? initialPlan());
   const [title, setTitle] = useState(draft?.title ?? '');
   const [singers, setSingers] = useState<Singer[]>([]);
+  const selectedIds = plan.singerIds && new Set(plan.singerIds);
+  const selectedSingers = selectedIds ? singers.filter(singer => selectedIds.has(singer.member_id)) : singers;
   const [withPrimary, setWithPrimary] = useState(!!(plan.organ && plan.primaryOrganistId));
   const [view, setView] = useState<TeamView>();
   const [edited, setEdited] = useState(false);
@@ -49,8 +52,28 @@ export default function TeamGenerator(props: Props) {
   useEffect(() => {
     singingApi.singers().then(({ data = [] }) => {
       setSingers(data);
+      const saved = draft?.config.teamPlan;
+      const primary = saved?.primaryOrganistId;
+      if (primary && (!data.some(singer => singer.member_id === primary && singer.organ) ||
+        saved?.singerIds && !saved.singerIds.includes(primary))) {
+        setWithPrimary(false);
+        setPlan(current => ({ ...current, primaryOrganistId: undefined }));
+      }
     }).catch(() => setError('Lista cântăreților nu a putut fi încărcată.')).finally(() => setBusy(false));
-  }, []);
+  }, [draft]);
+
+  function selectSingers(singerIds?: number[]) {
+    const primary = plan.primaryOrganistId;
+    if (primary && singerIds && !singerIds.includes(primary)) {
+      setWithPrimary(false);
+      patch({ singerIds, primaryOrganistId: undefined });
+    } else {
+      if (withPrimary && !singers.some(singer => singer.organ && (!singerIds || singerIds.includes(singer.member_id)))) {
+        setWithPrimary(false);
+      }
+      patch({ singerIds });
+    }
+  }
 
   function toggle(dayOfWeek: number, label: string) {
     const current = plan.days.find(d => d.dayOfWeek === dayOfWeek)?.services ?? [];
@@ -149,9 +172,10 @@ export default function TeamGenerator(props: Props) {
                 {weekdays.slice(1).map((day, i) => <div key={day} className="mt-3 text-sm flex flex-wrap items-center justify-between gap-2">{day}{services(i + 1)}</div>)}
               </details>
             </section>
-            <Exceptions plan={plan} singers={singers} change={patch}/>
+            {singers.length > 0 && <SingerSelection singers={singers} selectedIds={plan.singerIds} onChange={selectSingers}/>}
+            <Exceptions plan={plan} singers={singers} selectedSingers={selectedSingers} change={patch}/>
           </div>
-          <TeamComposition plan={plan} singers={singers} withPrimary={withPrimary}
+          <TeamComposition plan={plan} singers={selectedSingers} withPrimary={withPrimary}
             onChange={patch} onModeChange={value => {
               setWithPrimary(value);
               if (!value) patch({ primaryOrganistId: undefined });
@@ -161,8 +185,8 @@ export default function TeamGenerator(props: Props) {
           <p className="text-sm text-slate-600">{!busy && !singers.length
             ? 'Adaugă persoane din „Gestionează cântăreții” pe pagina de programări.'
             : null}</p>
-          <button className={primary} disabled={!singers.length || !count || !plan.days.length || !plan.start || !plan.end ||
-            (plan.organ && withPrimary && !singers.some(s => s.organ && s.member_id === plan.primaryOrganistId))}
+          <button className={primary} disabled={!selectedSingers.length || !count || !plan.days.length || !plan.start || !plan.end ||
+            (plan.organ && withPrimary && !selectedSingers.some(s => s.organ && s.member_id === plan.primaryOrganistId))}
             onClick={() => submit(false)}>{busy ? 'Se încarcă…' : 'Generează echipele'} <ArrowRight size={17}/></button>
         </div>
       </fieldset>}

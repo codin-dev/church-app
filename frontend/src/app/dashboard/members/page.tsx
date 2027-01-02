@@ -2,6 +2,7 @@
 
 import { notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { memberApi } from '@/lib/memberApi';
 import { Member } from '@/types';
 import Link from 'next/link';
@@ -10,7 +11,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import Pagination from '@/components/ui/Pagination';
 import ListPageHeader, { listCardClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/ListPageHeader';
 import { useNewRecordCheck } from '@/hooks/useNewRecordCheck';
-import MembersFilters, { DEFAULT_MEMBER_FILTERS, MemberFilters } from '@/components/members/MembersFilters';
+import MembersFilters from '@/components/members/MembersFilters';
+import { DEFAULT_MEMBER_FILTERS, memberFiltersFromQuery, type MemberFilters } from '@/lib/memberListFilters';
 import MembersMobileList from '@/components/members/MembersMobileList';
 import MembersTable, { MemberSortField, SortDirection } from '@/components/members/MembersTable';
 import DeleteMemberModal from '@/components/members/DeleteMemberModal';
@@ -19,6 +21,11 @@ import TagPicker from '@/components/members/tags/TagPicker';
 const PAGE_SIZE = 20;
 
 export default function MembersPage() {
+  const params = useSearchParams();
+  return <MembersList key={params.toString()} initialFilters={memberFiltersFromQuery(params)} />;
+}
+
+function MembersList({ initialFilters }: { initialFilters: MemberFilters }) {
   const { hasPermission } = useAuth();
   const { isNew: isNewMember } = useNewRecordCheck('members');
   const [members, setMembers] = useState<Member[]>([]);
@@ -31,7 +38,7 @@ export default function MembersPage() {
   const [memberToDelete, setMemberToDelete] = useState<Member | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [tagTarget, setTagTarget] = useState<Member | null>(null);
-  const [filters, setFilters] = useState<MemberFilters>(DEFAULT_MEMBER_FILTERS);
+  const [filters, setFilters] = useState<MemberFilters>(initialFilters);
   const [sortField, setSortField] = useState<MemberSortField>('full_name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 

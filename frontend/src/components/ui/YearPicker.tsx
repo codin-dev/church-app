@@ -1,15 +1,18 @@
+import type { YearSelection } from '@/hooks/useYearFilter';
+
 interface YearPickerProps {
   years: number[];
   currentYear: number;
-  selectedYear: number;
-  onSelect: (year: number) => void;
+  selectedYear: YearSelection;
+  onSelect: (year: YearSelection) => void;
+  allowAll?: boolean;
 }
 
 /** One button per year, the current one marked "curent" — same look as the registry year picker. */
-export default function YearPicker({ years, currentYear, selectedYear, onSelect }: YearPickerProps) {
+export default function YearPicker({ years, currentYear, selectedYear, onSelect, allowAll = false }: YearPickerProps) {
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Anul">
-      {years.map(year => {
+      {(allowAll ? ['all' as const, ...years] : years).map(year => {
         const selected = year === selectedYear;
         return (
           <button
@@ -21,7 +24,7 @@ export default function YearPicker({ years, currentYear, selectedYear, onSelect 
               selected ? 'choice-selected text-brand-ink' : 'border-line-strong bg-white text-slate-800 hover:bg-slate-50'
             }`}
           >
-            {year === currentYear ? `${year} · curent` : year}
+            {year === 'all' ? 'Toți anii' : year === currentYear ? `${year} · curent` : year}
           </button>
         );
       })}

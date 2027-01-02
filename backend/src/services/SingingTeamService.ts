@@ -14,7 +14,12 @@ export class SingingTeamService {
 
   private async prepare(plan: TeamPlan, mode: 'restore' | 'preview' | 'save') {
     validatePlan(plan);
-    const roster = await this.roster.singers();
+    const singers = await this.roster.singers();
+    const selectedIds = plan.singerIds && new Set(plan.singerIds);
+    const roster = selectedIds ? singers.filter(singer => selectedIds.has(singer.member_id)) : singers;
+    if (selectedIds && !roster.length && mode !== 'restore') {
+      throw new ValidationError('Nicio persoană selectată nu mai este în lista cântăreților.');
+    }
     const ids = [...new Set(roster.map(m => m.member_id))];
     const absent = await this.schedules.getUnavailabilities(ids, plan.start, plan.end);
     const result = buildTeams(plan, roster, absent, mode === 'restore');
