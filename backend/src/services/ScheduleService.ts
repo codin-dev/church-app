@@ -34,6 +34,10 @@ export class ScheduleService {
   }
 
   async generateSlots(scheduleId: number): Promise<(Schedule & { slots: ScheduleSlot[] }) | null> {
+    return scheduleWrite(() => this.generateSlotsLocked(scheduleId));
+  }
+
+  private async generateSlotsLocked(scheduleId: number) {
     // 1. Get the schedule to read config
     const schedule = await this.scheduleRepository.findById(scheduleId);
     if (!schedule) {

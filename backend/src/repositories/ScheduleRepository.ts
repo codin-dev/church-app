@@ -37,6 +37,7 @@ export interface MemberUnavailability {
   reason: string | null;
   created_by: number;
   created_at: Date;
+  personal?: boolean;
 }
 
 export interface UnavailabilityWithName extends MemberUnavailability {
@@ -53,10 +54,22 @@ export interface ScheduleRoleType {
   ministry_role_name: string;
 }
 
+// Personal periods are expanded only inside the requested scheduling window.
+const availabilityRows = `WITH availability AS (
+  SELECT id, member_id, unavailable_date, service_label, reason, created_by, created_at, false AS personal
+  FROM member_unavailabilities WHERE member_id=ANY($1::int[]) AND unavailable_date BETWEEN $2::date AND $3::date
+  UNION ALL
+  SELECT p.id, p.member_id, d.day::date, NULL, NULL, p.created_by, p.created_at, true
+  FROM personal_unavailabilities p
+  CROSS JOIN LATERAL generate_series(greatest(p.start_date,$2::date)::timestamp,
+    least(p.end_date,$3::date)::timestamp, interval '1 day') AS d(day)
+  WHERE p.member_id=ANY($1::int[]) AND p.start_date <= $3::date AND p.end_date >= $2::date
+)`;
+
 export class ScheduleRepository {
   async findAll(): Promise<ScheduleListItem[]> {
     const result = await db().query(
-      `SELECT s.*,
+      `SELECT s.*, s.start_date::text AS start_date, s.end_date::text AS end_date,
               COALESCE(m.full_name, u.email, 'Unknown') as created_by_name
        FROM schedules s
        LEFT JOIN users u ON s.created_by = u.id
@@ -78,7 +91,7 @@ export class ScheduleRepository {
 
   async findById(id: number): Promise<(Schedule & { slots: ScheduleSlot[] }) | null> {
     const scheduleResult = await db().query(
-      'SELECT * FROM schedules WHERE id = $1',
+      'SELECT *, start_date::text AS start_date, end_date::text AS end_date FROM schedules WHERE id = $1',
       [id]
     );
 
@@ -89,7 +102,7 @@ export class ScheduleRepository {
     const schedule = scheduleResult.rows[0];
 
     const slotsResult = await db().query(
-      `SELECT ss.*,
+      `SELECT ss.*, ss.slot_date::text AS slot_date,
               m.full_name as member_name,
               srt.name as role_type_name
        FROM schedule_slots ss
@@ -231,16 +244,10 @@ export class ScheduleRepository {
   ): Promise<MemberUnavailability[]> {
     if (memberIds.length === 0) return [];
 
-    const placeholders = memberIds.map((_, i) => `$${i + 1}`).join(', ');
-    const params: unknown[] = [...memberIds, startDate, endDate];
-
     const result = await db().query(
-      `SELECT * FROM member_unavailabilities
-       WHERE member_id IN (${placeholders})
-         AND unavailable_date >= $${memberIds.length + 1}
-         AND unavailable_date <= $${memberIds.length + 2}
-       ORDER BY unavailable_date`,
-      params
+      availabilityRows + `SELECT a.*, a.unavailable_date::text AS unavailable_date
+        FROM availability a ORDER BY a.unavailable_date`,
+      [memberIds, startDate, endDate]
     );
     return result.rows;
   }
@@ -252,18 +259,10 @@ export class ScheduleRepository {
   ): Promise<UnavailabilityWithName[]> {
     if (memberIds.length === 0) return [];
 
-    const placeholders = memberIds.map((_, i) => `$${i + 1}`).join(', ');
-    const params: unknown[] = [...memberIds, startDate, endDate];
-
     const result = await db().query(
-      `SELECT mu.*, m.full_name as member_name
-       FROM member_unavailabilities mu
-       JOIN members m ON m.id = mu.member_id
-       WHERE mu.member_id IN (${placeholders})
-         AND mu.unavailable_date >= $${memberIds.length + 1}
-         AND mu.unavailable_date <= $${memberIds.length + 2}
-       ORDER BY mu.unavailable_date`,
-      params
+      availabilityRows + `SELECT a.*, a.unavailable_date::text AS unavailable_date, m.full_name AS member_name
+        FROM availability a JOIN members m ON m.id=a.member_id ORDER BY a.unavailable_date`,
+      [memberIds, startDate, endDate]
     );
     return result.rows;
   }

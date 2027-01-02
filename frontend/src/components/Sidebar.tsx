@@ -55,6 +55,8 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
   const isRail = isCollapsed && !isMobileOpen;
 
   const isVisible = (item: MenuItem) => {
+    if (item.href === '/dashboard/availability' && church.disabledModules.includes('songs') &&
+        church.disabledModules.includes('schedules')) return false;
     if (item.module && church.disabledModules.includes(item.module)) return false;
     if (item.requiresAll && !item.requiresAll.every(hasPermission)) return false;
     if (item.hiddenWith && hasAnyPermission(hasPermission, item.hiddenWith)) return false;

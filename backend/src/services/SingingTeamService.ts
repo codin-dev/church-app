@@ -1,4 +1,4 @@
-import { joinTransaction } from '../access/transaction';
+import { scheduleWrite } from './scheduleChangeHooks';
 import { SingingRepository } from '../repositories/SingingRepository';
 import { SingingTeamRepository } from '../repositories/SingingTeamRepository';
 import { ScheduleRepository } from '../repositories/ScheduleRepository';
@@ -60,7 +60,7 @@ export class SingingTeamService {
 
   async save(data: { regenerate?: boolean; title: string; plan: TeamPlan; selections: (number | null)[][]; version: string },
     userId: number, id?: number) {
-    return joinTransaction(async () => {
+    return scheduleWrite(async () => {
       const saved = id === undefined ? undefined : await this.teams.lockDraft(id, data.version);
       const replacePlan = id === undefined || data.regenerate === true;
       const plan: TeamPlan = replacePlan ? data.plan : saved;

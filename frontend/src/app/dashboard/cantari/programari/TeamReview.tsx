@@ -64,6 +64,9 @@ export default function TeamReview({ view, onChange, plan, preview = false }: Pr
             <span className="inline-flex items-center gap-2 text-sm text-brand-ink">
               {team.service === 'Seara' ? <Moon size={16}/> : <Sun size={16}/>}{service}</span>
           </header>
+          {!!team.unavailable?.length && <p className="px-4 pt-3 text-xs text-amber-900">
+            Indisponibili: {team.unavailable.map(id => names.get(id)).filter(Boolean).join(', ')}
+          </p>}
           <div className="grid sm:grid-cols-2 gap-3 p-4">
             {team.seats.map(({ role, member, candidates, reason, primary }, j) => {
               const available = candidates.filter(id => id === member || !assigned.has(id));

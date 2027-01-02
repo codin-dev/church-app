@@ -102,6 +102,14 @@ describe.skipIf(!binDir && !mustRun)('persistent address geocoding', () => {
       throw new Error('interrupted');
     }).batch(1)).rejects.toThrow('interrupted');
     expect(second).not.toHaveBeenCalled();
+    // Destroying the failed client returns before PostgreSQL finishes closing its session.
+    // Wait for that session's lock to disappear before starting the recovery batch.
+    await vi.waitFor(async () => {
+      const locks = await db.query(`
+        SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted
+          AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`);
+      expect(locks.rows).toHaveLength(0);
+    }, { timeout: 3000 });
     await service(second).batch(1);
     expect(second).toHaveBeenCalledTimes(1);
     expect(await locations()).toHaveLength(1);

@@ -1,5 +1,7 @@
 'use client';
 
+import ScheduleCoordinator from '@/components/schedules/ScheduleCoordinator';
+
 import ListStatus from '@/components/ui/ListStatus';
 import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
@@ -96,6 +98,7 @@ export default function SchedulesPage() {
         </button>
       </div>
 
+      <ScheduleCoordinator kind="preaching"/>
       {loading || loadFailed ? (
         <ListStatus loading={loading} message="Nu am putut încărca programările." retry={loadSchedules} />
       ) : schedules.length === 0 ? (

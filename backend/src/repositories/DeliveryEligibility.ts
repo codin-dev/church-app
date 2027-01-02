@@ -16,6 +16,13 @@ export class DeliveryEligibility {
       return result.rows.length > 0;
     }
     if (job.userId) {
+      // A replacement may have been designated while the alert was queued.
+      if (job.ruleId === 'availabilityConflict') {
+        const kind = job.permission === 'manage_singing' ? 'singing' : 'preaching';
+        const current = await pool.query(
+          'SELECT 1 FROM schedule_coordinators WHERE kind=$1 AND user_id=$2', [kind, job.userId]);
+        if (!current.rowCount) return false;
+      }
       const { rows } = await pool.query(
         `SELECT u.notify_push, u.notify_email, u.notify_sms, u.email, m.phone_number
          FROM users u LEFT JOIN members m ON m.id = u.member_id AND NOT m.deleted AND m.member_status = 'active'

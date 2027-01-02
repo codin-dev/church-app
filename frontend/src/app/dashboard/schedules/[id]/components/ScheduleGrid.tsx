@@ -199,17 +199,17 @@ export default function ScheduleGrid({ schedule, poolMembers, unavailableKeys, o
     rowIndexInGroup: number,
   ) => {
     const isPredica = colType === 'predica';
-    const baseClass = 'px-3 py-2 text-sm transition-all duration-150 border-b border-slate-100 whitespace-nowrap';
+    const baseClass = 'px-2 sm:px-3 py-2 text-sm transition-all duration-150 border-b border-slate-100 sm:whitespace-nowrap';
 
     if (!slot) {
       // Empty placeholder cell
       const dimmed = focusedMemberId !== null;
       return (
-        <td
+        <div
           className={`${baseClass} ${isPredica ? 'bg-indigo-50/20' : ''} ${dimmed ? 'opacity-20' : 'text-slate-300'}`}
         >
           —
-        </td>
+        </div>
       );
     }
 
@@ -234,7 +234,7 @@ export default function ScheduleGrid({ schedule, poolMembers, unavailableKeys, o
       const roleTypeId = slot.role_type_id;
       const members = poolMembers[String(roleTypeId)] || [];
       return (
-        <td
+        <div
           key={slot.id}
           className={cellClass}
           onClick={(e) => { e.stopPropagation(); handleCellClick(slot.member_id); }}
@@ -261,7 +261,7 @@ export default function ScheduleGrid({ schedule, poolMembers, unavailableKeys, o
                 const mUnavail = isUnavailableForSlot(m.id, slotDate, slot.service_label, unavailableKeys);
                 return (
                   <option key={m.id} value={m.id}>
-                    {m.name}{mUnavail && <TriangleAlert className="inline h-3.5 w-3.5 ml-1 -mt-0.5 text-amber-600" aria-label="Indisponibil" />}
+                    {m.name}{mUnavail ? ' – Indisponibil' : ''}
                   </option>
                 );
               })}
@@ -275,12 +275,12 @@ export default function ScheduleGrid({ schedule, poolMembers, unavailableKeys, o
           {isUnavailable && <span className="text-xs text-orange-600 mt-0.5 block">Indisponibil</span>}
           {isDuplicate && !isUnavailable && <span className="text-xs text-red-600 mt-0.5 block">Duplicat slujbă</span>}
           {isSameDay && !isDuplicate && !isUnavailable && <span className="text-xs text-amber-600 mt-0.5 block">Duplicat zi</span>}
-        </td>
+        </div>
       );
     }
 
     return (
-      <td
+      <div
         key={slot.id}
         className={cellClass}
         onClick={(e) => { e.stopPropagation(); handleCellClick(slot.member_id); }}
@@ -297,7 +297,7 @@ export default function ScheduleGrid({ schedule, poolMembers, unavailableKeys, o
         {isUnavailable && <span className="text-xs text-orange-600 mt-0.5 block">Indisponibil</span>}
         {isDuplicate && !isUnavailable && <span className="text-xs text-red-600 mt-0.5 block">Duplicat slujbă</span>}
         {isSameDay && !isDuplicate && !isUnavailable && <span className="text-xs text-amber-600 mt-0.5 block">Duplicat zi</span>}
-      </td>
+      </div>
     );
   }, [focusedMemberId, sameServiceDuplicates, sameDayViolations, saving, isDraft, poolMembers, unavailableKeys, handleCellClick, handleChange, schedule.slots]);
 

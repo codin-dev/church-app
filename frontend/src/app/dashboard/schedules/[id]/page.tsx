@@ -24,6 +24,7 @@ export default function ScheduleDetailPage() {
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingImage, setExportingImage] = useState(false);
   const [activeTab, setActiveTab] = useState<'schedule' | 'stats'>('schedule');
+  const [availabilityFailed, setAvailabilityFailed] = useState(false);
   const [unavailableKeys, setUnavailableKeys] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -89,6 +90,8 @@ export default function ScheduleDetailPage() {
 
       setPoolMembers(pool);
 
+      setAvailabilityFailed(false);
+      setUnavailableKeys(new Set());
       // Fetch unavailabilities for all pool members
       const allMemberIds = new Set<number>();
       for (const members of Object.values(pool)) {
@@ -116,7 +119,7 @@ export default function ScheduleDetailPage() {
             setUnavailableKeys(keys);
           }
         } catch {
-          // Non-critical, continue without unavailability data
+          setAvailabilityFailed(true);
         }
       }
     } catch (err) {
@@ -373,9 +376,12 @@ export default function ScheduleDetailPage() {
 
       {/* Tab content */}
       <div>
-        {activeTab === 'schedule' && (
+        {activeTab === 'schedule' && <>
+          {availabilityFailed && <p role="alert" className="mb-3 rounded-xl bg-amber-50 p-3 text-amber-900">
+            Nu am putut verifica indisponibilitățile. <button className="underline" onClick={() => loadData(false)}>Reîncearcă</button>
+          </p>}
           <ScheduleGrid schedule={schedule} poolMembers={poolMembers} unavailableKeys={unavailableKeys} onSlotChange={handleSlotChange} />
-        )}
+        </>}
         {activeTab === 'stats' && (
           <ScheduleStats schedule={schedule} />
         )}
