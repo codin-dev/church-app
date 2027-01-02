@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import Link from 'next/link';
 import { FileText, Info, ScrollText, User, UserCheck, UserPlus, Users, UsersRound } from 'lucide-react';
 import { activityKind } from '@/lib/dashboardActivity';
+import { dashboardStatHref } from '@/lib/dashboardNavigation';
 import AccentRule from '@/components/ui/AccentRule';
 import StatTile from '@/components/ui/StatTile';
 import { useState, useEffect } from 'react';
@@ -60,14 +61,14 @@ export default function DashboardPage() {
 
   const canApproveClaims = hasPermission('approve_account_claims');
   const statCards: { label: string; value: string; icon: typeof User; tile: string; href?: string }[] = [
-    { label: 'Membri Înregistrați Activi', value: stats.registeredMembers.toString(), icon: User, tile: 'bg-brand-50 text-brand-ink' },
-    { label: 'Aparținători Activi', value: stats.relatives.toString(), icon: UsersRound, tile: 'bg-brand-50 text-brand-ink' },
-    { label: 'Foști Membri', value: stats.formerMembers.toString(), icon: Users, tile: 'bg-slate-100 text-slate-600' },
-    { label: 'Cereri Înregistrare', value: stats.pendingRegistrations.toString(), icon: UserPlus, tile: 'bg-amber-50 text-amber-900' },
-    { label: 'Cereri Adeverințe', value: stats.pendingCertificates.toString(), icon: ScrollText, tile: 'bg-amber-50 text-amber-900' },
+    { label: 'Membri Înregistrați Activi', value: stats.registeredMembers.toString(), icon: User, tile: 'bg-brand-50 text-brand-ink', href: dashboardStatHref('registeredMembers', hasPermission) },
+    { label: 'Aparținători Activi', value: stats.relatives.toString(), icon: UsersRound, tile: 'bg-brand-50 text-brand-ink', href: dashboardStatHref('relatives', hasPermission) },
+    { label: 'Foști Membri', value: stats.formerMembers.toString(), icon: Users, tile: 'bg-slate-100 text-slate-600', href: dashboardStatHref('formerMembers', hasPermission) },
+    { label: 'Cereri Înregistrare', value: stats.pendingRegistrations.toString(), icon: UserPlus, tile: 'bg-amber-50 text-amber-900', href: dashboardStatHref('pendingRegistrations', hasPermission) },
+    { label: 'Cereri Adeverințe', value: stats.pendingCertificates.toString(), icon: ScrollText, tile: 'bg-amber-50 text-amber-900', href: dashboardStatHref('pendingCertificates', hasPermission) },
     ...(canApproveClaims ? [{
       label: 'Cereri Activare', value: (stats.pendingAccountClaims ?? 0).toString(), icon: UserCheck,
-      tile: 'bg-amber-50 text-amber-900', href: '/dashboard/account-claims',
+      tile: 'bg-amber-50 text-amber-900', href: dashboardStatHref('pendingAccountClaims', hasPermission),
     }] : []),
   ];
 
@@ -95,7 +96,7 @@ export default function DashboardPage() {
         <MySchedulesCard />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
+          <Link href="/dashboard/profile" className="group block bg-white rounded-2xl shadow-sm p-6 border border-line transition hover:border-brand-200 hover:bg-brand-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
             <div className="flex items-center gap-4 mb-4">
               <div className="bg-brand-50 text-brand-ink w-12 h-12 rounded-2xl flex items-center justify-center">
                 <User className="h-6 w-6" aria-hidden="true" />
@@ -105,15 +106,12 @@ export default function DashboardPage() {
                 <p className="text-sm text-slate-600">Vizualizează și actualizează datele tale</p>
               </div>
             </div>
-            <a
-              href="/dashboard/profile"
-              className="block w-full text-center bg-brand text-white py-2 px-4 rounded-xl hover:bg-brand-deep transition min-h-12"
-            >
+            <span className="flex items-center justify-center w-full text-center bg-brand text-white py-2 px-4 rounded-xl group-hover:bg-brand-deep transition min-h-12">
               Vezi Profil
-            </a>
-          </div>
+            </span>
+          </Link>
 
-          <div className="bg-white rounded-2xl shadow-sm p-6 border border-line">
+          <Link href="/dashboard/requests" className="group block bg-white rounded-2xl shadow-sm p-6 border border-line transition hover:border-brand-200 hover:bg-brand-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
             <div className="flex items-center gap-4 mb-4">
               <div className="bg-amber-50 text-amber-900 w-12 h-12 rounded-2xl flex items-center justify-center">
                 <ScrollText className="h-6 w-6" aria-hidden="true" />
@@ -123,13 +121,10 @@ export default function DashboardPage() {
                 <p className="text-sm text-slate-600">Solicită sau vizualizează adeverințe</p>
               </div>
             </div>
-            <a
-              href="/dashboard/requests"
-              className="block w-full text-center bg-brand text-white py-2 px-4 rounded-xl hover:bg-brand-deep transition min-h-12"
-            >
+            <span className="flex items-center justify-center w-full text-center bg-brand text-white py-2 px-4 rounded-xl group-hover:bg-brand-deep transition min-h-12">
               Vezi Adeverințe
-            </a>
-          </div>
+            </span>
+          </Link>
 
           <MemberProjectsCard />
         </div>

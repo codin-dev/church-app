@@ -191,6 +191,15 @@ describe('private filters', () => {
     }), 2, 10, 'full_name', 'ASC', true);
   });
 
+  it('accepts inactive only as a validated member list filter with view access', async () => {
+    asUser([]);
+    expect((await post('/members/search', { memberStatus: 'inactive' })).status).toBe(403);
+    asUser(['view_members']);
+    expect((await post('/members/search', { memberStatus: 'inactive' })).status).toBe(200);
+    expect(mocks.getMembers).toHaveBeenLastCalledWith(expect.objectContaining({ memberStatus: 'inactive' }), 1, 20, 'full_name', 'ASC', false);
+    expect((await post('/members/search', { memberStatus: 'unknown' })).status).toBe(400);
+  });
+
   it.each(['/reports/members', '/reports/members/enhanced-export'])('protects filtered exports at %s', async path => {
     asUser(['generate_reports']);
     expect((await post(path, {})).status).toBe(403);

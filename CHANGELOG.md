@@ -8,6 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Dashboard cards open the corresponding member or pending-request lists with the matching filters already selected; personal profile and certificate cards are clickable across their entire surface.
 - Fix singer search, show the original team settings and balance male and female participation per service when availability and rotation allow.
 
 ## [1.10.0] - 2027-01-01

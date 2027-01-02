@@ -1,17 +1,20 @@
 import { useMemo, useState } from 'react';
 
+export type YearSelection = number | 'all';
+
 const yearOf = (value: string | null | undefined) => (value ? new Date(value).getFullYear() : NaN);
 
 /**
- * Filters a list by the calendar year of a date field, starting on the current year.
+ * Filters a list by the calendar year of a date field, starting on the current year unless the caller opens all years.
  * `years` holds every year present in the items plus the current and selected ones, newest first.
  */
-export function useYearFilter<T>(items: T[], getDate: (item: T) => string | null | undefined) {
+export function useYearFilter<T>(items: T[], getDate: (item: T) => string | null | undefined, initialAllYears = false) {
   const currentYear = new Date().getFullYear();
-  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [selectedYear, setSelectedYear] = useState<YearSelection>(initialAllYears ? 'all' : currentYear);
 
   const years = useMemo(() => {
-    const found = new Set([currentYear, selectedYear]);
+    const found = new Set([currentYear]);
+    if (selectedYear !== 'all') found.add(selectedYear);
     for (const item of items) {
       const year = yearOf(getDate(item));
       if (!Number.isNaN(year)) found.add(year);
@@ -20,7 +23,7 @@ export function useYearFilter<T>(items: T[], getDate: (item: T) => string | null
   }, [items, getDate, currentYear, selectedYear]);
 
   const visibleItems = useMemo(
-    () => items.filter(item => yearOf(getDate(item)) === selectedYear),
+    () => selectedYear === 'all' ? items : items.filter(item => yearOf(getDate(item)) === selectedYear),
     [items, getDate, selectedYear],
   );
 

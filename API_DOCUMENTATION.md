@@ -100,7 +100,8 @@ Optional member filters include the following.
 - `isRegistered` accepts `true` or `false`.
 - `gender` accepts `M` or `F`.
 - `minAge` and `maxAge` each accept 1 through 120.
-- `maritalStatus`, `memberMethod` and `memberStatus` filter by the corresponding member fields.
+- `maritalStatus` and `memberMethod` filter by the corresponding member fields.
+- `memberStatus` defaults to `active`; it also accepts `transfer`, `excluded`, `deceased`, `manual`, `inactive` (all non-active people who have not been deleted), or `all` (active and inactive).
 - `memberSinceFrom` and `memberSinceTo` specify membership dates in ISO 8601 format.
 - `tags` is a comma-separated string of tag IDs. Members matching any selected tag qualify.
 

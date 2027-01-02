@@ -3,19 +3,7 @@
 import ListToolbar, { ListFilterSelect } from '@/components/ui/ListToolbar';
 import TagFilter from './tags/TagFilter';
 
-export type MemberTypeFilter = 'all' | 'members' | 'relatives';
-export type MemberGenderFilter = 'all' | 'M' | 'F';
-export type MemberStatusFilter = 'active' | 'transfer' | 'excluded' | 'deceased' | 'manual' | 'all';
-
-export interface MemberFilters {
-  type: MemberTypeFilter;
-  gender: MemberGenderFilter;
-  status: MemberStatusFilter;
-  /** Members having any of these tags; empty = no tag filter */
-  tagIds: number[];
-}
-
-export const DEFAULT_MEMBER_FILTERS: MemberFilters = { type: 'members', gender: 'all', status: 'active', tagIds: [] };
+import { DEFAULT_MEMBER_FILTERS, type MemberFilters, type MemberTypeFilter, type MemberGenderFilter, type MemberStatusFilter } from '@/lib/memberListFilters';
 
 interface MembersFiltersProps {
   search: string;
@@ -69,6 +57,7 @@ export default function MembersFilters({ search, onSearchChange, filters, onFilt
       >
         <option value="active">Activi</option>
         <optgroup label="Inactivi">
+          <option value="inactive">Toți inactivii</option>
           <option value="transfer">Transferați</option>
           <option value="excluded">Excluși</option>
           <option value="deceased">Decedați</option>

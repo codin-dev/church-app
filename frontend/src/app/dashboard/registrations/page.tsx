@@ -4,6 +4,7 @@ import { FieldError } from '@/components/feedback/FieldError';
 import { confirmAction, notify } from '@/components/feedback/feedback';
 import ContactMenu from '@/components/ui/ContactMenu';
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { formatRegistryNumber } from '@/lib/registryNumber';
 import { registrationApi } from '@/lib/registrationApi';
 import { RegistrationRequest } from '@/types';
@@ -14,6 +15,11 @@ import YearPicker from '@/components/ui/YearPicker';
 const submittedAt = (registration: RegistrationRequest) => registration.submitted_at;
 
 export default function RegistrationsPage() {
+  const params = useSearchParams();
+  return <RegistrationsList key={params.toString()} initialAllYears={params.get('year') === 'all'} />;
+}
+
+function RegistrationsList({ initialAllYears }: { initialAllYears: boolean }) {
   const [validation, setValidation] = useState('');
   const [registrations, setRegistrations] = useState<RegistrationRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,7 +28,7 @@ export default function RegistrationsPage() {
   const [rejectReason, setRejectReason] = useState('');
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
-  const yearFilter = useYearFilter(registrations, submittedAt);
+  const yearFilter = useYearFilter(registrations, submittedAt, initialAllYears);
 
   useEffect(() => {
     loadRegistrations();
@@ -93,6 +99,7 @@ export default function RegistrationsPage() {
 
       <div className="mb-4">
         <YearPicker
+          allowAll
           years={yearFilter.years}
           currentYear={yearFilter.currentYear}
           selectedYear={yearFilter.selectedYear}

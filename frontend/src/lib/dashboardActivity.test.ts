@@ -16,6 +16,11 @@ test('an activation request has no link without the approval right', () => {
 
 test('registration and certificate requests keep their labels and link to their lists', () => {
   assert.deepEqual(activityKind('registration', can(['view_registrations'])),
-    { label: 'Înregistrare', href: '/dashboard/registrations' });
-  assert.deepEqual(activityKind('certificate', can([])), { label: 'Adeverință', href: '/dashboard/requests' });
+    { label: 'Înregistrare', href: '/dashboard/registrations?status=pending&year=all' });
+  assert.deepEqual(activityKind('certificate', can(['issue_certificates'])), { label: 'Adeverință', href: '/dashboard/requests?status=pending&year=all' });
+});
+
+test('staff activity does not link to a list the viewer cannot access', () => {
+  assert.equal(activityKind('registration', can([])).href, null);
+  assert.equal(activityKind('certificate', can(['view_certificates'])).href, null);
 });

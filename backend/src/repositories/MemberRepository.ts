@@ -15,7 +15,7 @@ export interface MemberFilters {
   memberMethod?: 'B' | 'T';
   memberSinceFrom?: string;
   memberSinceTo?: string;
-  memberStatus?: MemberStatus | 'all'; // Default to 'active' if not specified
+  memberStatus?: MemberStatus | 'inactive' | 'all'; // Default to 'active' if not specified
   /** Members having any of these tags */
   tagIds?: number[];
 }
@@ -122,7 +122,9 @@ export class MemberRepository {
 
     // Default to showing only 'active' members unless explicitly specified
     const memberStatus = filters.memberStatus ?? 'active';
-    if (memberStatus !== 'all') {
+    if (memberStatus === 'inactive') {
+      conditions.push("member_status != 'active'");
+    } else if (memberStatus !== 'all') {
       conditions.push(`member_status = $${paramIndex}`);
       params.push(memberStatus);
       paramIndex++;
