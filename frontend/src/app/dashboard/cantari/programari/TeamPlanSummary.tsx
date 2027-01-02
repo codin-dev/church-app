@@ -13,6 +13,8 @@ export default function TeamPlanSummary({ plan, people, preview }: {
   const count = plan.lead + plan.backup + Number(plan.organ);
   const names = new Map(people.map(person => [person.id, person.name]));
   const name = (id: number) => names.get(id) ?? 'Persoană care nu mai este în listă';
+  const selectedIds = plan.singerIds && new Set(plan.singerIds);
+  const exceptions = selectedIds ? plan.exceptions.filter(exception => selectedIds.has(exception.id)) : plan.exceptions;
   const accompaniment = !plan.organ ? 'Fără acompaniament' : plan.primaryOrganistId
     ? 'Acompaniament · Titular · ' + name(plan.primaryOrganistId) : 'Acompaniament prin rotație';
 
@@ -45,9 +47,15 @@ export default function TeamPlanSummary({ plan, people, preview }: {
           {weekdays[day.dayOfWeek]} · {day.services.map(formatServiceLabel).join(' și ')}
         </span>)}
       </div>
-      {plan.exceptions.length > 0 && <details className="mt-3 border-t border-line pt-3">
-        <summary className="cursor-pointer font-medium text-brand-ink">Absențe adăugate la generare ({plan.exceptions.length})</summary>
-        <ul className="mt-2 space-y-1">{plan.exceptions.map((x, i) => <li key={i}>
+      {selectedIds && <details className="mt-3 border-t border-line pt-3">
+        <summary className="cursor-pointer font-medium text-brand-ink">Cântăreți selectați ({selectedIds.size})</summary>
+        <ul className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from(selectedIds, id => <li key={id}>{name(id)}</li>)}
+        </ul>
+      </details>}
+      {exceptions.length > 0 && <details className="mt-3 border-t border-line pt-3">
+        <summary className="cursor-pointer font-medium text-brand-ink">Absențe adăugate la generare ({exceptions.length})</summary>
+        <ul className="mt-2 space-y-1">{exceptions.map((x, i) => <li key={i}>
           {name(x.id)} · {date(x.date)} · {formatServiceLabel(x.service) || 'Toată ziua'}
         </li>)}</ul>
       </details>}

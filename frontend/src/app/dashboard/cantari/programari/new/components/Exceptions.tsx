@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Singer, TeamPlan } from '@/lib/api/singing';
 import { formatServiceLabel } from '@/lib/serviceLabel';
 
-export default function Exceptions({ plan, singers, change }: {
-  plan: TeamPlan; singers: Singer[]; change: (plan: Partial<TeamPlan>) => void;
+export default function Exceptions({ plan, singers, selectedSingers, change }: {
+  plan: TeamPlan; singers: Singer[]; selectedSingers: Singer[]; change: (plan: Partial<TeamPlan>) => void;
 }) {
   const [id, setId] = useState(0);
+  const selected = selectedSingers.some(singer => singer.member_id === id) ? id : 0;
   const [date, setDate] = useState('');
   const [service, setService] = useState('');
   const services = plan.days.find(d => d.dayOfWeek === new Date(date + 'T12:00:00').getDay())?.services;
@@ -14,9 +15,9 @@ export default function Exceptions({ plan, singers, change }: {
     <summary className="cursor-pointer font-semibold">Absențe pentru această programare ({plan.exceptions.length})</summary>
     <p className="text-slate-600 my-3">Absențele deja înregistrate sunt luate în calcul automat. Aici poți adăuga excepții pentru perioada aleasă.</p>
     <div className="flex flex-wrap gap-2">
-      <select aria-label="Persoană absentă" className={field} value={id} onChange={e => setId(Number(e.target.value))}>
+      <select aria-label="Persoană absentă" className={field} value={selected} onChange={e => setId(Number(e.target.value))}>
         <option value={0}>Alege persoana</option>
-        {singers.map(s => <option key={s.member_id} value={s.member_id}>{s.member_name}</option>)}
+        {selectedSingers.map(s => <option key={s.member_id} value={s.member_id}>{s.member_name}</option>)}
       </select>
       <input className={field} aria-label="Data absenței" type="date" min={plan.start} max={plan.end} value={date}
         onChange={e => { setDate(e.target.value); setService(''); }}/>
@@ -24,7 +25,7 @@ export default function Exceptions({ plan, singers, change }: {
         <option value="">Toată ziua</option>
         {services?.map(s => <option key={s} value={s}>{formatServiceLabel(s)}</option>)}
       </select>
-      <button className="font-medium text-brand-ink disabled:opacity-40 min-h-11" disabled={!id || !services || date < plan.start || date > plan.end ||
+      <button className="font-medium text-brand-ink disabled:opacity-40 min-h-11" disabled={!selected || !services || date < plan.start || date > plan.end ||
         plan.exceptions.some(x => x.id === id && x.date === date && x.service === service)}
         onClick={() => change({ exceptions: [...plan.exceptions, { id, date, service }] })}>Adaugă absența</button>
     </div>

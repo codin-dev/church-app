@@ -17,6 +17,7 @@ export type TeamPlan = {
   backup: number;
   organ: boolean;
   primaryOrganistId?: number;
+  singerIds?: number[];
   exceptions: { id: number; date: string; service: string }[];
 };
 
