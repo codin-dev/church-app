@@ -11,6 +11,7 @@ export interface TeamPlan {
   backup: number;
   organ: boolean;
   primaryOrganistId?: number;
+  singerIds?: number[];
   exceptions: { id: number; date: string; service: string }[];
 }
 
@@ -37,6 +38,10 @@ export function validatePlan(p: TeamPlan) {
       d.services.some(s => typeof s !== 'string' || !s.trim() || s.length > 100) ||
       new Set(d.services.map(normalized)).size !== d.services.length)) {
     throw new ValidationError('Alege zilele și dă fiecărui serviciu un nume distinct.');
+  }
+  if (p.singerIds !== undefined && (!Array.isArray(p.singerIds) || !p.singerIds.length ||
+    p.singerIds.some(id => !Number.isSafeInteger(id) || id < 1))) {
+    throw new ValidationError('Selectează cel puțin un cântăreț pentru această programare.');
   }
   if (!Array.isArray(p.exceptions) || p.exceptions.some(x => !x || !Number.isSafeInteger(x.id) ||
       !validDate(x.date) || typeof x.service !== 'string')) throw new ValidationError('Verifică absențele.');
@@ -72,7 +77,7 @@ export function buildTeams(p: TeamPlan, members: Singer[], absent: MemberUnavail
         let reason: string | undefined;
         if (!candidates.length) {
           if (!qualified.length) {
-            reason = 'Adaugă acest rol în lista cântăreților.';
+            reason = p.singerIds ? 'Nicio persoană selectată nu are acest rol.' : 'Adaugă acest rol în lista cântăreților.';
           } else if (qualified.length === 1) {
             reason = qualified[0].member_name + ' nu poate participa la acest serviciu.';
           } else {
