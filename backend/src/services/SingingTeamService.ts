@@ -14,7 +14,12 @@ export class SingingTeamService {
 
   private async prepare(plan: TeamPlan, mode: 'restore' | 'preview' | 'save') {
     validatePlan(plan);
-    const roster = await this.roster.singers();
+    const singers = await this.roster.singers();
+    const selectedIds = plan.singerIds && new Set(plan.singerIds);
+    const roster = selectedIds ? singers.filter(singer => selectedIds.has(singer.member_id)) : singers;
+    if (selectedIds && !roster.length && mode !== 'restore') {
+      throw new ValidationError('Nicio persoană selectată nu mai este în lista cântăreților.');
+    }
     const ids = [...new Set(roster.map(m => m.member_id))];
     const absent = await this.schedules.getUnavailabilities(ids, plan.start, plan.end);
     const result = buildTeams(plan, roster, absent, mode === 'restore');
@@ -53,20 +58,23 @@ export class SingingTeamService {
     return this.prepare(plan, 'preview');
   }
 
-  async save(data: { title: string; plan: TeamPlan; selections: (number | null)[][]; version: string },
+  async save(data: { regenerate?: boolean; title: string; plan: TeamPlan; selections: (number | null)[][]; version: string },
     userId: number, id?: number) {
     return joinTransaction(async () => {
-      const plan: TeamPlan = id === undefined ? data.plan : await this.teams.lockDraft(id, data.version);
+      const saved = id === undefined ? undefined : await this.teams.lockDraft(id, data.version);
+      const replacePlan = id === undefined || data.regenerate === true;
+      const plan: TeamPlan = replacePlan ? data.plan : saved;
+      if (replacePlan && (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 255)) {
+        throw new ValidationError('Introdu un titlu de cel mult 255 de caractere.');
+      }
       const { teams, people } = await this.prepare(plan, 'save');
       applySelections(teams, data.selections);
       setOrganRoles(teams, people);
       if (id === undefined) {
-        if (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 255) {
-          throw new ValidationError('Introdu un titlu de cel mult 255 de caractere.');
-        }
         const schedule = await this.roster.createSchedule(data.title.trim(), plan, userId);
         id = schedule.id;
       } else {
+        if (replacePlan) await this.teams.updatePlan(id, data.title.trim(), plan);
         await this.roster.deleteSlotsBySchedule(id);
       }
       await this.teams.insertTeams(id, teams);

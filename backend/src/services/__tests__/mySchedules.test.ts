@@ -5,7 +5,7 @@ import { MySchedulesService, monthsBefore, sortEntries, toSingingEntries } from 
 
 it('maps one dual role to one participation', () => {
   expect(toSingingEntries([{ slot_date: '2026-12-06', service_label: 'Seara', team_role: 'organLead' }]))
-    .toEqual([{ date: '2026-12-06', service: 'Seara', kind: 'singing', role: 'Cântări – Acompaniament și voce principală', roleKey: 'team:organLead' }]);
+    .toEqual([{ date: '2026-12-06', service: 'Seara', kind: 'singing', role: 'Cântări – Acompaniament și voce', roleKey: 'team:organVoice' }]);
 });
 
 describe('sortEntries', () => {
@@ -93,4 +93,13 @@ describe('monthsBefore', () => {
   it('goes back whole months, across a year', () => {
     expect(monthsBefore('2027-01-10', 3)).toBe('2026-10-10');
   });
+});
+
+it('never exposes vocal parts in member labels or keys', () => {
+  const roles = ['lead', 'backup', 'organLead', 'organBackup', 'organ'] as const;
+  const entries = toSingingEntries(roles.map(team_role => ({ team_role, slot_date: '2027-01-03', service_label: 'Seara' })));
+  expect(entries[0]).toEqual(entries[1]);
+  expect(entries[2]).toEqual(entries[3]);
+  expect(entries[4].role).toBe('Cântări – Acompaniament');
+  expect(JSON.stringify(entries)).not.toMatch(/lead|backup|principal|fundal/i);
 });

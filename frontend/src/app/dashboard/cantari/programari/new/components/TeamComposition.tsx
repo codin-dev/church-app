@@ -105,8 +105,9 @@ export default function TeamComposition({ plan, singers, withPrimary, onModeChan
           </fieldset>
         ) : (
           <p className="mt-3 text-sm text-amber-900">
-            Nu este nimeni cu acest rol. Poți continua cu locul liber sau poți seta rolul din{' '}
-            <a className="font-semibold underline" href="/dashboard/cantari/singers">Cântăreți</a>.
+            {plan.singerIds
+              ? 'Nicio persoană selectată nu are rol de acompaniament. Poți include pe cineva cu acest rol sau poți lăsa locul liber.'
+              : 'Nu este nimeni cu acest rol. Poți lăsa locul liber sau poți seta rolul din „Gestionează cântăreții” pe pagina de programări.'}
           </p>
         ))}
       </div>

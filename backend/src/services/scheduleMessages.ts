@@ -1,3 +1,4 @@
+import { memberScheduleRole } from '../utils/memberSingingRole';
 import { defaults, Rule } from './approvalRules';
 import { formatted } from './notifications/rules';
 import { render } from './notifications/catalog';
@@ -28,7 +29,7 @@ function plain(text: string): string {
 const isFirstPublish = (change: MemberChange, firstPublish: boolean) => firstPublish && change.removed.length === 0;
 
 export function emailFor(kind: ScheduleKind, change: MemberChange, firstPublish: boolean, rules: Rule[] = defaults): { subject: string; text: string } {
-  const line = (entry: MyScheduleEntry) => `- ${entry.role}, ${formatDay(entry.date)} (${entry.service})`;
+  const line = (entry: MyScheduleEntry) => `- ${memberScheduleRole(entry).role}, ${formatDay(entry.date)} (${entry.service})`;
   const parts: string[] = [];
   if (change.added.length > 0) parts.push(`Ați fost programat:\n${sortEntries(change.added).map(line).join('\n')}`);
   if (change.removed.length > 0) parts.push(`Nu mai sunteți programat:\n${sortEntries(change.removed).map(line).join('\n')}`);
@@ -37,7 +38,7 @@ export function emailFor(kind: ScheduleKind, change: MemberChange, firstPublish:
 }
 
 export function pushFor(kind: ScheduleKind, change: MemberChange, firstPublish: boolean, rules: Rule[] = defaults): PushMessage {
-  const line = (entry: MyScheduleEntry) => `${entry.role} – ${formatDay(entry.date)} (${entry.service})`;
+  const line = (entry: MyScheduleEntry) => `${memberScheduleRole(entry).role} – ${formatDay(entry.date)} (${entry.service})`;
   const lines = [
     ...sortEntries(change.added).map(line),
     ...sortEntries(change.removed).map(entry => `Anulat: ${line(entry)}`),
@@ -52,7 +53,7 @@ export function pushFor(kind: ScheduleKind, change: MemberChange, firstPublish: 
   };
 }
 
-const keyOf = (entry: MyScheduleEntry) => `${entry.kind}|${entry.date}|${entry.service}|${entry.roleKey}`;
+const keyOf = (entry: MyScheduleEntry) => `${entry.kind}|${entry.date}|${entry.service}|${memberScheduleRole(entry).roleKey}`;
 
 /** One short SMS for everything that changed for one person (possibly several changes merged); '' when it all cancels out. */
 export function smsFor(changes: MemberChange[], template = defaults.find(row => row.id === 'scheduleChange')!.text): string {
@@ -70,6 +71,6 @@ export function smsFor(changes: MemberChange[], template = defaults.find(row => 
   const when = `${shortDayFormatter.format(utcDay(shown.date)).replace(',', '')}, ${shown.service}`;
   const tail = others > 0 ? ` (+${others} date)` : '';
   const message = (date: string) => plain(render(template, { change: lead, date: date + tail }));
-  const full = message(shown.role + ', ' + when);
+  const full = message(memberScheduleRole(shown).role + ', ' + when);
   return full.length <= SMS_MAX ? full : message(when).slice(0, SMS_MAX);
 }

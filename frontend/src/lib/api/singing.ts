@@ -17,6 +17,7 @@ export type TeamPlan = {
   backup: number;
   organ: boolean;
   primaryOrganistId?: number;
+  singerIds?: number[];
   exceptions: { id: number; date: string; service: string }[];
 };
 
@@ -50,6 +51,11 @@ export const singingApi = {
   deleteSchedule: (id: number) => api.delete('/singing/schedules/' + id),
   updateScheduleStatus: (id: number, status: string) => api.put('/singing/schedules/' + id + '/status', { status }),
   preview: (plan: TeamPlan) => api.post<TeamView>('/singing/teams/preview', { plan }),
+  regenerate: (draft: SingingSchedule, title: string, plan: TeamPlan, view: TeamView) =>
+    api.put<{ id: number }>('/singing/teams/' + draft.id, {
+      regenerate: true, version: draft.updated_at, title, plan,
+      selections: view.teams.map(t => t.seats.map(s => s.member)),
+    }),
   save: (title: string, plan: TeamPlan, view: TeamView, schedule?: SingingSchedule) => {
     const selections = view.teams.map(t => t.seats.map(s => s.member));
     return schedule

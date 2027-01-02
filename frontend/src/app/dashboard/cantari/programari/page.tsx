@@ -4,7 +4,8 @@ import { confirmAction, notify } from '@/components/feedback/feedback';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { singingApi, SingingSchedule } from '@/lib/api/singing';
-import { Mic } from 'lucide-react';
+import Link from 'next/link';
+import { Mic, Plus, Users } from 'lucide-react';
 
 export default function SingingSchedulesPage() {
   const router = useRouter();
@@ -62,17 +63,18 @@ export default function SingingSchedulesPage() {
 
   return (
     <div>
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-semibold text-ink tracking-tight">Programări Cântări</h1>
-          <a className="inline-block text-sm text-brand-ink mt-2 underline" href="/dashboard/cantari/singers">Roluri și disponibilitate</a>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-display text-2xl font-semibold text-ink tracking-tight">Programări Cântări</h1>
+        <div className="grid w-full gap-2 sm:flex sm:w-auto">
+          <Link href="/dashboard/cantari/singers"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-brand bg-white px-4 min-h-12 text-sm font-semibold text-brand-ink hover:bg-brand-50">
+            <Users size={18} aria-hidden="true"/>Gestionează cântăreții
+          </Link>
+          <Link href="/dashboard/cantari/programari/new"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 min-h-12 text-sm font-semibold text-white hover:bg-brand-deep">
+            <Plus size={18} aria-hidden="true"/>Programare nouă
+          </Link>
         </div>
-        <button
-          onClick={() => router.push('/dashboard/cantari/programari/new')}
-          className="self-start sm:self-auto bg-brand text-white px-4 py-2 rounded-xl hover:bg-brand-deep transition text-sm font-medium min-h-12"
-        >
-          + Programare nouă
-        </button>
       </div>
 
       {loading ? (

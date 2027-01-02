@@ -9,6 +9,13 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 ## [Unreleased]
 
 - Dashboard cards open the corresponding member or pending-request lists with the matching filters already selected; personal profile and certificate cards are clickable across their entire surface.
+- Choose which singers are eligible for each new or regenerated schedule from the existing setup form.
+
+## [1.10.1] - 2027-01-01
+
+- Manage singers from the singing schedules page instead of the sidebar. Regenerate a singing draft with different settings as often as needed and preview changes before replacing it.
+- Keep vocal parts private to singing managers in the app. Member schedules and notifications use generic vocal labels. PDF and image exports list singers alphabetically and name the accompanist separately.
+
 - Fix singer search, show the original team settings and balance male and female participation per service when availability and rotation allow.
 
 ## [1.10.0] - 2027-01-01
