@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CalendarOff, UserRound } from 'lucide-react';
+import { CalendarDays, UserRound } from 'lucide-react';
 import { availabilityApi, Coordinator, ScheduleKind } from '@/lib/api/availability';
 
 export default function ScheduleCoordinator({ kind }: { kind: ScheduleKind }) {
@@ -30,7 +30,7 @@ export default function ScheduleCoordinator({ kind }: { kind: ScheduleKind }) {
       <h2 className="flex items-center gap-2 font-semibold text-ink"><UserRound size={19} className="text-brand-ink"/>
         {kind === 'singing' ? 'Liderul cântărilor' : 'Responsabilul programărilor de slujire'}</h2>
       <Link href="/dashboard/availability" className="inline-flex items-center gap-2 text-sm font-medium text-brand-ink min-h-11">
-        <CalendarOff size={17}/> Indisponibilitățile mele
+        <CalendarDays size={17}/> Calendarul meu
       </Link>
     </div>
     <p className="text-sm text-slate-600">Primește alerte doar când o persoană deja programată anunță că nu poate participa.</p>

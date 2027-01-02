@@ -8,6 +8,7 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Members can view their published assignments and select unavailable days or ranges directly in a personal calendar, with a conflict preview before saving.
 - Members can declare unavailable dates once for both singing and preaching schedules. Designated coordinators receive alerts for conflicts with existing assignments.
 
 ## [1.10.2] - 2027-01-02
