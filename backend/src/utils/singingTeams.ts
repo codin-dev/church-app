@@ -19,6 +19,7 @@ export type Role = 'lead' | 'backup' | 'organ' | 'organLead' | 'organBackup';
 export interface Team {
   date: string;
   service: string;
+  unavailable?: number[];
   seats: { role: Role; primary?: number; reason?: string; candidates: number[]; member: number | null }[];
 }
 
@@ -87,7 +88,9 @@ export function buildTeams(p: TeamPlan, members: Singer[], absent: MemberUnavail
         const primary = role === 'organ' ? p.primaryOrganistId : undefined;
         return { role, primary, candidates, member: null, reason };
       });
-      teams.push({ date, service, seats });
+      const unavailable = members.filter(m => blocked.has(date + '||' + m.member_id) ||
+        blocked.has([date, key, m.member_id].join('|'))).map(m => m.member_id);
+      teams.push({ date, service, seats, unavailable });
     }
   }
   if (!teams.length) throw new ValidationError('Perioada nu conține zilele alese.');

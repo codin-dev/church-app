@@ -114,7 +114,7 @@ function Notifications() {
       </>}
       <div className="text-sm leading-6 text-ink-soft">
         {section === 'staff' && 'Toți administratorii și persoanele cu drept de aprobare, inclusiv secretarii și pastorii, primesc alerte pe canalele activate și în profilul lor.'}
-        {section === 'schedule' && 'Fiecare persoană primește doar programările sale. Modificările prin SMS se grupează timp de 5 minute.'}
+        {section === 'schedule' && 'Fiecare persoană primește programările sale, iar responsabilii primesc alerte despre indisponibilitățile care afectează programările. Modificările prin SMS se grupează timp de 5 minute.'}
         {section === 'agenda' && 'Persoanele care pot vedea agenda primesc modificările făcute de ceilalți și reamintirea de la ora 18 pentru ziua următoare.'}
         {section === 'auth' && 'Alerta de conectare este opțională. Codurile și mesajele de securitate rămân active. Puteți edita textele păstrând variabilele obligatorii. Previzualizarea folosește date fictive.'}
         {section === 'other' && <>Mesajele de test se trimit imediat. Pentru actualizarea datelor, folosiți <Link className="underline" href="/dashboard/settings/update-request-models">șabloanele de email, SMS și WhatsApp</Link>.</>}

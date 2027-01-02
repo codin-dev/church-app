@@ -2,8 +2,14 @@ import { Router } from 'express';
 import { SingingController } from '../controllers/SingingController';
 import { authenticate, authorize } from '../middleware/auth';
 
+import { PersonalAvailabilityController } from '../controllers/PersonalAvailabilityController';
+
 const router = Router();
+const availability = new PersonalAvailabilityController();
 const controller = new SingingController();
+
+router.get('/coordinator', authenticate, authorize('manage_singing'), availability.coordinator('singing'));
+router.put('/coordinator', authenticate, authorize('manage_singing'), availability.setCoordinator('singing'));
 
 const auth = [authenticate, authorize('manage_singing')];
 

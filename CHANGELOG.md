@@ -8,6 +8,8 @@ Published images are linux/amd64, and linux/arm64 where the separate Arm release
 
 ## [Unreleased]
 
+- Members can declare unavailable dates once for both singing and preaching schedules. Designated coordinators receive alerts for conflicts with existing assignments.
+
 ## [1.10.2] - 2027-01-02
 
 - Dashboard cards open the corresponding member or pending-request lists with the matching filters already selected; personal profile and certificate cards are clickable across their entire surface.

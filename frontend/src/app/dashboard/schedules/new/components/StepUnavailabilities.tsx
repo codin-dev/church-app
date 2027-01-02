@@ -173,7 +173,7 @@ export default function StepUnavailabilities({
     <div className="space-y-6">
       <h2 className="text-xl font-semibold text-slate-900">Indisponibilități</h2>
       <p className="text-sm text-slate-600">
-        Click pe o celulă pentru a marca indisponibilitatea. Se afișează doar zilele cu servicii programate.
+        Click pe o celulă pentru a marca indisponibilitatea. Se afișează doar zilele cu servicii programate. Indisponibilitățile pentru întreaga zi sunt preluate automat și nu pot fi modificate aici.
       </p>
 
       {allSelectedMembers.map(({ memberId, roleTypeNames }) => {
@@ -231,7 +231,8 @@ export default function StepUnavailabilities({
                         }
 
                         const unavailKey = makeKey(sd.date, svc);
-                        const isUnavail = memberKeys.has(unavailKey);
+                        const wholeDay = memberKeys.has(makeKey(sd.date, null));
+                        const isUnavail = wholeDay || memberKeys.has(unavailKey);
                         const isToggling =
                           toggling === `${memberId}-${sd.date}-${svc}`;
 
@@ -239,7 +240,7 @@ export default function StepUnavailabilities({
                           <td key={svc} className="text-center py-1 px-2">
                             <button
                               type="button"
-                              disabled={isToggling}
+                              disabled={isToggling || wholeDay}
                               onClick={() =>
                                 toggleUnavailability(memberId, sd.date, svc)
                               }
@@ -248,7 +249,7 @@ export default function StepUnavailabilities({
                                   : 'bg-green-100 text-green-700 hover:bg-green-200 border border-green-300'
                                 } ${isToggling ? 'opacity-50' : ''}`}
                               title={
-                                isUnavail
+                                wholeDay ? 'Indisponibil pentru întreaga zi' : isUnavail
                                   ? `${member?.full_name} indisponibil ${formatServiceLabel(svc)} ${formatDateRo(sd.date)}`
                                   : `${member?.full_name} disponibil ${formatServiceLabel(svc)} ${formatDateRo(sd.date)}`
                               }

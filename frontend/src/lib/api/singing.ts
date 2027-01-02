@@ -26,6 +26,7 @@ export type TeamView = {
   teams: {
     date: string;
     service: string;
+    unavailable?: number[];
     seats: { role: 'lead' | 'backup' | 'organ' | 'organLead' | 'organBackup'; primary?: number; reason?: string; candidates: number[]; member: number | null }[];
   }[];
 };
