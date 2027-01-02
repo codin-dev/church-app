@@ -20,6 +20,7 @@ const getMembersHandlers = [
     body('limit').optional().isInt({ min: 1, max: 1000 }).withMessage('Limită invalidă'),
     body('isRegistered').optional().isBoolean().withMessage('isRegistered trebuie să fie boolean'),
     body('gender').optional().isIn(['M', 'F']).withMessage('Gen invalid'),
+    body('memberStatus').optional().isIn(['active', 'inactive', 'transfer', 'excluded', 'deceased', 'manual', 'all']).withMessage('Status membru invalid'),
     body('minAge').optional().isInt({ min: 1, max: 120 }).withMessage('Vârsta minimă trebuie să fie între 1 și 120'),
     body('maxAge').optional().isInt({ min: 1, max: 120 }).withMessage('Vârsta maximă trebuie să fie între 1 și 120'),
   ]),

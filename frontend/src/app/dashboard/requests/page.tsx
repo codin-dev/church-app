@@ -24,12 +24,26 @@ import CertificateTypeFilter, { ALL_CERTIFICATE_TYPES } from '@/components/reque
 const requestedAt = (request: CertificateRequestWithCertificate) => request.requested_at;
 
 export default function CertificateRequestsPage() {
+  const params = useSearchParams();
+  return (
+    <CertificateRequestsList
+      key={params.toString()}
+      memberId={params.get('memberId')}
+      initialPending={params.get('status') === 'pending'}
+      initialAllYears={params.get('year') === 'all'}
+    />
+  );
+}
+
+function CertificateRequestsList({ memberId, initialPending, initialAllYears }: {
+  memberId: string | null;
+  initialPending: boolean;
+  initialAllYears: boolean;
+}) {
   const { hasPermission } = useAuth();
-  const searchParams = useSearchParams();
-  const memberId = searchParams.get('memberId');
   const [requests, setRequests] = useState<CertificateRequestWithCertificate[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'issued'>('all');
+  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'issued'>(initialPending ? 'pending' : 'all');
   const [typeFilter, setTypeFilter] = useState(ALL_CERTIFICATE_TYPES);
 
   const canSeeAllRequests = hasAnyPermission(hasPermission, CERTIFICATE_STAFF_PERMISSIONS);
@@ -87,7 +101,7 @@ export default function CertificateRequestsPage() {
     { id: 'issued', label: 'Emise' },
   ];
   const memberRequests = requests.filter(request => !memberId || request.member_id === parseInt(memberId));
-  const yearFilter = useYearFilter(memberRequests, requestedAt);
+  const yearFilter = useYearFilter(memberRequests, requestedAt, initialAllYears);
   const typeCounts: Record<string, number> = {};
   for (const request of yearFilter.visibleItems) {
     typeCounts[request.certificate_type] = (typeCounts[request.certificate_type] ?? 0) + 1;
@@ -111,6 +125,7 @@ export default function CertificateRequestsPage() {
 
       <div className="mb-4">
         <YearPicker
+          allowAll
           years={yearFilter.years}
           currentYear={yearFilter.currentYear}
           selectedYear={yearFilter.selectedYear}

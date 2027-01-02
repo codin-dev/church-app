@@ -52,7 +52,7 @@ export class MemberController {
         maxAge: maxAge ? parseInt(maxAge as string) : undefined,
         maritalStatus: maritalStatus as string,
         memberMethod: memberMethod as 'B' | 'T' | undefined,
-        memberStatus: memberStatus as 'active' | 'transfer' | 'excluded' | 'deceased' | 'manual' | 'all' | undefined,
+        memberStatus: memberStatus as 'active' | 'transfer' | 'excluded' | 'deceased' | 'manual' | 'inactive' | 'all' | undefined,
         memberSinceFrom: memberSinceFrom as string,
         memberSinceTo: memberSinceTo as string,
         tagIds: parseTagIds(req.body.tags),
